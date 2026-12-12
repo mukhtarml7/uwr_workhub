@@ -33,3 +33,11 @@ export const STATUS_STYLE = {
   'In progress': 'bg-sky-500/15 text-sky-300',
   Done: 'bg-emerald-500/15 text-emerald-300',
 }
+
+export const ISSUE_TYPES = ['Task', 'Bug', 'Story', 'Epic']
+export const TYPE_STYLE = {
+  Task: { color: '#2f8cff', bg: 'bg-sky-500/15 text-sky-300' },
+  Bug: { color: '#f43f5e', bg: 'bg-rose-500/15 text-rose-300' },
+  Story: { color: '#10b981', bg: 'bg-emerald-500/15 text-emerald-300' },
+  Epic: { color: '#a855f7', bg: 'bg-violet-500/15 text-violet-300' },
+}

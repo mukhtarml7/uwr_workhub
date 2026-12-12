@@ -22,7 +22,7 @@ function Stat({ label, value, icon: Icon, tone }) {
 export default function Dashboard() {
   const { projects, tasks, trainings, content, members, memberName } = useStore()
 
-  const openTasks = tasks.filter((t) => t.status !== 'Done')
+  const openTasks = tasks.filter((t) => t.status !== 'Done' && t.type !== 'Epic')
   const overdue = openTasks.filter((t) => daysFromToday(t.due) < 0)
   const dueSoon = openTasks
     .filter((t) => { const d = daysFromToday(t.due); return d !== null && d <= 7 })

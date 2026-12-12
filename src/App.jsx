@@ -1,5 +1,5 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { Rocket, LogOut, X, Loader2, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, Bot } from 'lucide-react'
+import { ListChecks, GanttChart, Plus, Search, Rocket, LogOut, X, Loader2, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, Bot } from 'lucide-react'
 import ShinyText from './components/reactbits/ShinyText'
 import Dashboard from './pages/Dashboard'
 import Projects from './pages/Projects'
@@ -10,11 +10,18 @@ import Team from './pages/Team'
 import CalendarPage from './pages/Calendar'
 import Integrations from './pages/Integrations'
 import Mission from './pages/Mission'
+import Issues from './pages/Issues'
+import PortfolioTimeline from './pages/Timeline'
+import IssueDrawer from './components/IssueDrawer'
+import CreateIssue, { openCreate } from './components/CreateIssue'
+import CommandPalette from './components/CommandPalette'
 import { useStore } from './data/store'
 import { logout } from './components/AuthGate'
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/issues', label: 'Issues', icon: ListChecks },
+  { to: '/timeline', label: 'Timeline', icon: GanttChart },
   { to: '/projects', label: 'Projects', icon: FolderKanban },
   { to: '/training', label: 'Training', icon: GraduationCap },
   { to: '/content', label: 'Content', icon: FileText },
@@ -38,6 +45,10 @@ export default function App() {
             <p className="text-[11px] text-zinc-500">Unique World Robotics</p>
           </div>
         </div>
+        <div className="mb-4 flex gap-2">
+          <button onClick={() => openCreate()} className="btn-primary flex-1 justify-center"><Plus size={16} /> Create</button>
+          <button onClick={() => window.dispatchEvent(new Event('wh:palette'))} title="Search (Ctrl/Cmd+K)" className="btn border border-white/10 text-zinc-400 hover:bg-white/5"><Search size={16} /></button>
+        </div>
         <nav className="flex flex-col gap-1">
           {NAV.map(({ to, label, icon: Icon, end }) => (
             <NavLink
@@ -52,7 +63,7 @@ export default function App() {
         </nav>
         <div className="mt-auto px-2">
           {live && <button onClick={logout} className="btn-ghost -ml-3 mb-2 text-zinc-400"><LogOut size={15} /> Log out</button>}
-          <p className="text-[11px] text-zinc-600">v0.2 · {live ? 'live, shared with the team' : 'demo, saved in this browser'}</p>
+          <p className="text-[11px] text-zinc-600">v0.3 · {live ? 'live, shared with the team' : 'demo, saved in this browser'}</p>
         </div>
       </aside>
 
@@ -72,6 +83,8 @@ export default function App() {
           {loading ? <div className="flex h-64 items-center justify-center text-zinc-500"><Loader2 className="animate-spin" /></div> : (
           <Routes>
             <Route path="/" element={<Dashboard />} />
+            <Route path="/issues" element={<Issues />} />
+            <Route path="/timeline" element={<PortfolioTimeline />} />
             <Route path="/projects" element={<Projects />} />
             <Route path="/projects/:id" element={<ProjectDetail />} />
             <Route path="/training" element={<Training />} />
@@ -82,6 +95,9 @@ export default function App() {
           </Routes>
           )}
         </main>
+        <IssueDrawer />
+        <CreateIssue />
+        <CommandPalette />
       </div>
     </div>
   )

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 /** Simple drag-and-drop board. columns: string[]; items need .id and the field named by `groupBy`. */
-export default function Board({ columns, items, groupBy, onMove, renderCard }) {
+export default function Board({ columns, items, groupBy, onMove, renderCard, onAdd }) {
   const [over, setOver] = useState(null)
   return (
     <div className="grid auto-cols-[minmax(200px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-2">
@@ -35,6 +35,7 @@ export default function Board({ columns, items, groupBy, onMove, renderCard }) {
                   {renderCard(item)}
                 </div>
               ))}
+              {onAdd && <button onClick={() => onAdd(col)} className="rounded-lg px-2 py-1.5 text-left text-xs text-zinc-500 hover:bg-white/5 hover:text-zinc-300">+ Create issue</button>}
             </div>
           </div>
         )

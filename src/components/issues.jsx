@@ -1,0 +1,155 @@
+import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { Bug, BookOpen, CheckSquare, Zap, Search, ArrowUpDown, User } from 'lucide-react'
+import { useStore } from '../data/store'
+import { Avatar, Badge } from './ui'
+import { ISSUE_TYPES, PRIORITIES, TASK_STATUSES, TYPE_STYLE } from '../data/constants'
+import { dueLabel, fmtDate } from '../data/dates'
+
+const TYPE_ICON = { Task: CheckSquare, Bug, Story: BookOpen, Epic: Zap }
+
+export function TypeIcon({ type = 'Task', size = 14 }) {
+  const Icon = TYPE_ICON[type] ?? CheckSquare
+  return <Icon size={size} style={{ color: TYPE_STYLE[type]?.color }} aria-label={type} className="shrink-0" />
+}
+
+export const relTime = (iso) => {
+  if (!iso) return ''
+  const s = (Date.now() - new Date(iso).getTime()) / 1000
+  if (s < 60) return 'just now'
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`
+  if (s < 86400 * 7) return `${Math.floor(s / 86400)}d ago`
+  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+}
+
+// Open an issue in the side panel from anywhere: ?issue=<id>
+export function useOpenIssue() {
+  const [params, setParams] = useSearchParams()
+  return (id) => {
+    const next = new URLSearchParams(params)
+    if (id) next.set('issue', id); else next.delete('issue')
+    setParams(next)
+  }
+}
+
+const PRIORITY_RANK = { Urgent: 0, High: 1, Medium: 2, Low: 3 }
+const STATUS_RANK = Object.fromEntries(TASK_STATUSES.map((s, i) => [s, i]))
+
+export function useIssueFilter(issues, { withProject = false } = {}) {
+  const { me, issueKey } = useStore()
+  const [f, setF] = useState({ q: '', assignees: [], type: '', priority: '', status: '', mine: false, hideDone: false, projectId: '' })
+  const filtered = useMemo(() => {
+    const q = f.q.trim().toLowerCase()
+    return issues.filter((t) =>
+      (!q || t.title.toLowerCase().includes(q) || issueKey(t).toLowerCase().includes(q) || (t.labels || []).some((l) => l.toLowerCase().includes(q))) &&
+      (!f.assignees.length || f.assignees.includes(t.assigneeId || 'none')) &&
+      (!f.type || t.type === f.type) &&
+      (!f.priority || t.priority === f.priority) &&
+      (!f.status || t.status === f.status) &&
+      (!f.mine || t.assigneeId === me) &&
+      (!f.hideDone || t.status !== 'Done') &&
+      (!withProject || !f.projectId || t.projectId === f.projectId))
+  }, [issues, f, me, issueKey, withProject])
+  return { filter: f, setFilter: setF, filtered }
+}
+
+export function FilterBar({ filter, setFilter, showProject = false, extra }) {
+  const { members, projects } = useStore()
+  const set = (k, v) => setFilter((p) => ({ ...p, [k]: v }))
+  const toggleA = (id) => set('assignees', filter.assignees.includes(id) ? filter.assignees.filter((x) => x !== id) : [...filter.assignees, id])
+  const sel = 'rounded-lg border border-white/10 bg-zinc-900 px-2 py-1.5 text-sm text-zinc-300 outline-none focus:border-brand-500'
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-2">
+      <label className="relative">
+        <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
+        <input value={filter.q} onChange={(e) => set('q', e.target.value)} placeholder="Search issues" className="w-48 rounded-lg border border-white/10 bg-zinc-900 py-1.5 pl-8 pr-2 text-sm outline-none focus:border-brand-500" />
+      </label>
+      <div className="flex -space-x-1.5">
+        {members.map((m) => (
+          <button key={m.id} onClick={() => toggleA(m.id)} title={m.name}
+            className={`rounded-full ring-2 transition ${filter.assignees.includes(m.id) ? 'z-10 ring-brand-400' : 'ring-zinc-950 opacity-70 hover:opacity-100'}`}>
+            <Avatar name={m.name} size="h-7 w-7" />
+          </button>
+        ))}
+        <button onClick={() => toggleA('none')} title="Unassigned"
+          className={`flex h-7 w-7 items-center justify-center rounded-full bg-zinc-800 ring-2 ${filter.assignees.includes('none') ? 'z-10 ring-brand-400' : 'ring-zinc-950 opacity-70'}`}><User size={13} /></button>
+      </div>
+      {showProject && (
+        <select value={filter.projectId} onChange={(e) => set('projectId', e.target.value)} className={sel}>
+          <option value="">All projects</option>
+          {projects.map((p) => <option key={p.id} value={p.id}>{p.key} · {p.name}</option>)}
+        </select>
+      )}
+      <select value={filter.type} onChange={(e) => set('type', e.target.value)} className={sel}><option value="">Any type</option>{ISSUE_TYPES.map((t) => <option key={t}>{t}</option>)}</select>
+      <select value={filter.status} onChange={(e) => set('status', e.target.value)} className={sel}><option value="">Any status</option>{TASK_STATUSES.map((t) => <option key={t}>{t}</option>)}</select>
+      <select value={filter.priority} onChange={(e) => set('priority', e.target.value)} className={sel}><option value="">Any priority</option>{PRIORITIES.map((t) => <option key={t}>{t}</option>)}</select>
+      <button onClick={() => set('mine', !filter.mine)} className={`rounded-lg px-3 py-1.5 text-sm ${filter.mine ? 'bg-brand-500/20 text-brand-400' : 'text-zinc-400 hover:bg-white/5'}`}>Only my issues</button>
+      <button onClick={() => set('hideDone', !filter.hideDone)} className={`rounded-lg px-3 py-1.5 text-sm ${filter.hideDone ? 'bg-brand-500/20 text-brand-400' : 'text-zinc-400 hover:bg-white/5'}`}>Hide done</button>
+      {extra}
+    </div>
+  )
+}
+
+const COLS = [
+  { key: 'key', label: 'Key', get: (t, s) => [s.projects.find((p) => p.id === t.projectId)?.key, t.number] },
+  { key: 'title', label: 'Summary', get: (t) => t.title.toLowerCase() },
+  { key: 'status', label: 'Status', get: (t) => STATUS_RANK[t.status] },
+  { key: 'priority', label: 'Priority', get: (t) => PRIORITY_RANK[t.priority] },
+  { key: 'assignee', label: 'Assignee', get: (t, s) => s.memberName(t.assigneeId) },
+  { key: 'start', label: 'Start', get: (t) => t.start || '9999' },
+  { key: 'due', label: 'Due', get: (t) => t.due || '9999' },
+]
+
+export function IssueList({ issues, showProject = false }) {
+  const store = useStore()
+  const { issueKey, memberName, projects } = store
+  const open = useOpenIssue()
+  const [sort, setSort] = useState({ key: 'due', dir: 1 })
+  const rows = useMemo(() => {
+    const col = COLS.find((c) => c.key === sort.key)
+    return [...issues].sort((a, b) => {
+      const x = col.get(a, store), y = col.get(b, store)
+      const cmp = Array.isArray(x) ? String(x[0]).localeCompare(String(y[0])) || x[1] - y[1] : x < y ? -1 : x > y ? 1 : 0
+      return cmp * sort.dir
+    })
+  }, [issues, sort, store])
+  if (!issues.length) return <div className="rounded-xl border border-dashed border-white/10 p-8 text-center text-sm text-zinc-500">No issues match.</div>
+  return (
+    <div className="panel overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-white/10 text-left text-xs text-zinc-500">
+            {COLS.map((c) => (
+              <th key={c.key} className="px-3 py-2.5 font-medium">
+                <button onClick={() => setSort((s) => ({ key: c.key, dir: s.key === c.key ? -s.dir : 1 }))} className="inline-flex items-center gap-1 hover:text-zinc-300">
+                  {c.label}{sort.key === c.key && <ArrowUpDown size={11} />}
+                </button>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((t) => {
+            const due = dueLabel(t.due, t.status === 'Done')
+            return (
+              <tr key={t.id} onClick={() => open(t.id)} className="cursor-pointer border-b border-white/5 hover:bg-white/[0.03]">
+                <td className="whitespace-nowrap px-3 py-2"><span className="flex items-center gap-2 font-mono text-xs text-zinc-400"><TypeIcon type={t.type} />{issueKey(t)}</span></td>
+                <td className="px-3 py-2">
+                  <span className={t.status === 'Done' ? 'text-zinc-500 line-through' : ''}>{t.title}</span>
+                  {showProject && <span className="ml-2 text-xs text-zinc-600">{projects.find((p) => p.id === t.projectId)?.name}</span>}
+                  {(t.labels || []).map((l) => <span key={l} className="ml-1.5 rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-zinc-400">{l}</span>)}
+                </td>
+                <td className="px-3 py-2"><Badge value={t.status} /></td>
+                <td className="px-3 py-2"><Badge value={t.priority} kind="priority" /></td>
+                <td className="px-3 py-2"><span className="flex items-center gap-2 whitespace-nowrap"><Avatar name={memberName(t.assigneeId)} size="h-6 w-6" />{memberName(t.assigneeId)}</span></td>
+                <td className="whitespace-nowrap px-3 py-2 text-zinc-400">{fmtDate(t.start)}</td>
+                <td className={`whitespace-nowrap px-3 py-2 ${due.tone}`}>{due.text}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}

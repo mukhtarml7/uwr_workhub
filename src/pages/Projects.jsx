@@ -3,19 +3,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, Badge, Modal, PageHeader, RecordForm, EmptyState } from '../components/ui'
-import { PROJECT_STATUSES, TEAMS } from '../data/constants'
+import { TEAMS } from '../data/constants'
+import { projectFields } from './projectFields'
 import { dueLabel } from '../data/dates'
-
-export const projectFields = (members) => [
-  { name: 'name', label: 'Project name', required: true, full: true },
-  { name: 'client', label: 'Client or school' },
-  { name: 'team', label: 'Team', type: 'select', options: TEAMS },
-  { name: 'status', label: 'Status', type: 'select', options: PROJECT_STATUSES },
-  { name: 'ownerId', label: 'Owner', type: 'select', options: members.map((m) => ({ value: m.id, label: m.name })) },
-  { name: 'start', label: 'Start date', type: 'date' },
-  { name: 'due', label: 'Due date', type: 'date' },
-  { name: 'description', label: 'Description', type: 'textarea' },
-]
 
 export default function Projects() {
   const { projects, tasks, members, add, memberName } = useStore()
@@ -39,14 +29,14 @@ export default function Projects() {
       {shown.length === 0 ? <EmptyState text="No projects yet." /> : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((p) => {
-            const pt = tasks.filter((t) => t.projectId === p.id)
+            const pt = tasks.filter((t) => t.projectId === p.id && t.type !== 'Epic')
             const done = pt.filter((t) => t.status === 'Done').length
             const pct = pt.length ? Math.round((done / pt.length) * 100) : 0
             const due = dueLabel(p.due)
             return (
               <Link key={p.id} to={`/projects/${p.id}`} className="panel block p-5 transition hover:border-brand-500/40">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-medium">{p.name}</h3>
+                  <h3 className="font-medium"><span className="mr-2 font-mono text-xs text-zinc-500">{p.key}</span>{p.name}</h3>
                   <Badge value={p.status} />
                 </div>
                 <p className="mt-1 text-xs text-zinc-500">{p.client} · {p.team}</p>

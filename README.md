@@ -13,8 +13,10 @@ Work management for the Operations and Technical teams at Unique World Robotics:
 
 | Page | What it does |
 | --- | --- |
+| Issues | Every issue across projects with search, filters (person, type, status, priority, project), "Only my issues" and sortable columns |
+| Timeline | Roadmap of all projects; expand to see epics and issues; drag bars to reschedule |
 | Dashboard | Stats, work due in the next 7 days, upcoming training, team workload, content pipeline |
-| Projects | Project cards with progress; each project has a drag-and-drop task board |
+| Projects | Each project has a key (GRN) and Board, List and Timeline views of its issues |
 | Training | Schedule sessions, track trainer, learners, status and feedback |
 | Content | Pipeline board: Idea → Draft → Review → Approved → Published |
 | Calendar | Month view of every dated item |
@@ -47,6 +49,14 @@ Supabase → **Authentication → URL Configuration → Redirect URLs → Add UR
 1. Open the site and log in with your UWR Leave account.
 2. WorkHub has no admin yet, so a setup box makes you its **admin**.
 3. Go to **Team → Add person** and add each person with the email they use for UWR Leave. They can log in straight away. People who are not on the WorkHub team see a "not on the team yet" message.
+
+## Issues
+
+Every task is an issue with a key (`GRN-12`), type (Task, Bug, Story, Epic), status, priority, assignee, reporter, start and due dates, estimate, labels and an epic. Click any issue to open its panel: edit fields in place, comment, and see the full change history (written by the database, so it can't be faked). Links like `/issues?issue=<id>` open the panel directly.
+
+Shortcuts: **C** creates an issue, **Ctrl/Cmd+K** searches everything, **Esc** closes the panel.
+
+After updating to this version, run `supabase/schema.sql` again in Supabase. Existing tasks get numbers and projects get keys automatically.
 
 ## Who can do what
 | Access | Can |

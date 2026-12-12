@@ -117,7 +117,7 @@ export default function Mission() {
   const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())
 
   // ----- numbers -----
-  const open = tasks.filter((t) => t.status !== 'Done')
+  const open = tasks.filter((t) => t.status !== 'Done' && t.type !== 'Epic')
   const overdue = open.filter((t) => daysFromToday(t.due) < 0)
   const delivered = trainings.filter((t) => t.status === 'Delivered')
   const learners = delivered.reduce((s, t) => s + Number(t.participants || 0), 0)

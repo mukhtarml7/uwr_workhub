@@ -14,20 +14,29 @@ export function seedData() {
     { id: 'm5', name: 'Omar H.', role: 'Hardware Engineer', team: 'Technical', email: '' },
   ]
   const projects = [
-    { id: 'p1', name: 'Greenfield School STEM Lab setup', client: 'Greenfield School', team: 'Technical', status: 'Active', ownerId: 'm5', start: day(-20), due: day(25), description: 'Install 20 robotics kits and train 4 teachers.' },
-    { id: 'p2', name: 'Winter Robotics Camp 2026', client: 'Internal', team: 'Operations', status: 'Planning', ownerId: 'm2', start: day(-5), due: day(18), description: 'Two-week holiday camp for grades 4 to 8.' },
-    { id: 'p3', name: 'Kit inventory system', client: 'Internal', team: 'Operations', status: 'Active', ownerId: 'm1', start: day(-30), due: day(10), description: 'Track kits, spares and school allocations.' },
+    { id: 'p1', key: 'GRN', seq: 4, name: 'Greenfield School STEM Lab setup', client: 'Greenfield School', team: 'Technical', status: 'Active', ownerId: 'm5', start: day(-20), due: day(25), description: 'Install 20 robotics kits and train 4 teachers.' },
+    { id: 'p2', key: 'CAMP', seq: 4, name: 'Winter Robotics Camp 2026', client: 'Internal', team: 'Operations', status: 'Planning', ownerId: 'm2', start: day(-5), due: day(18), description: 'Two-week holiday camp for grades 4 to 8.' },
+    { id: 'p3', key: 'INV', seq: 2, name: 'Kit inventory system', client: 'Internal', team: 'Operations', status: 'Active', ownerId: 'm1', start: day(-30), due: day(10), description: 'Track kits, spares and school allocations.' },
   ]
+  const T = (id, number, projectId, title, type, status, priority, assigneeId, start, due, extra = {}) =>
+    ({ id, number, projectId, title, type, status, priority, assigneeId, reporterId: 'm1', start: day(start), due: day(due), description: '', estimate: '', labels: [], parentId: '', ...extra })
   const tasks = [
-    { id: 't1', title: 'Finalize lab floor plan', projectId: 'p1', assigneeId: 'm5', status: 'Done', priority: 'High', due: day(-6) },
-    { id: 't2', title: 'Ship 20 kits to school', projectId: 'p1', assigneeId: 'm2', status: 'In progress', priority: 'Urgent', due: day(2) },
-    { id: 't3', title: 'Teacher training plan', projectId: 'p1', assigneeId: 'm3', status: 'To do', priority: 'Medium', due: day(9) },
-    { id: 't4', title: 'Book venue and transport', projectId: 'p2', assigneeId: 'm2', status: 'In progress', priority: 'High', due: day(4) },
-    { id: 't5', title: 'Camp curriculum outline', projectId: 'p2', assigneeId: 'm4', status: 'Review', priority: 'High', due: day(1) },
-    { id: 't6', title: 'Registration form and payments', projectId: 'p2', assigneeId: 'm1', status: 'To do', priority: 'Medium', due: day(6) },
-    { id: 't7', title: 'Count spares in warehouse', projectId: 'p3', assigneeId: 'm5', status: 'To do', priority: 'Low', due: day(-1) },
-    { id: 't8', title: 'Design inventory sheet', projectId: 'p3', assigneeId: 'm1', status: 'Done', priority: 'Medium', due: day(-3) },
+    T('t9', 1, 'p1', 'Lab installation', 'Epic', 'In progress', 'High', 'm5', -20, 25, { description: 'Everything needed to hand over a working STEM lab.' }),
+    T('t1', 2, 'p1', 'Finalize lab floor plan', 'Task', 'Done', 'High', 'm5', -18, -6, { parentId: 't9', labels: ['design'] }),
+    T('t2', 3, 'p1', 'Ship 20 kits to school', 'Task', 'In progress', 'Urgent', 'm2', -3, 2, { parentId: 't9', labels: ['logistics'], estimate: 6 }),
+    T('t3', 4, 'p1', 'Teacher training plan', 'Story', 'To do', 'Medium', 'm3', 3, 9, { description: 'Four teachers, two sessions each. Cover kit setup, safety and the first three lessons.', estimate: 8 }),
+    T('t4', 1, 'p2', 'Book venue and transport', 'Task', 'In progress', 'High', 'm2', -2, 4, { labels: ['logistics'] }),
+    T('t5', 2, 'p2', 'Camp curriculum outline', 'Story', 'Review', 'High', 'm4', -6, 1, { estimate: 12 }),
+    T('t6', 3, 'p2', 'Registration form and payments', 'Task', 'To do', 'Medium', 'm1', 2, 6),
+    T('t10', 4, 'p2', 'Payment page shows wrong fee for siblings', 'Bug', 'To do', 'High', 'm1', 0, 3, { labels: ['website'] }),
+    T('t7', 1, 'p3', 'Count spares in warehouse', 'Task', 'To do', 'Low', 'm5', -4, -1),
+    T('t8', 2, 'p3', 'Design inventory sheet', 'Task', 'Done', 'Medium', 'm1', -10, -3),
   ]
+  const comments = [
+    { id: 'cm1', taskId: 't2', authorId: 'm2', body: 'Courier booked for Monday morning. 12 kits packed so far.', createdAt: new Date(Date.now() - 3 * 3600e3).toISOString() },
+    { id: 'cm2', taskId: 't2', authorId: 'm5', body: 'Spare batteries are in the blue crates, please add 2 per kit.', createdAt: new Date(Date.now() - 2 * 3600e3).toISOString() },
+  ]
+  const activity = []
   const trainings = [
     { id: 'tr1', title: 'Arduino basics, Grade 6', location: 'Greenfield School', mode: 'On-site', trainerId: 'm3', date: day(1), time: '10:00', durationHrs: 2, participants: 28, status: 'Confirmed', notes: '' },
     { id: 'tr2', title: 'Teacher onboarding: LEGO Spike', location: 'Online (Google Meet)', mode: 'Online', trainerId: 'm3', date: day(3), time: '15:00', durationHrs: 1.5, participants: 6, status: 'Scheduled', notes: '' },
@@ -41,5 +50,5 @@ export function seedData() {
     { id: 'c4', title: 'Starter kit assembly guide', type: 'Kit guide', stage: 'Published', ownerId: 'm5', reviewerId: 'm1', due: day(-10), link: '' },
     { id: 'c5', title: 'Term 1 assessment', type: 'Assessment', stage: 'Approved', ownerId: 'm4', reviewerId: 'm1', due: day(3), link: '' },
   ]
-  return { members, projects, tasks, trainings, content }
+  return { members, projects, tasks, trainings, content, comments, activity }
 }

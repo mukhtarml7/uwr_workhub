@@ -155,3 +155,146 @@ begin
     end if;
   end loop;
 end $$;
+
+-- =====================================================================
+-- v2: issue tracking (keys, types, epics, comments, activity history)
+-- =====================================================================
+alter table public.wh_projects add column if not exists key text;
+alter table public.wh_projects add column if not exists seq int not null default 0;
+
+alter table public.wh_tasks add column if not exists number int;
+alter table public.wh_tasks add column if not exists type text not null default 'Task';
+alter table public.wh_tasks add column if not exists description text not null default '';
+alter table public.wh_tasks add column if not exists start date;
+alter table public.wh_tasks add column if not exists estimate numeric;
+alter table public.wh_tasks add column if not exists labels text[] not null default '{}';
+alter table public.wh_tasks add column if not exists parent_id uuid references public.wh_tasks(id) on delete set null;
+alter table public.wh_tasks add column if not exists reporter_id uuid references public.wh_members(id) on delete set null;
+alter table public.wh_tasks add column if not exists updated_at timestamptz not null default now();
+
+-- Project keys: GRN, CAMP, ... made from the name when not given.
+create or replace function public.wh_make_key(p_name text) returns text
+language sql immutable as $$
+  select left(upper(coalesce(nullif(regexp_replace(
+    (select string_agg(left(w, 1), '') from regexp_split_to_table(trim(p_name), '\s+') w), '[^A-Za-z0-9]', '', 'g'), ''), 'PRJ')), 5)
+$$;
+
+create or replace function public.wh_projects_before() returns trigger
+language plpgsql as $$
+begin
+  new.key := upper(regexp_replace(coalesce(nullif(trim(new.key), ''), wh_make_key(new.name)), '[^A-Za-z0-9]', '', 'g'));
+  if length(new.key) < 2 then new.key := new.key || 'P'; end if;
+  return new;
+end $$;
+drop trigger if exists wh_projects_before on public.wh_projects;
+create trigger wh_projects_before before insert or update of key, name on public.wh_projects
+  for each row execute function wh_projects_before();
+update public.wh_projects set key = null where key is null; -- fills keys on existing projects
+
+-- Issue numbers per project, plus reporter and updated_at.
+create or replace function public.wh_tasks_before() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' or new.project_id is distinct from old.project_id then
+    update wh_projects set seq = seq + 1 where id = new.project_id returning seq into new.number;
+  end if;
+  if tg_op = 'INSERT' and new.reporter_id is null then new.reporter_id := (wh_me()).id; end if;
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists wh_tasks_before on public.wh_tasks;
+create trigger wh_tasks_before before insert or update on public.wh_tasks
+  for each row execute function wh_tasks_before();
+
+-- Number existing issues once.
+do $$
+declare r record;
+begin
+  for r in select id, project_id from public.wh_tasks where number is null order by created_at loop
+    update public.wh_projects set seq = seq + 1 where id = r.project_id;
+    update public.wh_tasks t set number = p.seq from public.wh_projects p where t.id = r.id and p.id = r.project_id;
+  end loop;
+end $$;
+
+create table if not exists public.wh_comments (
+  id uuid primary key default gen_random_uuid(),
+  task_id uuid not null references public.wh_tasks(id) on delete cascade,
+  author_id uuid references public.wh_members(id) on delete set null,
+  body text not null check (length(body) between 1 and 5000),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.wh_activity (
+  id uuid primary key default gen_random_uuid(),
+  task_id uuid not null references public.wh_tasks(id) on delete cascade,
+  actor_id uuid references public.wh_members(id) on delete set null,
+  field text not null,
+  old_value text,
+  new_value text,
+  created_at timestamptz not null default now()
+);
+create index if not exists wh_activity_task on public.wh_activity(task_id, created_at desc);
+create index if not exists wh_comments_task on public.wh_comments(task_id, created_at);
+
+-- Comments are always written as the person logged in.
+create or replace function public.wh_comments_before() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then new.author_id := (wh_me()).id; end if;
+  if tg_op = 'UPDATE' then new.author_id := old.author_id; new.task_id := old.task_id; end if;
+  return new;
+end $$;
+drop trigger if exists wh_comments_before on public.wh_comments;
+create trigger wh_comments_before before insert or update on public.wh_comments
+  for each row execute function wh_comments_before();
+
+-- History: written by the database on every change, never by the browser.
+create or replace function public.wh_tasks_log() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare me uuid := (wh_me()).id;
+begin
+  if tg_op = 'INSERT' then
+    insert into wh_activity (task_id, actor_id, field, new_value) values (new.id, me, 'created', new.title);
+    return new;
+  end if;
+  if new.status is distinct from old.status then insert into wh_activity (task_id, actor_id, field, old_value, new_value) values (new.id, me, 'status', old.status, new.status); end if;
+  if new.assignee_id is distinct from old.assignee_id then insert into wh_activity (task_id, actor_id, field, old_value, new_value) values (new.id, me, 'assignee', old.assignee_id::text, new.assignee_id::text); end if;
+  if new.priority is distinct from old.priority then insert into wh_activity (task_id, actor_id, field, old_value, new_value) values (new.id, me, 'priority', old.priority, new.priority); end if;
+  if new.type is distinct from old.type then insert into wh_activity (task_id, actor_id, field, old_value, new_value) values (new.id, me, 'type', old.type, new.type); end if;
+  if new.start is distinct from old.start then insert into wh_activity (task_id, actor_id, field, old_value, new_value) values (new.id, me, 'start', old.start::text, new.start::text); end if;
+  if new.due is distinct from old.due then insert into wh_activity (task_id, actor_id, field, old_value, new_value) values (new.id, me, 'due', old.due::text, new.due::text); end if;
+  if new.title is distinct from old.title then insert into wh_activity (task_id, actor_id, field, old_value, new_value) values (new.id, me, 'title', old.title, new.title); end if;
+  if new.description is distinct from old.description then insert into wh_activity (task_id, actor_id, field) values (new.id, me, 'description'); end if;
+  if new.parent_id is distinct from old.parent_id then insert into wh_activity (task_id, actor_id, field, old_value, new_value) values (new.id, me, 'epic', old.parent_id::text, new.parent_id::text); end if;
+  return new;
+end $$;
+drop trigger if exists wh_tasks_log on public.wh_tasks;
+create trigger wh_tasks_log after insert or update on public.wh_tasks
+  for each row execute function wh_tasks_log();
+
+alter table public.wh_comments enable row level security;
+alter table public.wh_activity enable row level security;
+
+drop policy if exists wh_comments_read on public.wh_comments;
+create policy wh_comments_read on public.wh_comments for select to authenticated using (wh_is_member());
+drop policy if exists wh_comments_add on public.wh_comments;
+create policy wh_comments_add on public.wh_comments for insert to authenticated with check (wh_is_member());
+drop policy if exists wh_comments_edit on public.wh_comments;
+create policy wh_comments_edit on public.wh_comments for update to authenticated
+  using (author_id = (wh_me()).id or wh_is_admin()) with check (wh_is_member());
+drop policy if exists wh_comments_delete on public.wh_comments;
+create policy wh_comments_delete on public.wh_comments for delete to authenticated using (author_id = (wh_me()).id or wh_is_admin());
+
+drop policy if exists wh_activity_read on public.wh_activity;
+create policy wh_activity_read on public.wh_activity for select to authenticated using (wh_is_member());
+-- no insert/update/delete policies: only the trigger above writes history.
+
+do $$
+declare t text;
+begin
+  foreach t in array array['wh_comments','wh_activity'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;
