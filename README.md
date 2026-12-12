@@ -20,6 +20,7 @@ Work management for the Operations and Technical teams at Unique World Robotics:
 | Calendar | Month view of every dated item |
 | Team | People by team with their current load |
 | Integrations | Roadmap of planned integrations |
+| Mission Control | Full-screen TV view at `/mission`: live KPIs, 14-day workload heatmap, next-session countdown, project rings, content pipeline, news ticker, and confetti when anyone finishes a task, publishes content or delivers a session. Press **C** to preview a celebration. |
 
 ## How it runs (same setup as UWR Leave)
 

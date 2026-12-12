@@ -1,5 +1,5 @@
-import { NavLink, Route, Routes } from 'react-router-dom'
-import { LogOut, X, Loader2, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, Bot } from 'lucide-react'
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { Rocket, LogOut, X, Loader2, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, Bot } from 'lucide-react'
 import ShinyText from './components/reactbits/ShinyText'
 import Dashboard from './pages/Dashboard'
 import Projects from './pages/Projects'
@@ -9,6 +9,7 @@ import Content from './pages/Content'
 import Team from './pages/Team'
 import CalendarPage from './pages/Calendar'
 import Integrations from './pages/Integrations'
+import Mission from './pages/Mission'
 import { useStore } from './data/store'
 import { logout } from './components/AuthGate'
 
@@ -20,10 +21,13 @@ const NAV = [
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/team', label: 'Team', icon: Users },
   { to: '/integrations', label: 'Integrations', icon: Plug },
+  { to: '/mission', label: 'Mission Control', icon: Rocket },
 ]
 
 export default function App() {
   const { live, loading, error, clearError } = useStore()
+  const { pathname } = useLocation()
+  if (pathname === '/mission') return loading ? null : <Mission />
   return (
     <div className="flex h-full">
       <aside className="hidden w-60 shrink-0 flex-col border-r border-white/10 bg-zinc-950 p-4 md:flex">

@@ -1,0 +1,338 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Maximize2, Minimize2, X, Flame, Trophy, Radio } from 'lucide-react'
+import confetti from 'canvas-confetti'
+import Aurora from '../components/reactbits/Aurora'
+import GradientText from '../components/reactbits/GradientText'
+import DecryptedText from '../components/reactbits/DecryptedText'
+import CountUp from '../components/reactbits/CountUp'
+import { useStore } from '../data/store'
+import { Avatar } from '../components/ui'
+import { CONTENT_STAGES } from '../data/constants'
+import { daysFromToday, toIso } from '../data/dates'
+
+const useNow = (ms = 1000) => {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => { const t = setInterval(() => setNow(new Date()), ms); return () => clearInterval(t) }, [ms])
+  return now
+}
+
+function Clock() {
+  const now = useNow()
+  return (
+    <div className="text-right">
+      <p className="font-mono text-4xl font-semibold tabular-nums tracking-tight">{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</p>
+      <p className="text-sm text-zinc-400">{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+    </div>
+  )
+}
+
+function Countdown({ to }) {
+  const now = useNow()
+  const ms = Math.max(0, to - now)
+  const d = Math.floor(ms / 86400000)
+  const h = Math.floor((ms % 86400000) / 3600000)
+  const m = Math.floor((ms % 3600000) / 60000)
+  const s = Math.floor((ms % 60000) / 1000)
+  const parts = d > 0 ? [[d, 'd'], [h, 'h'], [m, 'm']] : [[h, 'h'], [m, 'm'], [s, 's']]
+  return (
+    <div className="flex gap-2">
+      {parts.map(([v, u]) => (
+        <div key={u} className="min-w-16 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-center">
+          <p className="font-mono text-3xl font-semibold tabular-nums">{String(v).padStart(2, '0')}</p>
+          <p className="text-[10px] uppercase tracking-widest text-zinc-500">{u}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+const Glass = ({ className = '', children }) => (
+  <section className={`rounded-3xl border border-white/10 bg-zinc-950/55 p-5 shadow-2xl backdrop-blur-xl ${className}`}>{children}</section>
+)
+
+const Title = ({ children, right }) => (
+  <div className="mb-4 flex items-center justify-between">
+    <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-400">{children}</h2>
+    {right}
+  </div>
+)
+
+function Kpi({ label, value, tone, alert }) {
+  return (
+    <Glass className={`relative overflow-hidden !p-5 ${alert ? 'ring-1 ring-rose-500/60' : ''}`}>
+      {alert && <span className="absolute right-4 top-4 h-3 w-3 animate-ping rounded-full bg-rose-500" />}
+      <p className="text-xs uppercase tracking-[0.18em] text-zinc-400">{label}</p>
+      <CountUp to={value} duration={1.6} mode="roll" easing="spring" separator="," className={`mt-2 block text-6xl font-bold ${tone}`} />
+    </Glass>
+  )
+}
+
+function Ring({ pct, label, sub }) {
+  const r = 38, c = 2 * Math.PI * r
+  return (
+    <div className="flex items-center gap-3">
+      <div className="relative shrink-0">
+      <svg width="92" height="92" viewBox="0 0 92 92" className="-rotate-90">
+        <circle cx="46" cy="46" r={r} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="8" />
+        <circle cx="46" cy="46" r={r} fill="none" stroke="url(#ringGrad)" strokeWidth="8" strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} style={{ transition: 'stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)' }} />
+        <defs><linearGradient id="ringGrad"><stop offset="0" stopColor="#2f8cff" /><stop offset="1" stopColor="#a855f7" /></linearGradient></defs>
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-lg font-bold">{pct}%</span>
+      </div>
+      <div className="min-w-0">
+        <p className="truncate text-sm font-medium">{label}</p>
+        <p className="truncate text-xs text-zinc-500">{sub}</p>
+      </div>
+    </div>
+  )
+}
+
+let winTimer
+let setWinGlobal = () => {}
+function celebrate(w) {
+  setWinGlobal(w)
+  const burst = (x) => confetti({ particleCount: 140, spread: 80, startVelocity: 55, origin: { x, y: 0.7 }, colors: ['#2f8cff', '#a855f7', '#10b981', '#f59e0b', '#ffffff'] })
+  burst(0.2); setTimeout(() => burst(0.8), 250); setTimeout(() => burst(0.5), 500)
+  clearTimeout(winTimer)
+  winTimer = setTimeout(() => setWinGlobal(null), 7000)
+}
+
+const STAGE_COLOR = { Idea: '#71717a', Draft: '#8b5cf6', Review: '#f59e0b', Approved: '#10b981', Published: '#2f8cff' }
+const HEAT_DAYS = 14
+
+export default function Mission() {
+  const { projects, tasks, trainings, content, members, memberName } = useStore()
+  const [full, setFull] = useState(false)
+  const [win, setWin] = useState(null)
+  const minute = useNow(60000)
+  useEffect(() => { setWinGlobal = setWin; return () => { setWinGlobal = () => {} } }, [])
+
+  useEffect(() => {
+    const onFs = () => setFull(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', onFs)
+    return () => document.removeEventListener('fullscreenchange', onFs)
+  }, [])
+  const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())
+
+  // ----- numbers -----
+  const open = tasks.filter((t) => t.status !== 'Done')
+  const overdue = open.filter((t) => daysFromToday(t.due) < 0)
+  const delivered = trainings.filter((t) => t.status === 'Delivered')
+  const learners = delivered.reduce((s, t) => s + Number(t.participants || 0), 0)
+  const upcoming = trainings
+    .filter((t) => t.status !== 'Cancelled' && t.status !== 'Delivered')
+    .map((t) => ({ ...t, at: new Date(`${t.date}T${t.time || '09:00'}`) }))
+    .filter((t) => t.at > new Date(minute.getTime() - 3600000))
+    .sort((a, b) => a.at - b.at)
+  const next = upcoming[0]
+  const deadlines = [
+    ...open.map((t) => ({ id: t.id, title: t.title, due: t.due, who: t.assigneeId, kind: 'Task' })),
+    ...content.filter((c) => !['Published', 'Approved'].includes(c.stage)).map((c) => ({ id: c.id, title: c.title, due: c.due, who: c.ownerId, kind: c.type })),
+  ].filter((d) => d.due && daysFromToday(d.due) >= 0).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 4)
+
+  // ----- workload heatmap: person x next 14 days -----
+  const days = useMemo(() => Array.from({ length: HEAT_DAYS }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d }), [])
+  const heat = members.map((m) => {
+    const late = open.filter((t) => t.assigneeId === m.id && daysFromToday(t.due) < 0).length
+    const cells = days.map((d) => {
+      const key = toIso(d)
+      return open.filter((t) => t.assigneeId === m.id && t.due === key).length
+        + trainings.filter((t) => t.trainerId === m.id && t.date === key && t.status !== 'Cancelled').length * 2
+        + content.filter((c) => c.ownerId === m.id && c.due === key && c.stage !== 'Published').length
+    })
+    return { m, late, cells }
+  })
+  const heatColor = (v) => v === 0 ? 'rgba(255,255,255,0.04)' : v === 1 ? 'rgba(47,140,255,0.35)' : v === 2 ? 'rgba(47,140,255,0.6)' : v === 3 ? 'rgba(168,85,247,0.75)' : 'rgba(244,63,94,0.85)'
+
+  // ----- celebrations: fire when something is finished while the screen is open -----
+  const seen = useRef(null)
+  useEffect(() => {
+    const finished = [
+      ...tasks.filter((t) => t.status === 'Done').map((t) => ({ id: 't' + t.id, text: t.title, who: t.assigneeId })),
+      ...content.filter((c) => c.stage === 'Published').map((c) => ({ id: 'c' + c.id, text: `${c.title} published`, who: c.ownerId })),
+      ...trainings.filter((t) => t.status === 'Delivered').map((t) => ({ id: 's' + t.id, text: `${t.title} delivered`, who: t.trainerId })),
+    ]
+    if (seen.current === null) { seen.current = new Set(finished.map((f) => f.id)); return undefined }
+    const fresh = finished.filter((f) => !seen.current.has(f.id))
+    fresh.forEach((f) => seen.current.add(f.id))
+    if (!fresh.length) return undefined
+    const f = fresh[fresh.length - 1]
+    celebrate({ ...f, name: memberName(f.who) })
+    return undefined
+  }, [tasks, content, trainings, memberName])
+
+  // Press C to preview a celebration (handy for showing it off).
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'c' || e.key === 'C') celebrate({ name: 'Test run', text: 'This is what a finished task looks like' }) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const active = projects.filter((p) => p.status === 'Active')
+  const ticker = [
+    ...overdue.map((t) => `⚠ OVERDUE · ${t.title} · ${memberName(t.assigneeId)}`),
+    ...upcoming.slice(0, 3).map((t) => `🎓 ${t.title} · ${t.location} · ${t.at.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} ${t.time}`),
+    ...content.filter((c) => c.stage === 'Review').map((c) => `📝 Waiting for review · ${c.title}`),
+    `🤖 ${learners} learners reached · ${delivered.length} sessions delivered`,
+  ]
+
+  return (
+    <div className="relative h-full overflow-hidden bg-black text-zinc-100">
+      <div className="pointer-events-none absolute inset-0 opacity-70">
+        <Aurora colorStops={['#1a6fe0', '#7c3aed', '#0ea5e9']} amplitude={1.1} blend={0.6} speed={0.6} />
+      </div>
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,rgba(0,0,0,0)_0%,rgba(0,0,0,.75)_70%)]" />
+
+      <div className="relative z-10 flex h-full flex-col gap-4 overflow-y-auto p-6 xl:p-8">
+        {/* header */}
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-3">
+              <GradientText colors={['#5aa9ff', '#a855f7', '#22d3ee', '#5aa9ff']} animationSpeed={6} className="!mx-0 text-4xl font-black tracking-tight xl:text-5xl">MISSION CONTROL</GradientText>
+              <span className="flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">
+                <Radio size={12} className="animate-pulse" /> LIVE
+              </span>
+            </div>
+            <DecryptedText text="Unique World Robotics · Operations + Technical" animateOn="view" sequential speed={40} className="text-sm text-zinc-300" encryptedClassName="text-sm text-brand-400" />
+          </div>
+          <div className="flex items-center gap-5">
+            <Clock />
+            <div className="flex gap-1">
+              <button onClick={toggleFull} className="rounded-xl p-2.5 text-zinc-400 hover:bg-white/10 hover:text-white" title="Full screen">{full ? <Minimize2 size={18} /> : <Maximize2 size={18} />}</button>
+              <Link to="/" className="rounded-xl p-2.5 text-zinc-400 hover:bg-white/10 hover:text-white" title="Back to WorkHub"><X size={18} /></Link>
+            </div>
+          </div>
+        </header>
+
+        {/* KPIs */}
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+          <Kpi label="Active projects" value={active.length} tone="text-white" />
+          <Kpi label="Open tasks" value={open.length} tone="text-sky-300" />
+          <Kpi label="Overdue" value={overdue.length} tone={overdue.length ? 'text-rose-400' : 'text-emerald-300'} alert={overdue.length > 0} />
+          <Kpi label="Sessions ahead" value={upcoming.length} tone="text-violet-300" />
+          <Kpi label="Learners reached" value={learners} tone="text-amber-300" />
+        </div>
+
+        <div className="grid flex-1 gap-4 xl:grid-cols-3">
+          {/* heatmap */}
+          <Glass className="xl:col-span-2">
+            <Title right={<span className="flex items-center gap-2 text-[11px] text-zinc-500">quiet {[0, 1, 2, 3, 4].map((v) => <i key={v} className="h-3 w-3 rounded" style={{ background: heatColor(v) }} />)} overloaded</span>}>
+              <span className="flex items-center gap-2"><Flame size={14} className="text-orange-400" /> Workload, next 14 days</span>
+            </Title>
+            <div className="overflow-x-auto">
+              <table className="w-full border-separate border-spacing-1">
+                <thead>
+                  <tr className="text-[10px] uppercase text-zinc-500">
+                    <th className="w-40 text-left font-medium" />
+                    <th className="font-medium text-rose-400">Late</th>
+                    {days.map((d, i) => (
+                      <th key={i} className={`font-medium ${i === 0 ? 'text-brand-400' : ''} ${[0, 6].includes(d.getDay()) ? 'opacity-50' : ''}`}>
+                        {d.toLocaleDateString(undefined, { weekday: 'narrow' })}<br />{d.getDate()}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {heat.map(({ m, late, cells }) => (
+                    <tr key={m.id}>
+                      <td><span className="flex items-center gap-2 text-sm"><Avatar name={m.name} size="h-7 w-7" /><span className="truncate">{m.name}</span></span></td>
+                      <td><div className={`flex h-8 items-center justify-center rounded-md text-xs font-bold ${late ? 'animate-pulse bg-rose-500/30 text-rose-200' : 'bg-white/[0.03] text-zinc-600'}`}>{late || ''}</div></td>
+                      {cells.map((v, i) => (
+                        <td key={i}>
+                          <div title={`${v} load`} className={`h-8 rounded-md transition-all duration-700 ${i === 0 ? 'ring-1 ring-brand-400/60' : ''}`} style={{ background: heatColor(Math.min(v, 4)) }} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Glass>
+
+          {/* next up */}
+          <Glass className="flex flex-col">
+            <Title>Next session</Title>
+            {next ? (
+              <div className="rounded-2xl border border-violet-400/20 bg-violet-500/10 p-4">
+                <p className="text-lg font-semibold">{next.title}</p>
+                <p className="mb-3 text-sm text-zinc-400">{next.location} · {memberName(next.trainerId)} · {next.participants} learners</p>
+                <Countdown to={next.at} />
+              </div>
+            ) : <p className="text-sm text-zinc-500">No sessions scheduled.</p>}
+            <div className="mt-6"><Title>Coming deadlines</Title></div>
+            <ul className="space-y-2">
+              {deadlines.map((d) => {
+                const n = daysFromToday(d.due)
+                return (
+                  <li key={d.kind + d.id} className="flex items-center gap-3 rounded-xl bg-white/[0.04] px-3 py-2">
+                    <Avatar name={memberName(d.who)} size="h-7 w-7" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm">{d.title}</p>
+                      <p className="text-[11px] text-zinc-500">{d.kind}</p>
+                    </div>
+                    <span className={`font-mono text-sm font-semibold ${n <= 1 ? 'text-amber-300' : 'text-zinc-300'}`}>{n === 0 ? 'TODAY' : `T-${n}d`}</span>
+                  </li>
+                )
+              })}
+              {!deadlines.length && <p className="text-sm text-zinc-500">All clear.</p>}
+            </ul>
+          </Glass>
+
+          {/* projects */}
+          <Glass className="xl:col-span-2">
+            <Title>Active projects</Title>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {active.map((p) => {
+                const pt = tasks.filter((t) => t.projectId === p.id)
+                const pct = pt.length ? Math.round((pt.filter((t) => t.status === 'Done').length / pt.length) * 100) : 0
+                const n = daysFromToday(p.due)
+                return <Ring key={p.id} pct={pct} label={p.name} sub={n === null ? p.client : n < 0 ? `${-n}d past due` : `${n} days left · ${p.client}`} />
+              })}
+              {!active.length && <p className="text-sm text-zinc-500">No active projects.</p>}
+            </div>
+          </Glass>
+
+          {/* content pipeline */}
+          <Glass>
+            <Title>Content pipeline</Title>
+            <div className="flex h-4 overflow-hidden rounded-full bg-white/5">
+              {CONTENT_STAGES.map((s) => {
+                const n = content.filter((c) => c.stage === s).length
+                return n ? <div key={s} className="transition-all duration-700" style={{ flex: n, background: STAGE_COLOR[s] }} title={`${s}: ${n}`} /> : null
+              })}
+            </div>
+            <div className="mt-4 grid grid-cols-5 gap-2 text-center">
+              {CONTENT_STAGES.map((s) => (
+                <div key={s}>
+                  <p className="text-2xl font-bold" style={{ color: STAGE_COLOR[s] }}>{content.filter((c) => c.stage === s).length}</p>
+                  <p className="text-[10px] uppercase tracking-wider text-zinc-500">{s}</p>
+                </div>
+              ))}
+            </div>
+          </Glass>
+        </div>
+
+        {/* ticker */}
+        <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-black/50 py-3 backdrop-blur">
+          <div className="mc-marquee flex w-max gap-12 whitespace-nowrap text-sm text-zinc-300">
+            {[...ticker, ...ticker].map((t, i) => <span key={i}>{t}</span>)}
+          </div>
+        </div>
+      </div>
+
+      {/* celebration */}
+      {win && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+          <div className="mc-pop rounded-3xl border border-amber-300/40 bg-zinc-950/80 px-10 py-8 text-center shadow-[0_0_80px_rgba(245,158,11,.35)] backdrop-blur-xl">
+            <Trophy size={44} className="mx-auto text-amber-300" />
+            <p className="mt-3 text-sm uppercase tracking-[0.3em] text-amber-300">Mission accomplished</p>
+            <p className="mt-2 text-3xl font-bold">{win.name}</p>
+            <p className="mt-1 text-lg text-zinc-300">{win.text}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
