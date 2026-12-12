@@ -56,7 +56,7 @@ Every task is an issue with a key (`GRN-12`), type (Task, Bug, Story, Epic), sta
 
 Shortcuts: **C** creates an issue, **Ctrl/Cmd+K** searches everything, **Esc** closes the panel.
 
-After updating to this version, run `supabase/schema.sql` again in Supabase. Existing tasks get numbers and projects get keys automatically.
+Database changes are applied with the Supabase connector as migrations named `workhub_*`. `supabase/schema.sql` is the full, re-runnable copy.
 
 ## Who can do what
 | Access | Can |

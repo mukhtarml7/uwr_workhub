@@ -298,3 +298,13 @@ begin
     end if;
   end loop;
 end $$;
+
+-- ---------- hardening: only logged-in users call helpers; trigger functions are not callable ----------
+alter function public.wh_make_key(text) set search_path = public;
+alter function public.wh_projects_before() set search_path = public;
+revoke execute on function public.wh_me(), public.wh_is_member(), public.wh_is_admin(), public.wh_status(),
+  public.wh_bootstrap(text, text, text), public.wh_make_key(text) from public, anon;
+grant execute on function public.wh_me(), public.wh_is_member(), public.wh_is_admin(), public.wh_status(),
+  public.wh_bootstrap(text, text, text) to authenticated;
+revoke execute on function public.wh_projects_before(), public.wh_tasks_before(), public.wh_comments_before(), public.wh_tasks_log()
+  from public, anon, authenticated;
