@@ -2,15 +2,6 @@
 
 Work management for the Operations and Technical teams at Unique World Robotics: projects, training sessions, content development, team workload and a shared calendar.
 
-## Run it
-
-```bash
-npm install
-npm run dev
-```
-
-Then open http://localhost:5173.
-
 ## Stack
 
 - React 19 + Vite
@@ -30,16 +21,51 @@ Then open http://localhost:5173.
 | Team | People by team with their current load |
 | Integrations | Roadmap of planned integrations |
 
-## Data
+## How it runs (same setup as UWR Leave)
 
-v0.1 stores data in the browser (`localStorage`) with sample data on first load.
-All reads and writes go through `src/data/store.jsx`, so moving to a shared backend
-(Supabase is the plan) only changes that file.
+- **Website:** React app built by **Netlify** from this repo (`netlify.toml`: `npm run build`, publish `dist`)
+- **Database and logins:** the existing **uwr-leave Supabase** project. WorkHub tables are all prefixed `wh_`, so they never touch leave, staff or salary tables, and staff log in with their UWR Leave email/password or Google.
+- **Live updates:** changes appear for everyone without refreshing (Supabase Realtime).
+
+The Supabase URL and publishable key of uwr-leave are built in (both are public, like `public/config.js` in UWR Leave). To use another project, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Netlify. Set `VITE_DEMO=1` to run with sample data saved in the browser instead.
+
+## Go live (about 10 minutes)
+
+### 1. Add the WorkHub tables to Supabase
+Open the **uwr-leave** project in Supabase → **SQL Editor → New query**, paste everything from `supabase/schema.sql` and press **Run**. It only creates `wh_` tables and is safe to run again after updates.
+
+### 2. Host on Netlify
+1. **netlify.com → Add new site → Import an existing project → GitHub** → choose `uwr_workhub`.
+2. Netlify reads `netlify.toml`, so leave the build settings as they are. No environment variables are needed.
+3. Deploy. The site will be at something like `uwr-workhub.netlify.app` (rename it under **Site configuration → Change site name**, or add a domain such as `work.uwr.ae`).
+
+### 3. Allow Google login on the new site
+Supabase → **Authentication → URL Configuration → Redirect URLs → Add URL**: your Netlify address, for example `https://uwr-workhub.netlify.app`. Email and password login works without this.
+
+### 4. First login
+1. Open the site and log in with your UWR Leave account.
+2. WorkHub has no admin yet, so a setup box makes you its **admin**.
+3. Go to **Team → Add person** and add each person with the email they use for UWR Leave. They can log in straight away. People who are not on the WorkHub team see a "not on the team yet" message.
+
+## Who can do what
+| Access | Can |
+|---|---|
+| Member | See and change projects, tasks, training and content |
+| Admin | Everything a member can, plus add, edit and remove people on the Team page |
+
+The database enforces this with Row Level Security (`supabase/schema.sql`), not just the screens. Someone with a UWR Leave login who is not on the WorkHub team sees nothing.
+
+## Run it on your Mac
+
+```bash
+npm install
+npm run dev          # uses the live Supabase data
+VITE_DEMO=1 npm run dev   # sample data, nothing saved to Supabase
+```
 
 ## Roadmap
 
-1. Supabase backend: shared data, team logins, roles
-2. Google Calendar sync for training sessions
-3. Google Drive attachments for content and projects
-4. WhatsApp / Slack alerts for due and overdue work
-5. CSV / Google Sheets import and export
+1. Google Calendar sync for training sessions
+2. Google Drive attachments for content and projects
+3. WhatsApp / Slack alerts for due and overdue work
+4. CSV / Google Sheets import and export

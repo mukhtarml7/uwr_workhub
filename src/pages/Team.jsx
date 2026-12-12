@@ -7,9 +7,10 @@ import { daysFromToday } from '../data/dates'
 
 const fields = [
   { name: 'name', label: 'Name', required: true },
-  { name: 'role', label: 'Role' },
+  { name: 'role', label: 'Job title' },
   { name: 'team', label: 'Team', type: 'select', options: TEAMS },
-  { name: 'email', label: 'Email', type: 'email' },
+  { name: 'email', label: 'Login email (same as UWR Leave)', type: 'email', required: true },
+  { name: 'access', label: 'Access', type: 'select', options: [{ value: 'member', label: 'Member' }, { value: 'admin', label: 'Admin (can manage the team)' }] },
 ]
 
 export default function Team() {
@@ -20,7 +21,7 @@ export default function Team() {
     <>
       <PageHeader
         title="Team"
-        subtitle={`${members.length} people across ${TEAMS.join(' and ')}`}
+        subtitle={`${members.length} people across ${TEAMS.join(' and ')}. People log in with their UWR Leave email.`}
         action={<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> Add person</button>}
       />
       {TEAMS.map((team) => (
@@ -36,7 +37,7 @@ export default function Team() {
                 <button key={m.id} onClick={() => setEditing(m)} className="panel flex items-center gap-4 p-4 text-left hover:border-white/20">
                   <Avatar name={m.name} size="h-11 w-11" />
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium">{m.name}</p>
+                    <p className="font-medium">{m.name}{m.access === 'admin' && <span className="ml-2 rounded-full bg-brand-500/15 px-1.5 py-0.5 text-[10px] text-brand-400">Admin</span>}</p>
                     <p className="truncate text-xs text-zinc-500">{m.role}</p>
                     <p className="mt-2 text-xs text-zinc-400">
                       {open.length} tasks{overdue > 0 && <span className="text-rose-400"> ({overdue} overdue)</span>} · {sessions} sessions · {items} content
@@ -51,7 +52,7 @@ export default function Team() {
       <Modal open={!!editing} title={editing === 'new' ? 'Add person' : 'Edit person'} onClose={() => setEditing(null)}>
         <RecordForm
           fields={fields}
-          initial={editing === 'new' ? { team: 'Technical' } : editing}
+          initial={editing === 'new' ? { team: 'Technical', access: 'member' } : editing}
           onSubmit={(data) => { if (editing === 'new') add('members', data); else update('members', editing.id, data); setEditing(null) }}
           onDelete={editing && editing !== 'new' ? () => { remove('members', editing.id); setEditing(null) } : undefined}
         />

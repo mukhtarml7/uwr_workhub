@@ -7,7 +7,7 @@ const day = (offset) => {
 
 export function seedData() {
   const members = [
-    { id: 'm1', name: 'Mukhtar', role: 'Head of Technical & Operations', team: 'Operations', email: '' },
+    { id: 'm1', name: 'Mukhtar', role: 'Head of Technical & Operations', team: 'Operations', email: '', access: 'admin' },
     { id: 'm2', name: 'Ayesha K.', role: 'Operations Coordinator', team: 'Operations', email: '' },
     { id: 'm3', name: 'Rahul S.', role: 'Robotics Trainer', team: 'Technical', email: '' },
     { id: 'm4', name: 'Fatima Z.', role: 'Curriculum Developer', team: 'Technical', email: '' },

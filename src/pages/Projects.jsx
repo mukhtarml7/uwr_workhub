@@ -67,7 +67,7 @@ export default function Projects() {
           fields={projectFields(members)}
           initial={{ status: 'Planning', team: 'Operations' }}
           submitLabel="Create project"
-          onSubmit={(data) => { const p = add('projects', data); setOpen(false); navigate(`/projects/${p.id}`) }}
+          onSubmit={async (data) => { const p = await add('projects', data); setOpen(false); if (p) navigate(`/projects/${p.id}`) }}
         />
       </Modal>
     </>

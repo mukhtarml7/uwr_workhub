@@ -1,5 +1,5 @@
 import { NavLink, Route, Routes } from 'react-router-dom'
-import { LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, Bot } from 'lucide-react'
+import { LogOut, X, Loader2, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, Bot } from 'lucide-react'
 import ShinyText from './components/reactbits/ShinyText'
 import Dashboard from './pages/Dashboard'
 import Projects from './pages/Projects'
@@ -9,6 +9,8 @@ import Content from './pages/Content'
 import Team from './pages/Team'
 import CalendarPage from './pages/Calendar'
 import Integrations from './pages/Integrations'
+import { useStore } from './data/store'
+import { logout } from './components/AuthGate'
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -21,6 +23,7 @@ const NAV = [
 ]
 
 export default function App() {
+  const { live, loading, error, clearError } = useStore()
   return (
     <div className="flex h-full">
       <aside className="hidden w-60 shrink-0 flex-col border-r border-white/10 bg-zinc-950 p-4 md:flex">
@@ -43,7 +46,10 @@ export default function App() {
             </NavLink>
           ))}
         </nav>
-        <p className="mt-auto px-2 text-[11px] text-zinc-600">v0.1 · data saved in this browser</p>
+        <div className="mt-auto px-2">
+          {live && <button onClick={logout} className="btn-ghost -ml-3 mb-2 text-zinc-400"><LogOut size={15} /> Log out</button>}
+          <p className="text-[11px] text-zinc-600">v0.2 · {live ? 'live, shared with the team' : 'demo, saved in this browser'}</p>
+        </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -53,6 +59,13 @@ export default function App() {
           ))}
         </nav>
         <main className="flex-1 overflow-y-auto p-6 lg:p-8">
+          {error && (
+            <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+              <span>{/schema cache|does not exist/i.test(error) ? 'WorkHub needs its database tables. Run supabase/schema.sql in Supabase.' : error}</span>
+              <button onClick={clearError} aria-label="Dismiss"><X size={16} /></button>
+            </div>
+          )}
+          {loading ? <div className="flex h-64 items-center justify-center text-zinc-500"><Loader2 className="animate-spin" /></div> : (
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/projects" element={<Projects />} />
@@ -63,6 +76,7 @@ export default function App() {
             <Route path="/team" element={<Team />} />
             <Route path="/integrations" element={<Integrations />} />
           </Routes>
+          )}
         </main>
       </div>
     </div>

@@ -4,13 +4,16 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
 import { StoreProvider } from './data/store.jsx'
+import AuthGate from './components/AuthGate.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <StoreProvider>
-        <App />
-      </StoreProvider>
+      <AuthGate>
+        <StoreProvider>
+          <App />
+        </StoreProvider>
+      </AuthGate>
     </BrowserRouter>
   </StrictMode>,
 )
