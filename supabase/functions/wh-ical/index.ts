@@ -7,7 +7,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 const APP = 'https://uwrworkhub.netlify.app'
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
 
-const esc = (s: string) => String(s ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+const esc = (s: string) => String(s ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
 const fold = (line: string) => {
   const out: string[] = []
   while (line.length > 73) { out.push(line.slice(0, 73)); line = ' ' + line.slice(73) }
@@ -53,12 +53,14 @@ Deno.serve(async (req) => {
   const all = url.searchParams.get('scope') === 'all'
 
   const since = new Date(Date.now() - 90 * 86400_000).toISOString().slice(0, 10)
-  const [projects, tasks, trainings, content, members] = await Promise.all([
+  const [projects, tasks, trainings, content, members, sessions, students] = await Promise.all([
     db.from('wh_projects').select('id,key,name,owner_id,due,status'),
     db.from('wh_tasks').select('id,project_id,number,title,type,status,priority,assignee_id,due,description').gte('due', since),
     db.from('wh_trainings').select('id,title,location,mode,trainer_id,date,time,duration_hrs,participants,status,notes').gte('date', since),
     db.from('wh_content').select('id,title,type,stage,owner_id,reviewer_id,due,link').gte('due', since),
-    db.from('wh_members').select('id,name'),
+    db.from('wh_members').select('id,name,access'),
+    db.from('wh_sessions').select('id,student_id,trainer_id,date,start_time,end_time,location,status').gte('date', since).neq('status', 'Cancelled'),
+    db.from('wh_students').select('id,name'),
   ])
   const name = (id: string) => members.data?.find((m) => m.id === id)?.name ?? 'Unassigned'
   const proj = new Map((projects.data ?? []).map((p) => [p.id, p]))
@@ -82,6 +84,16 @@ Deno.serve(async (req) => {
     if (!c.due || c.stage === 'Published' || !mine(c.owner_id, c.reviewer_id)) continue
     events.push({ uid: `content-${c.id}`, date: c.due, title: `Content due: ${c.title}`, url: c.link || `${APP}/content`,
       desc: `${c.type} · ${c.stage}\nOwner: ${name(c.owner_id)} · Reviewer: ${name(c.reviewer_id)}` })
+  }
+  // Student sessions: your own always; everyone's only on an ops admin's or admin's team feed (student data stays private).
+  const isOps = ['ops', 'admin'].includes(members.data?.find((m) => m.id === me)?.access ?? '')
+  for (const x of sessions.data ?? []) {
+    if (!(x.trainer_id === me || (all && isOps))) continue
+    const st = students.data?.find((s) => s.id === x.student_id)?.name ?? 'Student'
+    const t = String(x.start_time).slice(0, 5)
+    const hrs = (Date.parse(`1970-01-01T${x.end_time}Z`) - Date.parse(`1970-01-01T${x.start_time}Z`)) / 3600_000
+    events.push({ uid: `session-${x.id}`, date: x.date, time: t, hours: hrs, title: `Session: ${st}${all ? ` (${name(x.trainer_id)})` : ''}`,
+      location: x.location, url: `${APP}/students/${x.student_id}`, desc: `${x.status} · Trainer ${name(x.trainer_id)}` })
   }
   for (const p of projects.data ?? []) {
     if (!p.due || p.status === 'Completed' || !mine(p.owner_id)) continue
