@@ -688,3 +688,29 @@ begin
     end if;
   end loop;
 end $$;
+
+-- =====================================================================
+-- v8: parent share links for student reports
+--   A private link per student (the wh-report edge function serves a read-only report for it).
+--   Only someone who can see the student (ops, admin, the student's trainer) can make or reset it.
+-- =====================================================================
+create table if not exists public.wh_report_links (
+  student_id uuid primary key references public.wh_students(id) on delete cascade,
+  token text not null unique default encode(extensions.gen_random_bytes(18), 'hex'),
+  created_by uuid references public.wh_members(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+alter table public.wh_report_links enable row level security; -- no policies: only the function below and the edge function touch it
+
+create or replace function public.wh_report_link(p_student uuid, p_reset boolean default false) returns text
+language plpgsql security definer set search_path = public as $$
+declare t text;
+begin
+  if not wh_can_see_student(p_student) then raise exception 'Not allowed.'; end if;
+  if p_reset then delete from wh_report_links where student_id = p_student; end if;
+  insert into wh_report_links (student_id, created_by) values (p_student, (wh_me()).id) on conflict (student_id) do nothing;
+  select token into t from wh_report_links where student_id = p_student;
+  return t;
+end $$;
+revoke execute on function public.wh_report_link(uuid, boolean) from public, anon;
+grant execute on function public.wh_report_link(uuid, boolean) to authenticated;

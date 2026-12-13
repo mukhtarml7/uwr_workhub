@@ -6,15 +6,20 @@ import './index.css'
 import App from './App.jsx'
 import { StoreProvider } from './data/store.jsx'
 import AuthGate from './components/AuthGate.jsx'
+import PublicReport from './pages/PublicReport.jsx'
+
+const shared = window.location.pathname.match(/^\/r\/([a-f0-9]{36})$/)
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter>
-      <AuthGate>
-        <StoreProvider>
-          <App />
-        </StoreProvider>
-      </AuthGate>
-    </BrowserRouter>
+    {shared ? <PublicReport token={shared[1]} /> : (
+      <BrowserRouter>
+        <AuthGate>
+          <StoreProvider>
+            <App />
+          </StoreProvider>
+        </AuthGate>
+      </BrowserRouter>
+    )}
   </StrictMode>,
 )

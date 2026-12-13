@@ -1,7 +1,9 @@
 // Printable student report, generated from session feedback. Print → Save as PDF to send it.
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Printer, ArrowLeft, Bot } from 'lucide-react'
+import { Printer, ArrowLeft, Bot, Share2, Copy, Check, MessageCircle, Mail } from 'lucide-react'
+import { Modal } from '../components/ui'
+import { supabase } from '../data/supabase'
 import { useStore } from '../data/store'
 import { buildReport } from '../data/report'
 import { fmtDate, today } from '../data/dates'
@@ -51,6 +53,42 @@ function TrendChart({ points }) {
   )
 }
 
+function ShareLink({ student }) {
+  const [open, setOpen] = useState(false)
+  const [link, setLink] = useState('')
+  const [err, setErr] = useState('')
+  const [copied, setCopied] = useState(false)
+  const load = async (reset = false) => {
+    setErr('')
+    if (!supabase) { setErr('Share links work on the live site.'); return }
+    const { data, error } = await supabase.rpc('wh_report_link', { p_student: student.id, p_reset: reset })
+    if (error) setErr(error.message); else setLink(`${window.location.origin}/r/${data}`)
+  }
+  const first = student.name.split(' ')[0]
+  const msg = `Hello${student.guardianName ? ` ${student.guardianName.split(' ')[0]}` : ''}, here is ${first}'s progress report from Unique World Robotics: ${link}`
+  const phone = (student.guardianPhone || '').replace(/[^\d]/g, '')
+  return (
+    <>
+      <button className="btn-ghost h-9 border border-white/10 px-3 text-sm" onClick={() => { setOpen(true); if (!link) load() }}><Share2 size={15} /> Share with parent</button>
+      <Modal open={open} title="Share the report" onClose={() => setOpen(false)}>
+        <div className="space-y-3">
+          <p className="text-sm text-zinc-400">Anyone with this link sees this report (always up to date). It doesn’t show contact details or internal notes.</p>
+          {err && <p className="text-sm text-rose-400">{err}</p>}
+          {link && <>
+            <div className="flex gap-2"><input readOnly value={link} onFocus={(e) => e.target.select()} className="input h-9 flex-1 text-xs" />
+              <button className="btn-ghost h-9 px-3 text-xs" onClick={async () => { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500) }}>{copied ? <Check size={13} /> : <Copy size={13} />} {copied ? 'Copied' : 'Copy'}</button></div>
+            <div className="flex flex-wrap gap-2">
+              <a className="btn-primary h-9 px-3 text-sm" target="_blank" rel="noreferrer" href={`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`}><MessageCircle size={15} /> WhatsApp{phone ? ` ${student.guardianName || 'guardian'}` : ''}</a>
+              {student.guardianEmail && <a className="btn-ghost h-9 border border-white/10 px-3 text-sm" href={`mailto:${student.guardianEmail}?subject=${encodeURIComponent(`${first}'s progress report`)}&body=${encodeURIComponent(msg)}`}><Mail size={15} /> Email</a>}
+            </div>
+            <button className="text-xs text-zinc-500 hover:text-zinc-300" onClick={() => { if (window.confirm('Make a new link? The old one stops working.')) load(true) }}>Stop the old link and make a new one</button>
+          </>}
+        </div>
+      </Modal>
+    </>
+  )
+}
+
 export default function StudentReport() {
   const { id } = useParams()
   const store = useStore()
@@ -60,10 +98,17 @@ export default function StudentReport() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="print-hide mb-4 flex items-center justify-between">
+      <div className="print-hide mb-4 flex flex-wrap items-center justify-between gap-2">
         <Link to={`/students/${id}`} className="btn-ghost h-9 px-2 text-sm"><ArrowLeft size={15} /> {student.name}</Link>
-        <button className="btn-primary" onClick={() => window.print()}><Printer size={16} /> Print or save as PDF</button>
+        <div className="flex gap-2"><ShareLink student={student} /><button className="btn-primary" onClick={() => window.print()}><Printer size={16} /> Print or save as PDF</button></div>
       </div>
+      <ReportView student={student} r={r} />
+    </div>
+  )
+}
+
+export function ReportView({ student, r }) {
+  return (
       <article className="report panel space-y-7 p-8">
         <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-5">
           <div>
@@ -130,6 +175,5 @@ export default function StudentReport() {
         {r.homework && <section><h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-zinc-500">Next step at home</h2><p className="text-sm text-zinc-300">{r.homework}</p></section>}
         {!r.done.length && <p className="text-sm text-zinc-500">No completed sessions yet. The report fills in as trainers log feedback.</p>}
       </article>
-    </div>
   )
 }

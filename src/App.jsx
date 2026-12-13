@@ -1,5 +1,5 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { ChevronRight, ListChecks, GanttChart, Plus, Search, Rocket, LogOut, X, Loader2, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, Bot, CalendarClock, School, CalendarCheck } from 'lucide-react'
+import { ChevronRight, ListChecks, GanttChart, Plus, Search, Rocket, LogOut, X, Loader2, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, Bot, CalendarClock, School, CalendarCheck, BarChart3 } from 'lucide-react'
 import { useState } from 'react'
 import { Avatar } from './components/ui'
 import Dashboard from './pages/Dashboard'
@@ -13,6 +13,7 @@ import Availability from './pages/Availability'
 import Students from './pages/Students'
 import StudentDetail from './pages/StudentDetail'
 import Sessions from './pages/Sessions'
+import TrainingDashboard from './pages/TrainingDashboard'
 import StudentReport from './pages/StudentReport'
 import Integrations from './pages/Integrations'
 import Mission from './pages/Mission'
@@ -35,6 +36,7 @@ const SECTIONS = [
     { to: '/training', label: 'Training', icon: GraduationCap },
     { to: '/content', label: 'Content', icon: FileText },
     { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+    { to: '/training-dashboard', label: 'Training dashboard', icon: BarChart3, roles: ['trainer', 'ops', 'admin'] },
     { to: '/students', label: 'Students', icon: School, roles: ['trainer', 'ops', 'admin'] },
     { to: '/sessions', label: 'Sessions', icon: CalendarCheck, roles: ['trainer', 'ops', 'admin'] },
     { to: '/availability', label: 'Availability', icon: CalendarClock },
@@ -53,7 +55,7 @@ const titleFor = (pathname, projects) => {
     return ['Projects', p?.name]
   }
   if (pathname.startsWith('/students/')) return ['Students', pathname.endsWith('/report') ? 'Report' : 'Student']
-  const hit = NAV.find((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to)))
+  const hit = NAV.find((n) => (n.end ? pathname === n.to : (pathname === n.to || pathname.startsWith(n.to + '/'))))
   return [hit?.label ?? 'WorkHub']
 }
 
@@ -117,7 +119,7 @@ export default function App() {
             </div>
           ))}
         </nav>
-        <p className="px-5 pb-4 text-[11px] text-zinc-600">v0.7</p>
+        <p className="px-5 pb-4 text-[11px] text-zinc-600">v0.8</p>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -163,6 +165,7 @@ export default function App() {
             <Route path="/students/:id" element={<StudentDetail />} />
             <Route path="/students/:id/report" element={<StudentReport />} />
             <Route path="/sessions" element={<Sessions />} />
+            <Route path="/training-dashboard" element={<TrainingDashboard />} />
             <Route path="/team" element={<Team />} />
             <Route path="/integrations" element={<Integrations />} />
           </Routes>

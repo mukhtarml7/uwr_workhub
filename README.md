@@ -100,3 +100,8 @@ Edge function sources are in `supabase/functions/`.
 - Booking shows each trainer as Free / Not marked free / Has a session; the database blocks double booking.
 - Trainers log attendance, topics, 1–5 skill ratings and feedback; the student report (print / PDF) is built from it.
 - Privacy: students, enrolments and sessions are visible only to admins, ops admins and the student's own trainer (RLS).
+
+## Dashboard, parent links, reminders (v0.8)
+- Training dashboard: active students, sessions this week, feedback to log, attendance and rating (30 days), trainer load vs availability, students needing attention, course progress.
+- Report → "Share with parent": private read-only link (/r/<token>, served by edge function `wh-report`), with WhatsApp / email buttons. "New link" stops the old one.
+- The 7:00 digest now tells trainers which sessions still need feedback and their student sessions for the next 3 days.

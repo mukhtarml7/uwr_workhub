@@ -63,14 +63,16 @@ const h = (s: string) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp
 type Line = { key: string; title: string; when: string; url: string }
 
 async function loadAll() {
-  const [members, projects, tasks, trainings, content] = await Promise.all([
+  const [members, projects, tasks, trainings, content, sessions, students] = await Promise.all([
     db.from('wh_members').select('id,name,email,phone,notify_email,notify_whatsapp'),
     db.from('wh_projects').select('id,key,name'),
     db.from('wh_tasks').select('id,project_id,number,title,status,assignee_id,due').neq('status', 'Done').not('due', 'is', null),
     db.from('wh_trainings').select('id,title,trainer_id,date,time,location,status').neq('status', 'Cancelled'),
     db.from('wh_content').select('id,title,owner_id,due,stage').neq('stage', 'Published').not('due', 'is', null),
+    db.from('wh_sessions').select('id,student_id,trainer_id,date,start_time,location,status').eq('status', 'Scheduled'),
+    db.from('wh_students').select('id,name'),
   ])
-  return { members: members.data ?? [], projects: projects.data ?? [], tasks: tasks.data ?? [], trainings: trainings.data ?? [], content: content.data ?? [] }
+  return { members: members.data ?? [], projects: projects.data ?? [], tasks: tasks.data ?? [], trainings: trainings.data ?? [], content: content.data ?? [], sessions: sessions.data ?? [], students: students.data ?? [] }
 }
 
 function digestFor(m: { id: string; name: string }, d: Awaited<ReturnType<typeof loadAll>>) {
@@ -85,7 +87,13 @@ function digestFor(m: { id: string; name: string }, d: Awaited<ReturnType<typeof
     .map((t) => ({ key: 'Training', title: t.title + (t.location ? ` · ${t.location}` : ''), when: `${nice(t.date)}${t.time ? ' ' + t.time : ''}`, url: `${APP}/training` }))
   const content = d.content.filter((c) => c.owner_id === m.id && c.due <= week).sort((a, b) => a.due.localeCompare(b.due))
     .map((c) => ({ key: 'Content', title: `${c.title} (${c.stage})`, when: nice(c.due), url: `${APP}/content` }))
-  const sections: [string, Line[], string][] = [['Overdue', overdue, '#e11d48'], ['Due today', dueToday, '#d97706'], ['Next 7 days', soon, '#2563eb'], ['Training sessions', sessions, '#7c3aed'], ['Content due', content, '#0d9488']]
+  const student = (id: string) => d.students.find((s) => s.id === id)?.name ?? 'Student'
+  const mySessions = d.sessions.filter((x) => x.trainer_id === m.id).sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time))
+  const feedbackDue = mySessions.filter((x) => x.date < today)
+    .map((x) => ({ key: 'Feedback', title: `${student(x.student_id)} (session ${nice(x.date)})`, when: 'Log it now', url: `${APP}/students/${x.student_id}` }))
+  const lessons = mySessions.filter((x) => x.date >= today && x.date <= addDays(today, 2))
+    .map((x) => ({ key: 'Session', title: student(x.student_id) + (x.location ? ` · ${x.location}` : ''), when: `${nice(x.date)} ${String(x.start_time).slice(0, 5)}`, url: `${APP}/sessions` }))
+  const sections: [string, Line[], string][] = [['Feedback to log', feedbackDue, '#d97706'], ['Student sessions, next 3 days', lessons, '#4f63e6'], ['Overdue', overdue, '#e11d48'], ['Due today', dueToday, '#d97706'], ['Next 7 days', soon, '#2563eb'], ['Training sessions', sessions, '#7c3aed'], ['Content due', content, '#0d9488']]
   const total = sections.reduce((n, s) => n + s[1].length, 0)
   if (!total) return null
 
@@ -101,8 +109,8 @@ function digestFor(m: { id: string; name: string }, d: Awaited<ReturnType<typeof
   </table>`).join('')}
   <p style="margin:24px 0"><a href="${APP}" style="background:#4f63e6;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-size:14px">Open WorkHub</a></p>
   <p style="font-size:12px;color:#94a3b8">You get this because email digests are on for you in WorkHub → Team.</p></div>`
-  const text = `WorkHub · ${first}: ${[overdue.length && `${overdue.length} overdue`, dueToday.length && `${dueToday.length} due today`, soon.length && `${soon.length} due this week`, sessions.length && `${sessions.length} training sessions`].filter(Boolean).join(', ')}. ${APP}`
-  const subject = overdue.length ? `${overdue.length} overdue, ${dueToday.length} due today · WorkHub` : `Your week in WorkHub: ${total} item${total === 1 ? '' : 's'}`
+  const text = `WorkHub · ${first}: ${[overdue.length && `${overdue.length} overdue`, dueToday.length && `${dueToday.length} due today`, soon.length && `${soon.length} due this week`, sessions.length && `${sessions.length} training sessions`, lessons.length && `${lessons.length} student sessions soon`, feedbackDue.length && `${feedbackDue.length} session feedback to log`].filter(Boolean).join(', ')}. ${APP}`
+  const subject = feedbackDue.length ? `${feedbackDue.length} session feedback to log · WorkHub` : overdue.length ? `${overdue.length} overdue, ${dueToday.length} due today · WorkHub` : `Your week in WorkHub: ${total} item${total === 1 ? '' : 's'}`
   return { html, text, subject }
 }
 
