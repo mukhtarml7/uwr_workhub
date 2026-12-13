@@ -38,7 +38,7 @@ export default function GoogleConnect() {
         const missing = [!r.calendar && 'Calendar', !r.drive && 'Drive'].filter(Boolean)
         setNote(missing.length
           ? `Connected as ${r.google_email}, but ${missing.join(' and ')} access wasn't ticked. Connect again and tick every box.`
-          : `Connected as ${r.google_email}.${r.synced?.events ? ` Added ${r.synced.events} upcoming session${r.synced.events === 1 ? '' : 's'} to your calendar.` : ''}`)
+          : r.synced?.events ? `Added ${r.synced.events} upcoming session${r.synced.events === 1 ? '' : 's'} to your Google Calendar.` : '')
       }
       load()
     }
