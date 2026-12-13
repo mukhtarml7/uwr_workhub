@@ -1,0 +1,135 @@
+// Printable student report, generated from session feedback. Print → Save as PDF to send it.
+import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { Printer, ArrowLeft, Bot } from 'lucide-react'
+import { useStore } from '../data/store'
+import { buildReport } from '../data/report'
+import { fmtDate, today } from '../data/dates'
+
+function Stat({ label, value, hint }) {
+  return (
+    <div className="rounded-lg border border-white/[0.08] p-3">
+      <p className="text-xs text-zinc-500">{label}</p>
+      <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-zinc-100">{value}</p>
+      {hint && <p className="text-xs text-zinc-500">{hint}</p>}
+    </div>
+  )
+}
+
+// Average rating per session (one series, single hue). Hover a point for the session.
+function TrendChart({ points }) {
+  const [hover, setHover] = useState(null)
+  if (points.length < 2) return <p className="text-sm text-zinc-500">The progress line appears after two rated sessions.</p>
+  const W = 640, H = 180, L = 28, R = 12, T = 12, B = 26
+  const x = (i) => L + (i * (W - L - R)) / (points.length - 1)
+  const y = (v) => T + ((5 - v) * (H - T - B)) / 4
+  const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i)},${y(p.avg)}`).join(' ')
+  return (
+    <div className="relative">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Average skill rating per session">
+        {[1, 2, 3, 4, 5].map((v) => (
+          <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="currentColor" className="text-zinc-700" strokeWidth="1" strokeDasharray={v === 1 ? '' : '2 4'} />
+            <text x={L - 8} y={y(v) + 4} textAnchor="end" className="fill-zinc-500 text-[10px]">{v}</text></g>
+        ))}
+        <path d={path} fill="none" stroke="var(--color-brand-500)" strokeWidth="2" strokeLinejoin="round" />
+        {points.map((p, i) => (
+          <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+            <circle cx={x(i)} cy={y(p.avg)} r="14" fill="transparent" />
+            <circle cx={x(i)} cy={y(p.avg)} r={hover === i ? 5 : 4} fill="var(--color-brand-500)" stroke="var(--color-snow)" strokeWidth="2" />
+            {(i === 0 || i === points.length - 1 || points.length <= 8) && <text x={x(i)} y={H - 8} textAnchor="middle" className="fill-zinc-500 text-[10px]">{fmtDate(p.date)}</text>}
+          </g>
+        ))}
+        <text x={x(points.length - 1)} y={y(points.at(-1).avg) - 10} textAnchor="end" className="fill-zinc-300 text-[11px] font-medium">{points.at(-1).avg}/5</text>
+      </svg>
+      {hover !== null && (
+        <div className="pointer-events-none absolute rounded-md border border-white/10 bg-zinc-900 px-2.5 py-1.5 text-xs shadow-lg" style={{ left: `${(x(hover) / W) * 100}%`, top: 0, transform: 'translateX(-50%)' }}>
+          <p className="font-medium text-zinc-100">{fmtDate(points[hover].date)} · {points[hover].avg}/5</p>
+          {points[hover].topics && <p className="max-w-56 text-zinc-400">{points[hover].topics}</p>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function StudentReport() {
+  const { id } = useParams()
+  const store = useStore()
+  const student = store.students.find((s) => s.id === id)
+  if (!student) return <p className="text-zinc-400">Student not found. <Link className="text-brand-400" to="/students">Back to students</Link></p>
+  const r = buildReport(student, store)
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <div className="print-hide mb-4 flex items-center justify-between">
+        <Link to={`/students/${id}`} className="btn-ghost h-9 px-2 text-sm"><ArrowLeft size={15} /> {student.name}</Link>
+        <button className="btn-primary" onClick={() => window.print()}><Printer size={16} /> Print or save as PDF</button>
+      </div>
+      <article className="report panel space-y-7 p-8">
+        <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-5">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.1em] text-brand-400">Progress report</p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-100">{student.name}</h1>
+            <p className="mt-1 text-sm text-zinc-400">{[student.school, student.grade, student.className].filter(Boolean).join(' · ')}</p>
+            <p className="text-sm text-zinc-400">{r.courseNames.join(', ') || 'No course yet'}{r.trainers.length ? ` · Trainer ${r.trainers.join(', ')}` : ''}</p>
+          </div>
+          <div className="text-right">
+            <span className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-100"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-500 text-snow"><Bot size={15} /></span>Unique World Robotics</span>
+            <p className="mt-1 text-xs text-zinc-500">{r.period ? `${fmtDate(r.period[0])} – ${fmtDate(r.period[1])}` : ''} · issued {fmtDate(today())}</p>
+          </div>
+        </div>
+
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Stat label="Sessions completed" value={`${r.done.length}${r.planned ? `/${r.planned}` : ''}`} hint={r.planned ? `${Math.round((r.done.length / r.planned) * 100)}% of the course` : ''} />
+          <Stat label="Attendance" value={r.attendance === null ? '—' : `${r.attendance}%`} />
+          <Stat label="Average rating" value={r.overall ? `${r.overall}/5` : '—'} />
+          <Stat label="Strongest skill" value={r.skills[0]?.skill ?? '—'} hint={r.skills[0] ? `${r.skills[0].now}/5` : ''} />
+        </section>
+
+        <section>
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-zinc-500">Summary</h2>
+          <p className="leading-relaxed text-zinc-200">{r.summary}</p>
+        </section>
+
+        {r.skills.length > 0 && (
+          <section>
+            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-500">Skills</h2>
+            <div className="space-y-2.5">
+              {r.skills.map((s) => (
+                <div key={s.skill} className="grid grid-cols-[140px_1fr_90px] items-center gap-3 text-sm" title={`Started at ${s.start}/5, now ${s.now}/5`}>
+                  <span className="text-zinc-300">{s.skill}</span>
+                  <div className="relative h-2.5 rounded-full bg-white/[0.06]">
+                    <div className="absolute inset-y-0 left-0 rounded-full bg-brand-500" style={{ width: `${(s.now / 5) * 100}%` }} />
+                    <div className="absolute -top-1 h-[18px] w-0.5 rounded bg-zinc-400" style={{ left: `calc(${(s.start / 5) * 100}% - 1px)` }} title={`Start ${s.start}`} />
+                  </div>
+                  <span className="text-right tabular-nums text-zinc-300">{s.now}/5 {s.change !== 0 && <span className={s.change > 0 ? 'text-emerald-400' : 'text-rose-400'}>{s.change > 0 ? '+' : ''}{s.change}</span>}</span>
+                </div>
+              ))}
+              <p className="text-xs text-zinc-500">Bar: level in recent sessions. Grey tick: level in the first sessions. Ratings 1 (needs support) to 5 (excellent).</p>
+            </div>
+          </section>
+        )}
+
+        <section>
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-500">Progress over time</h2>
+          <TrendChart points={r.trend} />
+        </section>
+
+        {r.comments.length > 0 && (
+          <section>
+            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-500">Trainer comments</h2>
+            <ul className="space-y-2">{r.comments.map((c, i) => <li key={i} className="rounded-lg bg-white/[0.03] px-3 py-2 text-sm"><span className="text-zinc-200">{c.text}</span><span className="ml-2 text-xs text-zinc-500">{c.trainer} · {fmtDate(c.date)}</span></li>)}</ul>
+          </section>
+        )}
+
+        {r.topics.length > 0 && (
+          <section>
+            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-zinc-500">Topics covered</h2>
+            <p className="text-sm leading-relaxed text-zinc-300">{r.topics.join(' · ')}</p>
+          </section>
+        )}
+        {r.homework && <section><h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-zinc-500">Next step at home</h2><p className="text-sm text-zinc-300">{r.homework}</p></section>}
+        {!r.done.length && <p className="text-sm text-zinc-500">No completed sessions yet. The report fills in as trainers log feedback.</p>}
+      </article>
+    </div>
+  )
+}

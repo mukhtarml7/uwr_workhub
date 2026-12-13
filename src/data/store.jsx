@@ -5,9 +5,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { seedData } from './seed'
 import { supabase, TABLES, toRow, fromRow } from './supabase'
 
-const KEY = 'uwr-workhub-v4'
+const KEY = 'uwr-workhub-v5'
 const COLLECTIONS = Object.keys(TABLES)
-const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], activity: [] }
+const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], activity: [] }
 const StoreContext = createContext(null)
 
 const loadLocal = () => {
@@ -109,6 +109,8 @@ export function StoreProvider({ children }) {
     setDb((prev) => {
       const next = { ...prev, [collection]: prev[collection].filter((r) => r.id !== id) }
       if (collection === 'projects') next.tasks = prev.tasks.filter((t) => t.projectId !== id)
+      if (collection === 'students') { next.enrolments = prev.enrolments.filter((e) => e.studentId !== id); next.sessions = prev.sessions.filter((x) => x.studentId !== id) }
+      if (collection === 'enrolments') next.sessions = prev.sessions.filter((x) => x.enrolmentId !== id)
       if (collection === 'tasks') {
         next.tasks = next.tasks.filter((t) => !(t.parentId === id && t.type === 'Subtask')).map((t) => (t.parentId === id ? { ...t, parentId: '' } : t))
         next.comments = prev.comments.filter((c) => c.taskId !== id)

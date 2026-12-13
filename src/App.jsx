@@ -1,5 +1,5 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { ChevronRight, ListChecks, GanttChart, Plus, Search, Rocket, LogOut, X, Loader2, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, Bot, CalendarClock } from 'lucide-react'
+import { ChevronRight, ListChecks, GanttChart, Plus, Search, Rocket, LogOut, X, Loader2, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, Bot, CalendarClock, School, CalendarCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Avatar } from './components/ui'
 import Dashboard from './pages/Dashboard'
@@ -10,6 +10,10 @@ import Content from './pages/Content'
 import Team from './pages/Team'
 import CalendarPage from './pages/Calendar'
 import Availability from './pages/Availability'
+import Students from './pages/Students'
+import StudentDetail from './pages/StudentDetail'
+import Sessions from './pages/Sessions'
+import StudentReport from './pages/StudentReport'
 import Integrations from './pages/Integrations'
 import Mission from './pages/Mission'
 import Issues from './pages/Issues'
@@ -31,6 +35,8 @@ const SECTIONS = [
     { to: '/training', label: 'Training', icon: GraduationCap },
     { to: '/content', label: 'Content', icon: FileText },
     { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+    { to: '/students', label: 'Students', icon: School, roles: ['trainer', 'ops', 'admin'] },
+    { to: '/sessions', label: 'Sessions', icon: CalendarCheck, roles: ['trainer', 'ops', 'admin'] },
     { to: '/availability', label: 'Availability', icon: CalendarClock },
   ] },
   { title: 'Organisation', items: [
@@ -46,6 +52,7 @@ const titleFor = (pathname, projects) => {
     const p = projects.find((x) => x.id === pathname.split('/')[2])
     return ['Projects', p?.name]
   }
+  if (pathname.startsWith('/students/')) return ['Students', pathname.endsWith('/report') ? 'Report' : 'Student']
   const hit = NAV.find((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to)))
   return [hit?.label ?? 'WorkHub']
 }
@@ -74,7 +81,8 @@ function UserMenu() {
 }
 
 export default function App() {
-  const { loading, error, clearError, projects } = useStore()
+  const { loading, error, clearError, projects, myAccess } = useStore()
+  const allowed = (n) => !n.roles || n.roles.includes(myAccess)
   const { pathname } = useLocation()
   if (pathname === '/mission') return loading ? null : <Mission />
   const [section, page] = titleFor(pathname, projects)
@@ -93,7 +101,7 @@ export default function App() {
           {SECTIONS.map((sec) => (
             <div key={sec.title || 'main'} className="mb-4">
               {sec.title && <p className="mb-1 px-2.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-zinc-600">{sec.title}</p>}
-              {sec.items.map(({ to, label, icon: Icon, end }) => (
+              {sec.items.filter(allowed).map(({ to, label, icon: Icon, end }) => (
                 <NavLink
                   key={to} to={to} end={end}
                   className={({ isActive }) =>
@@ -109,7 +117,7 @@ export default function App() {
             </div>
           ))}
         </nav>
-        <p className="px-5 pb-4 text-[11px] text-zinc-600">v0.6</p>
+        <p className="px-5 pb-4 text-[11px] text-zinc-600">v0.7</p>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -129,7 +137,7 @@ export default function App() {
           </div>
         </header>
         <nav className="flex gap-1 overflow-x-auto border-b border-white/[0.06] p-2 md:hidden">
-          {NAV.map(({ to, label, end }) => (
+          {NAV.filter(allowed).map(({ to, label, end }) => (
             <NavLink key={to} to={to} end={end} className={({ isActive }) => `whitespace-nowrap rounded-md px-3 py-1.5 text-sm ${isActive ? 'bg-white/[0.06] text-zinc-100' : 'text-zinc-400'}`}>{label}</NavLink>
           ))}
         </nav>
@@ -151,6 +159,10 @@ export default function App() {
             <Route path="/content" element={<Content />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/availability" element={<Availability />} />
+            <Route path="/students" element={<Students />} />
+            <Route path="/students/:id" element={<StudentDetail />} />
+            <Route path="/students/:id/report" element={<StudentReport />} />
+            <Route path="/sessions" element={<Sessions />} />
             <Route path="/team" element={<Team />} />
             <Route path="/integrations" element={<Integrations />} />
           </Routes>

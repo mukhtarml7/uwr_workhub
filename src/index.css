@@ -82,3 +82,12 @@ html { color-scheme: light; }
 @keyframes mc-pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1); } }
 .mc-pop { animation: mc-pop .6s cubic-bezier(.2,.9,.3,1.2) both; }
 @media (prefers-reduced-motion: reduce) { .mc-marquee, .mc-pop { animation: none; } }
+
+/* Printing a student report: only the report, on white paper. */
+@media print {
+  aside, header, nav, .print-hide { display: none !important; }
+  main { overflow: visible !important; }
+  body, html, #root { height: auto !important; background: #fff !important; }
+  .report { border: none !important; box-shadow: none !important; padding: 0 !important; }
+  .anim-page, .anim-item { animation: none !important; }
+}

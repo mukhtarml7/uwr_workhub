@@ -27,6 +27,7 @@ export const STATUS_STYLE = {
   Scheduled: T('gray'), Confirmed: T('green'), Delivered: T('blue'), Cancelled: T('red'),
   Idea: T('gray'), Draft: T('violet'), Review: T('amber'), Approved: T('green'), Published: T('blue'),
   'To do': T('gray'), 'In progress': T('blue'), Done: T('green'),
+  Paused: T('amber'), Left: T('gray'), Missed: T('red'),
 }
 
 export const ISSUE_TYPES = ['Task', 'Bug', 'Story', 'Epic', 'Subtask']

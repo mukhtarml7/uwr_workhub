@@ -65,5 +65,30 @@ export function seedData() {
     slot('v1', 'm3', 0, '09:00', '13:00'), slot('v2', 'm3', 1, '14:00', '18:00'), slot('v3', 'm3', 3, '09:00', '17:00'), slot('v4', 'm3', 5, '10:00', '14:00'),
     slot('v5', 'm6', 0, '10:00', '12:00'), slot('v6', 'm6', 2, '09:00', '15:00'), slot('v7', 'm6', 3, '13:00', '19:00'),
   ]
-  return { availability, members, projects, tasks, trainings, content, comments, attachments, activity }
+  const courses = [
+    { id: 'c1', name: 'Robotics Level 1', level: 'Beginner', sessionsPlanned: 12, skills: ['Building', 'Coding', 'Problem solving', 'Teamwork'], description: 'LEGO-style builds, sensors and first programs.' },
+    { id: 'c2', name: 'Python for Robots', level: 'Level 2', sessionsPlanned: 10, skills: ['Coding', 'Logic', 'Debugging', 'Creativity'], description: 'Text coding on microcontrollers.' },
+  ]
+  const students = [
+    { id: 'st1', name: 'Adam R.', school: 'Greenfield School', grade: 'Grade 5', className: '', guardianName: 'Rana R.', guardianPhone: '+971 50 000 0001', guardianEmail: '', status: 'Active', notes: 'Loves building; shy in groups.' },
+    { id: 'st2', name: 'Layla N.', school: 'Al Noor Academy', grade: 'Grade 7', className: '', guardianName: 'Nadia N.', guardianPhone: '', guardianEmail: '', status: 'Active', notes: '' },
+    { id: 'st3', name: 'Yusuf T.', school: 'Home', grade: 'Age 10', className: '', guardianName: '', guardianPhone: '', guardianEmail: '', status: 'Active', notes: '' },
+  ]
+  const enrolments = [
+    { id: 'e1', studentId: 'st1', courseId: 'c1', trainerId: 'm3', sessionsPlanned: 12, startDate: day(-35), status: 'Active' },
+    { id: 'e2', studentId: 'st2', courseId: 'c2', trainerId: 'm6', sessionsPlanned: 10, startDate: day(-21), status: 'Active' },
+    { id: 'e3', studentId: 'st3', courseId: 'c1', trainerId: 'm3', sessionsPlanned: 12, startDate: day(-7), status: 'Active' },
+  ]
+  const fb = ['Built the gear train quickly and explained it well.', 'Needed help with loops, got there by the end.', 'Great teamwork, helped a classmate debug.', 'Very focused today; sensor project done.', 'Struggled with the ultrasonic sensor, will revisit.']
+  const sess = (id, e, st, tr, d, start, end, extra = {}) => ({ id, enrolmentId: e, studentId: st, trainerId: tr, date: day(d), start, end, location: 'UWR Centre', status: d < 0 ? 'Completed' : 'Scheduled', attendance: d < 0 ? 'Present' : '', topics: '', ratings: {}, feedback: '', homework: '', ...extra })
+  const sessions = [
+    ...[-35, -28, -21, -14, -7].map((d, i) => sess(`ss${i}`, 'e1', 'st1', 'm3', d, '16:00', '17:00', { topics: ['Intro and first build', 'Motors and gears', 'Loops', 'Touch sensor', 'Ultrasonic sensor'][i], feedback: fb[i], ratings: { Building: 3 + (i > 1), Coding: 2 + Math.min(i, 2), 'Problem solving': 3 + (i > 2), Teamwork: 3 + (i % 2) } })),
+    sess('ss5', 'e1', 'st1', 'm3', 0, '16:00', '17:00'),
+    sess('ss6', 'e1', 'st1', 'm3', 7, '16:00', '17:00'),
+    ...[-21, -14].map((d, i) => sess(`ss${7 + i}`, 'e2', 'st2', 'm6', d, '10:00', '11:30', { topics: ['Variables', 'If statements'][i], feedback: ['Quick learner.', 'Finished the extension task.'][i], ratings: { Coding: 4, Logic: 3 + i, Debugging: 3, Creativity: 4 } })),
+    sess('ss9', 'e2', 'st2', 'm6', -7, '10:00', '11:30', { status: 'Missed', attendance: 'Absent', feedback: 'Sick.' }),
+    sess('ss10', 'e2', 'st2', 'm6', -1, '10:00', '11:30', { status: 'Scheduled', attendance: '' }),
+    sess('ss11', 'e3', 'st3', 'm3', 2, '17:30', '18:30'),
+  ]
+  return { courses, students, enrolments, sessions, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
 }

@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { STATUS_STYLE, PRIORITY_STYLE } from '../../data/constants'
 
 export const Badge = ({ value, kind = 'status' }) => {
@@ -45,9 +46,10 @@ export function Modal({ open, title, onClose, children }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
   if (!open) return null
-  return (
-    <div className="anim-fade fixed inset-0 z-50 flex items-center justify-center bg-zinc-100/25 p-4 backdrop-blur-[2px]" onMouseDown={onClose}>
-      <div className="anim-pop panel w-full max-w-lg p-6 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
+  // Portal to <body> so page animations (transforms) never clip or offset the overlay.
+  return createPortal(
+    <div className="anim-fade fixed inset-0 z-50 flex justify-center overflow-y-auto bg-zinc-100/25 p-4 backdrop-blur-[2px]" onMouseDown={onClose}>
+      <div className="anim-pop panel my-auto h-fit w-full max-w-lg p-6 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-base font-semibold tracking-tight">{title}</h2>
           <button className="btn-ghost p-1" onClick={onClose} aria-label="Close"><X size={18} /></button>
@@ -55,7 +57,7 @@ export function Modal({ open, title, onClose, children }) {
         {children}
       </div>
     </div>
-  )
+  , document.body)
 }
 
 /**

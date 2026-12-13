@@ -547,3 +547,144 @@ begin
     alter publication supabase_realtime add table public.wh_availability;
   end if;
 end $$;
+
+-- =====================================================================
+-- v7: students, courses, enrolments and sessions (personal data: locked down)
+--   Admins and ops admins see and manage every student.
+--   A trainer sees only students they are enrolled to teach, and only their own sessions.
+--   Trainers can log attendance and feedback on their sessions but can't move or reassign them.
+-- =====================================================================
+create table if not exists public.wh_courses (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  level text not null default '',
+  sessions_planned int not null default 12 check (sessions_planned between 1 and 500),
+  skills text[] not null default array['Building','Coding','Problem solving','Teamwork','Creativity'],
+  description text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.wh_students (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  school text not null default '',
+  grade text not null default '',
+  class_name text not null default '',
+  guardian_name text not null default '',
+  guardian_phone text not null default '',
+  guardian_email text not null default '',
+  status text not null default 'Active' check (status in ('Active','Paused','Completed','Left')),
+  notes text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.wh_enrolments (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null references public.wh_students(id) on delete cascade,
+  course_id uuid not null references public.wh_courses(id) on delete restrict,
+  trainer_id uuid references public.wh_members(id) on delete set null,
+  sessions_planned int not null default 12 check (sessions_planned between 1 and 500),
+  start_date date,
+  status text not null default 'Active' check (status in ('Active','Paused','Completed','Cancelled')),
+  created_at timestamptz not null default now()
+);
+create index if not exists wh_enrolments_student on public.wh_enrolments(student_id);
+create index if not exists wh_enrolments_trainer on public.wh_enrolments(trainer_id);
+
+create table if not exists public.wh_sessions (
+  id uuid primary key default gen_random_uuid(),
+  enrolment_id uuid not null references public.wh_enrolments(id) on delete cascade,
+  student_id uuid not null references public.wh_students(id) on delete cascade,
+  trainer_id uuid references public.wh_members(id) on delete set null,
+  date date not null,
+  start_time time not null,
+  end_time time not null check (end_time > start_time),
+  location text not null default '',
+  status text not null default 'Scheduled' check (status in ('Scheduled','Completed','Missed','Cancelled')),
+  attendance text not null default '' check (attendance in ('','Present','Late','Absent')),
+  topics text not null default '',
+  ratings jsonb not null default '{}'::jsonb,
+  feedback text not null default '',
+  homework text not null default '',
+  feedback_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists wh_sessions_trainer_date on public.wh_sessions(trainer_id, date);
+create index if not exists wh_sessions_student on public.wh_sessions(student_id, date);
+
+-- Who may see a student: ops/admins, or a trainer on one of the student's enrolments.
+create or replace function public.wh_can_see_student(p_student uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select wh_is_ops() or exists (select 1 from wh_enrolments e where e.student_id = p_student and e.trainer_id = (wh_me()).id and (wh_me()).id is not null)
+$$;
+revoke execute on function public.wh_can_see_student(uuid) from public, anon;
+grant execute on function public.wh_can_see_student(uuid) to authenticated;
+
+-- Sessions: keep student/trainer in step with the enrolment, stop trainers moving sessions, block double booking.
+create or replace function public.wh_sessions_before() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare e wh_enrolments;
+begin
+  if tg_op = 'UPDATE' and not wh_is_ops() then
+    new.enrolment_id := old.enrolment_id; new.student_id := old.student_id; new.trainer_id := old.trainer_id;
+    new.date := old.date; new.start_time := old.start_time; new.end_time := old.end_time;
+  end if;
+  select * into e from wh_enrolments where id = new.enrolment_id;
+  new.student_id := e.student_id;
+  if new.trainer_id is null then new.trainer_id := e.trainer_id; end if;
+  if new.feedback is distinct from coalesce(case when tg_op = 'UPDATE' then old.feedback end, '') and new.feedback <> '' then new.feedback_at := now(); end if;
+  if new.status in ('Scheduled','Completed') and new.trainer_id is not null and exists (
+    select 1 from wh_sessions s
+    where s.trainer_id = new.trainer_id and s.date = new.date and s.id <> new.id and s.status in ('Scheduled','Completed')
+      and s.start_time < new.end_time and new.start_time < s.end_time
+  ) then
+    raise exception 'This trainer already has a session at that time.';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.wh_sessions_before() from public, anon, authenticated;
+drop trigger if exists wh_sessions_before on public.wh_sessions;
+create trigger wh_sessions_before before insert or update on public.wh_sessions
+  for each row execute function wh_sessions_before();
+
+alter table public.wh_courses enable row level security;
+alter table public.wh_students enable row level security;
+alter table public.wh_enrolments enable row level security;
+alter table public.wh_sessions enable row level security;
+
+drop policy if exists wh_courses_read on public.wh_courses;
+create policy wh_courses_read on public.wh_courses for select to authenticated using (wh_is_member());
+drop policy if exists wh_courses_write on public.wh_courses;
+create policy wh_courses_write on public.wh_courses for all to authenticated using (wh_is_ops()) with check (wh_is_ops());
+
+drop policy if exists wh_students_read on public.wh_students;
+create policy wh_students_read on public.wh_students for select to authenticated using (wh_can_see_student(id));
+drop policy if exists wh_students_write on public.wh_students;
+create policy wh_students_write on public.wh_students for all to authenticated using (wh_is_ops()) with check (wh_is_ops());
+
+drop policy if exists wh_enrolments_read on public.wh_enrolments;
+create policy wh_enrolments_read on public.wh_enrolments for select to authenticated
+  using (wh_is_ops() or (trainer_id = (wh_me()).id and wh_is_member()));
+drop policy if exists wh_enrolments_write on public.wh_enrolments;
+create policy wh_enrolments_write on public.wh_enrolments for all to authenticated using (wh_is_ops()) with check (wh_is_ops());
+
+drop policy if exists wh_sessions_read on public.wh_sessions;
+create policy wh_sessions_read on public.wh_sessions for select to authenticated
+  using (wh_is_ops() or (trainer_id = (wh_me()).id and wh_is_member()));
+drop policy if exists wh_sessions_add on public.wh_sessions;
+create policy wh_sessions_add on public.wh_sessions for insert to authenticated with check (wh_is_ops());
+drop policy if exists wh_sessions_edit on public.wh_sessions;
+create policy wh_sessions_edit on public.wh_sessions for update to authenticated
+  using (wh_is_ops() or (trainer_id = (wh_me()).id and wh_is_member())) with check (wh_is_member());
+drop policy if exists wh_sessions_delete on public.wh_sessions;
+create policy wh_sessions_delete on public.wh_sessions for delete to authenticated using (wh_is_ops());
+
+do $$
+declare t text;
+begin
+  foreach t in array array['wh_courses','wh_students','wh_enrolments','wh_sessions'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;

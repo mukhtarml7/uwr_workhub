@@ -93,3 +93,10 @@ Edge function sources are in `supabase/functions/`.
 - Access levels: Member, Trainer, Ops admin, Admin (set under Team).
 - Only the project lead, ops admins and admins add issues to a project; whoever is assigned an issue can add its subtasks. Everyone can comment and update.
 - Availability: trainers paint their free time each week (copy last week, save). Ops admins see the team week and "who is free" for any slot.
+
+## Students, sessions and reports (v0.7)
+- Students → Courses: courses with planned sessions and the skills rated each session.
+- Student page: enrol in a course with a trainer, book sessions (weekly repeats), see progress (done/planned).
+- Booking shows each trainer as Free / Not marked free / Has a session; the database blocks double booking.
+- Trainers log attendance, topics, 1–5 skill ratings and feedback; the student report (print / PDF) is built from it.
+- Privacy: students, enrolments and sessions are visible only to admins, ops admins and the student's own trainer (RLS).
