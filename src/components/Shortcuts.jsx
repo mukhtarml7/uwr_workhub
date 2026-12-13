@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Modal } from './ui'
 import { getThemeChoice, isDark, setTheme } from '../data/theme'
 
-const GO = { h: ['/', 'Home'], i: ['/issues', 'Issues'], p: ['/projects', 'Projects'], t: ['/timeline', 'Timeline'], s: ['/students', 'Students'], e: ['/sessions', 'Sessions'], d: ['/training-dashboard', 'Training dashboard'], a: ['/availability', 'Availability'], c: ['/calendar', 'Calendar'], r: ['/daily', 'Daily report'] }
+const GO = { h: ['/', 'Home'], i: ['/issues', 'Issues'], p: ['/projects', 'Projects'], t: ['/timeline', 'Timeline'], s: ['/students', 'Students'], e: ['/sessions', 'Sessions'], d: ['/training-dashboard', 'Training dashboard'], a: ['/availability', 'Availability'], c: ['/calendar', 'Calendar'], r: ['/daily', 'Daily report'], l: ['/sales', 'Sales'], m: ['/marketing', 'Marketing'] }
 const typing = () => ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable
 
 export const openShortcuts = () => window.dispatchEvent(new Event('wh:shortcuts'))

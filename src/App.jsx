@@ -15,6 +15,8 @@ import Students from './pages/Students'
 import StudentDetail from './pages/StudentDetail'
 import Sessions from './pages/Sessions'
 import Daily from './pages/Daily'
+import Sales from './pages/Sales'
+import Marketing from './pages/Marketing'
 import TrainingDashboard from './pages/TrainingDashboard'
 import StudentReport from './pages/StudentReport'
 import Integrations from './pages/Integrations'
@@ -67,7 +69,7 @@ function ThemeSwitch() {
 }
 
 function UserMenu({ compact = false, up = false }) {
-  const { me, memberName, live, myAccess, amTrainer } = useStore()
+  const { me, memberName, live, myAccess, amTrainer, amOwner } = useStore()
   const [open, setOpen] = useState(false)
   const name = me ? memberName(me) : 'You'
   return (
@@ -76,7 +78,7 @@ function UserMenu({ compact = false, up = false }) {
         <Avatar name={name} size="h-8 w-8" />
         {!compact && <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate text-[13px] font-medium text-zinc-100">{name}</span>
-          <span className="block text-[11px] text-zinc-500">{ROLE_LABEL[myAccess] ?? 'Member'}{amTrainer && myAccess !== 'trainer' ? ' · Trainer' : ''}</span>
+          <span className="block text-[11px] text-zinc-500">{amOwner ? 'Owner' : ROLE_LABEL[myAccess] ?? 'Member'}{amTrainer && myAccess !== 'trainer' ? ' · Trainer' : ''}</span>
         </span>}
         {!compact && <ChevronsUpDown size={14} className="text-zinc-500" />}
       </button>
@@ -96,9 +98,9 @@ function UserMenu({ compact = false, up = false }) {
 }
 
 export default function App() {
-  const { loading, error, clearError, projects, myAccess, amTrainer, me, tasks, sessions } = useStore()
+  const { loading, error, clearError, projects, myAccess, amTrainer, inGrowth, me, tasks, sessions, leads } = useStore()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('wh-nav') === 'mini')
-  const allowed = (n) => !n.roles || n.roles.includes(myAccess) || (amTrainer && n.roles.includes('trainer'))
+  const allowed = (n) => (n.growth ? inGrowth : !n.roles || n.roles.includes(myAccess) || (amTrainer && n.roles.includes('trainer')))
   const { pathname } = useLocation()
   if (pathname === '/mission') return loading ? null : <Mission />
   const [section, page] = titleFor(pathname, projects)
@@ -107,6 +109,7 @@ export default function App() {
   const counts = {
     '/issues': tasks.filter((t) => t.assigneeId === me && t.status !== 'Done').length,
     '/sessions': sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date <= t0).length,
+    '/sales': inGrowth ? leads.filter((l) => !['Paid', 'Active', 'Lost'].includes(l.status) && ((l.nextFollowUp && l.nextFollowUp <= t0) || (l.status === 'New' && l.enquiryDate < t0))).length : 0,
   }
   const toggleNav = () => setCollapsed((c) => { localStorage.setItem('wh-nav', c ? 'full' : 'mini'); return !c })
   return (
@@ -155,7 +158,7 @@ export default function App() {
         <div className={`relative border-t border-white/[0.06] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v1.2</span>
+            <span>v1.3</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
@@ -206,6 +209,8 @@ export default function App() {
             <Route path="/students/:id/report" element={<StudentReport />} />
             <Route path="/sessions" element={<Sessions />} />
             <Route path="/daily" element={<Daily />} />
+            <Route path="/sales" element={<Sales />} />
+            <Route path="/marketing" element={<Marketing />} />
             <Route path="/training-dashboard" element={<TrainingDashboard />} />
             <Route path="/team" element={<Team />} />
             <Route path="/integrations" element={<Integrations />} />

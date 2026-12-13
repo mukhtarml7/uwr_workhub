@@ -1,4 +1,4 @@
-import { ListChecks, GanttChart, Rocket, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, CalendarClock, School, CalendarCheck, BarChart3, NotebookPen } from 'lucide-react'
+import { ListChecks, GanttChart, Rocket, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, CalendarClock, School, CalendarCheck, BarChart3, NotebookPen, TrendingUp, Megaphone } from 'lucide-react'
 
 // Sidebar sections. tone = the gradient used for the page's icon tile.
 export const SECTIONS = [
@@ -18,6 +18,10 @@ export const SECTIONS = [
     { to: '/sessions', label: 'Sessions', icon: CalendarCheck, roles: ['trainer', 'ops', 'admin'] },
     { to: '/availability', label: 'Availability', icon: CalendarClock },
   ] },
+  { title: 'Growth', items: [
+    { to: '/sales', label: 'Sales', icon: TrendingUp, growth: true },
+    { to: '/marketing', label: 'Marketing', icon: Megaphone, growth: true },
+  ] },
   { title: 'Organisation', items: [
     { to: '/team', label: 'Team', icon: Users },
     { to: '/integrations', label: 'Integrations', icon: Plug },
@@ -31,7 +35,7 @@ const TONES = {
   '/': 'from-indigo-500 to-violet-500', '/issues': 'from-sky-500 to-indigo-500', '/timeline': 'from-cyan-500 to-sky-600',
   '/projects': 'from-violet-500 to-fuchsia-500', '/training': 'from-emerald-500 to-teal-600', '/content': 'from-amber-500 to-orange-500',
   '/calendar': 'from-rose-500 to-pink-500', '/training-dashboard': 'from-indigo-500 to-sky-500', '/students': 'from-teal-500 to-emerald-600',
-  '/sessions': 'from-sky-500 to-cyan-500', '/daily': 'from-violet-500 to-indigo-600', '/availability': 'from-lime-500 to-emerald-600', '/team': 'from-fuchsia-500 to-violet-600',
+  '/sessions': 'from-sky-500 to-cyan-500', '/daily': 'from-violet-500 to-indigo-600', '/sales': 'from-emerald-500 to-sky-600', '/marketing': 'from-pink-500 to-orange-500', '/availability': 'from-lime-500 to-emerald-600', '/team': 'from-fuchsia-500 to-violet-600',
   '/integrations': 'from-slate-500 to-slate-700', '/mission': 'from-orange-500 to-rose-500',
 }
 export const pageMeta = (pathname) => {

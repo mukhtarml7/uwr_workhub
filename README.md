@@ -116,6 +116,13 @@ Edge function sources are in `supabase/functions/`.
 - **Sync now / Sync everyone** backfills upcoming sessions and missing folders.
 - Edge function `wh-google` (database triggers call it with the cron secret). Secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 
+## v1.3 (owner, Sales and Marketing)
+- Owner: Mukhtar (the first admin) is the owner. Only the owner makes or changes admins; the owner can't be demoted or removed (database trigger wh_members_guard).
+- Teams: Operations, Technical, Sales, Marketing. Sales & Marketing pages are for those teams plus admins and ops admins (wh_in_growth).
+- Sales (from the Sales weekly operating guide): Today (calls due, 24h first-contact rule, unpaid fees with 7/14-day escalation, WhatsApp templates), Lead log, Pipeline, monthly Targets, Weekly report (numbers fill themselves), Monday Actions.
+- Marketing (from the Marketing guide): Overview (which channel brings paid students, cost per enquiry/enrolment, posts per week, 2 weeks ahead), Targets (enquiry target = enrolment target / conversion), Content calendar, Campaigns (Mukhtar approves briefs), Challenges & activities (before/during/after), Website log + monthly health check, Weekly report, Actions.
+- One lead log for both teams, as the guides require. Migration workhub_v12_owner_sales_marketing.
+
 ## v1.2 (daily plan and report)
 - Daily report page (G then R): plan the day's to-dos (quick-add today's sessions and due issues), tick them off, send an end-of-day report with achievements, blockers and hours.
 - Managers (admin, ops admin) get a Team view: who sent, % of plan done, sessions held, blockers, a note and "Mark reviewed", a 2-week productivity heatmap and a team trend.

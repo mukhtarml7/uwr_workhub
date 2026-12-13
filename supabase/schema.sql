@@ -887,3 +887,251 @@ begin
     alter publication supabase_realtime add table public.wh_daily_reports;
   end if;
 end $$;
+
+-- =====================================================================
+-- v12: owner + Sales & Marketing
+--   Owner: one person (Mukhtar) who alone can make or change admins, and who can't be removed.
+--   Sales & Marketing: programs, lead log, monthly targets, campaigns, content calendar,
+--   challenges & activities, website log, weekly team reports and Monday actions.
+--   Visible to the Sales and Marketing teams plus admins and ops admins.
+-- =====================================================================
+alter table public.wh_members drop constraint if exists wh_members_team_check;
+alter table public.wh_members add constraint wh_members_team_check check (team in ('Operations','Technical','Sales','Marketing'));
+alter table public.wh_members add column if not exists is_owner boolean not null default false;
+create unique index if not exists wh_members_one_owner on public.wh_members(is_owner) where is_owner;
+
+create or replace function public.wh_is_owner() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((wh_me()).is_owner, false)
+$$;
+revoke execute on function public.wh_is_owner() from public, anon;
+grant execute on function public.wh_is_owner() to authenticated;
+
+-- Only the owner makes or changes admins; nobody can demote or delete the owner.
+create or replace function public.wh_members_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare owner boolean := wh_is_owner();
+begin
+  if auth.uid() is null then return coalesce(new, old); end if; -- migrations and server jobs
+  if tg_op = 'DELETE' then
+    if old.is_owner then raise exception 'The owner can''t be removed.'; end if;
+    if old.access = 'admin' and not owner then raise exception 'Only the owner can remove an admin.'; end if;
+    return old;
+  end if;
+  if tg_op = 'INSERT' then
+    if new.is_owner then raise exception 'There is already an owner.'; end if;
+    if new.access = 'admin' and not owner and exists (select 1 from wh_members where is_owner) then raise exception 'Only the owner can make someone an admin.'; end if;
+    return new;
+  end if;
+  if new.is_owner is distinct from old.is_owner then raise exception 'Ownership can''t be changed here.'; end if;
+  if old.is_owner and new.access <> 'admin' then raise exception 'The owner always stays admin.'; end if;
+  if (old.access = 'admin' or new.access = 'admin') and new.access is distinct from old.access and not owner then
+    raise exception 'Only the owner can make or change admins.';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.wh_members_guard() from public, anon, authenticated;
+drop trigger if exists wh_members_guard on public.wh_members;
+create trigger wh_members_guard before insert or update or delete on public.wh_members
+  for each row execute function public.wh_members_guard();
+
+-- The first admin (who set WorkHub up) is the owner.
+update public.wh_members set is_owner = true
+where id = (select id from public.wh_members where access = 'admin' order by created_at limit 1)
+  and not exists (select 1 from public.wh_members where is_owner);
+
+-- Who can use Sales & Marketing
+create or replace function public.wh_in_growth() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((wh_me()).access in ('ops','admin') or (wh_me()).team in ('Sales','Marketing'), false)
+$$;
+revoke execute on function public.wh_in_growth() from public, anon;
+grant execute on function public.wh_in_growth() to authenticated;
+
+create table if not exists public.wh_programs (
+  id uuid primary key default gen_random_uuid(),
+  name text not null unique,
+  active boolean not null default true,
+  sort int not null default 0,
+  created_at timestamptz not null default now()
+);
+insert into public.wh_programs (name, sort) values
+  ('FTC / competition coaching', 1), ('Earth Prize / Conrad training', 2), ('Weekend robotics classes', 3),
+  ('Holiday camp', 4), ('F1 in Schools / STEM Racing', 5), ('Other', 9)
+on conflict (name) do nothing;
+
+create table if not exists public.wh_campaigns (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  program_id uuid references public.wh_programs(id) on delete set null,
+  start_date date, end_date date,
+  channels text not null default '',
+  budget numeric(10,2) not null default 0,
+  spent numeric(10,2) not null default 0,
+  notes text not null default '',
+  approved boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.wh_leads (
+  id uuid primary key default gen_random_uuid(),
+  enquiry_date date not null default current_date,
+  parent_name text not null default '',
+  student_name text not null default '',
+  grade text not null default '',
+  phone text not null default '',
+  program_id uuid references public.wh_programs(id) on delete set null,
+  source text not null default 'Other',
+  campaign_id uuid references public.wh_campaigns(id) on delete set null,
+  owner_id uuid references public.wh_members(id) on delete set null,
+  status text not null default 'New' check (status in ('New','Contacted','Trial booked','Trial done','Follow-up','Enrolled - unpaid','Paid','Active','Lost')),
+  trial_date date,
+  next_follow_up date,
+  closed_date date,
+  fee numeric(10,2),
+  reason_lost text not null default '',
+  notes text not null default '',
+  first_contact_at timestamptz,
+  unpaid_since date,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists wh_leads_status on public.wh_leads(status, next_follow_up);
+create index if not exists wh_leads_dates on public.wh_leads(enquiry_date, closed_date);
+
+-- Lead bookkeeping: first contact time, closed date (decides the month it counts in), unpaid since.
+create or replace function public.wh_leads_track() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  new.updated_at := now();
+  if new.status <> 'New' and new.first_contact_at is null then new.first_contact_at := now(); end if;
+  if new.status in ('Paid','Lost') and new.closed_date is null then new.closed_date := current_date; end if;
+  if tg_op = 'UPDATE' and new.status in ('Paid','Lost') and old.status not in ('Paid','Lost','Active')
+     and new.closed_date is not distinct from old.closed_date then new.closed_date := current_date; end if;
+  if new.status not in ('Paid','Lost','Active') then new.closed_date := null; end if;
+  if new.status = 'Enrolled - unpaid' and new.unpaid_since is null then new.unpaid_since := current_date; end if;
+  if new.status <> 'Enrolled - unpaid' then new.unpaid_since := null; end if;
+  if new.status <> 'Lost' then new.reason_lost := ''; end if;
+  return new;
+end $$;
+drop trigger if exists wh_leads_track on public.wh_leads;
+create trigger wh_leads_track before insert or update on public.wh_leads for each row execute function public.wh_leads_track();
+
+create table if not exists public.wh_targets (
+  id uuid primary key default gen_random_uuid(),
+  month date not null check (extract(day from month) = 1),
+  program_id uuid not null references public.wh_programs(id) on delete cascade,
+  focus boolean not null default false,
+  enrolment_target int not null default 0 check (enrolment_target >= 0),
+  conversion_rate numeric(4,3) not null default 0.3 check (conversion_rate > 0 and conversion_rate <= 1),
+  created_at timestamptz not null default now(),
+  unique (month, program_id)
+);
+
+create table if not exists public.wh_mkt_content (
+  id uuid primary key default gen_random_uuid(),
+  date date not null,
+  channel text not null default 'Instagram',
+  program_id uuid references public.wh_programs(id) on delete set null,
+  content_type text not null default 'Post',
+  topic text not null default '',
+  owner_id uuid references public.wh_members(id) on delete set null,
+  status text not null default 'Idea' check (status in ('Idea','In progress','Ready','Published')),
+  link text not null default '',
+  enquiries int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.wh_activities (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  type text not null default 'Event',
+  program_id uuid references public.wh_programs(id) on delete set null,
+  start_date date, end_date date,
+  owner_id uuid references public.wh_members(id) on delete set null,
+  before_status text not null default 'Not started',
+  during_status text not null default 'Not started',
+  after_status text not null default 'Not started',
+  enquiries int not null default 0,
+  enrolled int not null default 0,
+  notes text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.wh_website_log (
+  id uuid primary key default gen_random_uuid(),
+  date date not null default current_date,
+  page text not null default '',
+  change_type text not null default 'Update',
+  what text not null default '',
+  done_by uuid references public.wh_members(id) on delete set null,
+  approved_by uuid references public.wh_members(id) on delete set null,
+  status text not null default 'Planned' check (status in ('Planned','Live','Checked')),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.wh_team_reports (
+  id uuid primary key default gen_random_uuid(),
+  team text not null check (team in ('Sales','Marketing')),
+  week_start date not null check (extract(isodow from week_start) = 1),
+  numbers jsonb not null default '{}'::jsonb,
+  answers jsonb not null default '{}'::jsonb,
+  submitted_by uuid references public.wh_members(id) on delete set null,
+  submitted_at timestamptz,
+  review_note text not null default '',
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (team, week_start)
+);
+
+create table if not exists public.wh_team_actions (
+  id uuid primary key default gen_random_uuid(),
+  team text not null check (team in ('Sales','Marketing')),
+  week_of date not null default current_date,
+  action text not null,
+  owner_id uuid references public.wh_members(id) on delete set null,
+  due date,
+  status text not null default 'Not started' check (status in ('Not started','In progress','Done','Missed')),
+  notes text not null default '',
+  created_at timestamptz not null default now()
+);
+
+-- Only admins and ops admins review reports or approve campaigns.
+create or replace function public.wh_growth_review_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or wh_is_ops() then return new; end if;
+  if tg_table_name = 'wh_team_reports' then
+    if tg_op = 'INSERT' then new.review_note := ''; new.reviewed_at := null;
+    else new.review_note := old.review_note; new.reviewed_at := old.reviewed_at; end if;
+  elsif tg_table_name = 'wh_campaigns' then
+    if tg_op = 'INSERT' then new.approved := false; else new.approved := old.approved; end if;
+  end if;
+  return new;
+end $$;
+revoke execute on function public.wh_growth_review_guard() from public, anon, authenticated;
+drop trigger if exists wh_team_reports_guard on public.wh_team_reports;
+create trigger wh_team_reports_guard before insert or update on public.wh_team_reports for each row execute function public.wh_growth_review_guard();
+drop trigger if exists wh_campaigns_guard on public.wh_campaigns;
+create trigger wh_campaigns_guard before insert or update on public.wh_campaigns for each row execute function public.wh_growth_review_guard();
+
+do $$
+declare t text;
+begin
+  -- programs: every member can read the list; growth people edit it
+  alter table public.wh_programs enable row level security;
+  drop policy if exists wh_programs_read on public.wh_programs;
+  create policy wh_programs_read on public.wh_programs for select to authenticated using (wh_is_member());
+  drop policy if exists wh_programs_write on public.wh_programs;
+  create policy wh_programs_write on public.wh_programs for all to authenticated using (wh_in_growth()) with check (wh_in_growth());
+  foreach t in array array['wh_campaigns','wh_leads','wh_targets','wh_mkt_content','wh_activities','wh_website_log','wh_team_reports','wh_team_actions'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists %I on public.%I', t || '_all', t);
+    execute format('create policy %I on public.%I for all to authenticated using (wh_in_growth()) with check (wh_in_growth())', t || '_all', t);
+  end loop;
+  foreach t in array array['wh_programs','wh_campaigns','wh_leads','wh_targets','wh_mkt_content','wh_activities','wh_website_log','wh_team_reports','wh_team_actions'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;

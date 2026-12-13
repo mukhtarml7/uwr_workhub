@@ -7,12 +7,14 @@ const day = (offset) => {
 
 export function seedData() {
   const members = [
-    { id: 'm1', name: 'Mukhtar', role: 'Head of Technical & Operations', team: 'Operations', email: '', access: 'admin' },
+    { id: 'm1', name: 'Mukhtar', role: 'Head of Technical & Operations', team: 'Operations', email: '', access: 'admin', isOwner: true },
     { id: 'm2', name: 'Ayesha K.', role: 'Operations Coordinator', team: 'Operations', email: '', access: 'ops' },
     { id: 'm3', name: 'Rahul S.', role: 'Robotics Trainer', team: 'Technical', email: '', access: 'trainer' },
     { id: 'm6', name: 'Sara M.', role: 'Coding Trainer', team: 'Technical', email: '', access: 'trainer' },
     { id: 'm4', name: 'Fatima Z.', role: 'Curriculum Developer', team: 'Technical', email: '' },
     { id: 'm5', name: 'Omar H.', role: 'Hardware Engineer', team: 'Technical', email: '' },
+    { id: 'm7', name: 'Noor A.', role: 'Sales Executive', team: 'Sales', email: '' },
+    { id: 'm8', name: 'Hana B.', role: 'Marketing Executive', team: 'Marketing', email: '' },
   ]
   const projects = [
     { id: 'p1', key: 'GRN', seq: 7, name: 'Greenfield School STEM Lab setup', client: 'Greenfield School', team: 'Technical', status: 'Active', ownerId: 'm5', start: day(-20), due: day(25), description: 'Install 20 robotics kits and train 4 teachers.' },
@@ -104,5 +106,50 @@ export function seedData() {
       dailyReports.push({ id: `dr-${memberId}-${d}`, memberId, date, items, summary: sent ? 'Sessions done, feedback logged.' : '', blockers: sent && (d + k) % 5 === 0 ? 'Two robots have weak batteries.' : '', hours: sent ? 7 + (k % 2) : '', submittedAt: sent ? `${date}T17:${10 + k}:00.000Z` : '', managerNote: '', reviewerId: '', reviewedAt: '', createdAt: `${date}T05:00:00.000Z` })
     }
   })
-  return { dailyReports, courses, students, enrolments, sessions, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
+  // Sales & Marketing sample data
+  const programs = ['FTC / competition coaching', 'Earth Prize / Conrad training', 'Weekend robotics classes', 'Holiday camp', 'F1 in Schools / STEM Racing', 'Other']
+    .map((name, i) => ({ id: `pg${i + 1}`, name, active: true, sort: i + 1 }))
+  const month = day(0).slice(0, 8) + '01'
+  const targets = [['pg1', true, 8, 0.35], ['pg2', false, 4, 0.3], ['pg3', true, 15, 0.3], ['pg4', true, 20, 0.4], ['pg5', false, 6, 0.3]]
+    .map(([programId, focus, enrolmentTarget, conversionRate], i) => ({ id: `tg${i}`, month, programId, focus, enrolmentTarget, conversionRate }))
+  const campaigns = [
+    { id: 'cp1', name: 'Winter Camp 2026', programId: 'pg4', startDate: day(-25), endDate: day(7), channels: 'Instagram ads, school emails', budget: 3000, spent: 1850, notes: '', approved: true },
+    { id: 'cp2', name: 'Weekend classes, Term 2', programId: 'pg3', startDate: day(-5), endDate: day(30), channels: 'Instagram, WhatsApp broadcast', budget: 1500, spent: 300, notes: '', approved: false },
+  ]
+  const PARENTS = ['Mrs. Ahmed', 'Mr. Khan', 'Mrs. Patel', 'Mr. Haddad', 'Mrs. Silva', 'Mr. Rahman', 'Mrs. Lee', 'Mr. Joseph', 'Mrs. Ali', 'Mr. Nair', 'Mrs. Costa', 'Mr. Saeed', 'Mrs. Fernandes', 'Mr. Omar', 'Mrs. Das', 'Mr. Yousef', 'Mrs. Kapoor', 'Mr. Hassan']
+  const KIDS = ['Omar', 'Zara', 'Aryan', 'Lina', 'Leo', 'Sami', 'Mia', 'Adam', 'Noor', 'Dev', 'Eva', 'Ali', 'Rhea', 'Yusuf', 'Ira', 'Karim', 'Anya', 'Hadi']
+  const FLOW = ['Paid', 'Lost', 'Trial booked', 'Contacted', 'New', 'Follow-up', 'Paid', 'Enrolled - unpaid', 'Trial done', 'Lost', 'Paid', 'New', 'Active', 'Contacted', 'Paid', 'Follow-up', 'Lost', 'Trial booked']
+  const SRC = ['Instagram', 'WhatsApp', 'Website', 'School partner', 'Referral', 'Instagram', 'Event', 'Instagram', 'WhatsApp', 'Walk-in']
+  const leads = PARENTS.map((parentName, i) => {
+    const status = FLOW[i], ago = 2 + ((i * 5) % 26), closed = ['Paid', 'Lost', 'Active'].includes(status)
+    return { id: `ld${i}`, enquiryDate: day(-ago), parentName, studentName: KIDS[i], grade: `Gr ${4 + (i % 6)}`, phone: '', programId: `pg${1 + (i % 5)}`, source: SRC[i % SRC.length],
+      campaignId: i % 5 === 3 ? 'cp1' : '', ownerId: 'm7', status, trialDate: ['Trial booked', 'Trial done', 'Follow-up', 'Paid', 'Enrolled - unpaid'].includes(status) ? day(-ago + 4) : '',
+      nextFollowUp: closed ? '' : day(status === 'New' ? 0 : (i % 3) - 1), closedDate: closed ? day(-Math.max(0, ago - 6)) : '', fee: ['Paid', 'Active', 'Enrolled - unpaid'].includes(status) ? [2500, 1800, 950, 1200][i % 4] : '',
+      reasonLost: status === 'Lost' ? ['Price', 'Timing', 'No reply'][i % 3] : '', notes: '', firstContactAt: status === 'New' ? '' : `${day(-ago + (i % 4 === 0 ? 3 : 0))}T09:00:00.000Z`, unpaidSince: status === 'Enrolled - unpaid' ? day(-16) : '', createdAt: `${day(-ago)}T08:00:00.000Z` }
+  })
+  const mktContent = [
+    [-6, 'Instagram', 'pg4', 'Reel / video', 'Winter camp teaser: robots in action', 'Published', 5], [-3, 'School email', 'pg3', 'Email', 'Term 2 weekend classes for Greenfield parents', 'Published', 3],
+    [-1, 'Instagram', 'pg1', 'Student win / result', 'UFORCE match-day highlights', 'Published', 2], [1, 'Facebook', 'pg4', 'Paid ad', 'Last seats: winter camp', 'Ready', 0],
+    [2, 'Instagram', 'pg5', 'Post', 'F1 in Schools launch teaser', 'In progress', 0], [4, 'WhatsApp', 'pg3', 'Story', 'Free trial Saturday', 'Idea', 0],
+    [8, 'Instagram', 'pg2', 'Reel / video', 'Earth Prize project story', 'Idea', 0],
+  ].map(([d, channel, programId, contentType, topic, status, enquiries], i) => ({ id: `mc${i}`, date: day(d), channel, programId, contentType, topic, ownerId: 'm8', status, link: '', enquiries }))
+  const activities = [
+    { id: 'ac1', name: 'FTC season and UAE events (UFORCE 23400)', type: 'Competition', programId: 'pg1', startDate: day(-30), endDate: day(60), ownerId: 'm8', beforeStatus: 'Done', duringStatus: 'In progress', afterStatus: 'Not started', enquiries: 6, enrolled: 2, notes: '' },
+    { id: 'ac2', name: 'F1 in Schools / STEM Racing launch', type: 'Competition', programId: 'pg5', startDate: day(20), endDate: '', ownerId: 'm8', beforeStatus: 'In progress', duringStatus: 'Not started', afterStatus: 'Not started', enquiries: 0, enrolled: 0, notes: 'Saturdays 11 am to 1 pm' },
+    { id: 'ac3', name: 'Winter holiday camp', type: 'Camp', programId: 'pg4', startDate: day(8), endDate: day(19), ownerId: 'm8', beforeStatus: 'In progress', duringStatus: 'Not started', afterStatus: 'Not started', enquiries: 11, enrolled: 4, notes: '' },
+  ]
+  const websiteLog = [
+    { id: 'wl1', date: day(-4), page: 'Holiday camp', changeType: 'Update', what: 'Winter camp dates and fee', doneBy: 'm8', approvedBy: 'm1', status: 'Live' },
+    { id: 'wl2', date: day(1), page: 'Whole site', changeType: 'Monthly health check', what: 'Run the 8-point health check', doneBy: 'm8', approvedBy: '', status: 'Planned' },
+  ]
+  const lastMonday = (() => { const d = new Date(monday + 'T00:00:00'); d.setDate(d.getDate() - 7); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })()
+  const teamReports = [
+    { id: 'tr1', team: 'Sales', weekStart: lastMonday, numbers: { enquiries: 7, trials: 4, enrolled: 3, lost: 2, collected: 5250 }, answers: { win: '3 camp enrolments from school email', challenge: 'Two leads waited 3 days: add a 10 am call block', need: 'OK a sibling discount for camp' }, submittedBy: 'm7', submittedAt: `${day(-1)}T14:00:00.000Z`, reviewNote: '', reviewedAt: '' },
+  ]
+  const teamActions = [
+    { id: 'ta1', team: 'Sales', weekOf: lastMonday, action: 'Call all enquiries older than 48 hrs', ownerId: 'm7', due: day(-3), status: 'Done', notes: '12 calls, 3 trials booked' },
+    { id: 'ta2', team: 'Sales', weekOf: monday, action: 'Renewal calls for weekend class parents', ownerId: 'm7', due: day(3), status: 'In progress', notes: '' },
+    { id: 'ta3', team: 'Marketing', weekOf: monday, action: 'Landing section for F1 in Schools', ownerId: 'm8', due: day(5), status: 'Not started', notes: '' },
+  ]
+  return { programs, leads, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, courses, students, enrolments, sessions, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
 }

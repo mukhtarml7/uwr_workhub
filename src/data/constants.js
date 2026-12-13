@@ -1,4 +1,18 @@
-export const TEAMS = ['Operations', 'Technical']
+export const TEAMS = ['Operations', 'Technical', 'Sales', 'Marketing']
+
+// Sales & Marketing (from the UWR Sales and Marketing weekly operating guides)
+export const LEAD_STATUSES = ['New', 'Contacted', 'Trial booked', 'Trial done', 'Follow-up', 'Enrolled - unpaid', 'Paid', 'Active', 'Lost']
+export const OPEN_LEAD = ['New', 'Contacted', 'Trial booked', 'Trial done', 'Follow-up', 'Enrolled - unpaid']
+export const LEAD_SOURCES = ['Instagram', 'WhatsApp', 'Website', 'School partner', 'Event', 'Referral', 'Walk-in', 'Facebook', 'Other']
+export const REASONS_LOST = ['Price', 'Timing', 'Location / distance', 'Not interested', 'No reply', 'Chose competitor', 'Other']
+export const MKT_CHANNELS = ['Instagram', 'Facebook', 'WhatsApp', 'LinkedIn', 'Website', 'School email', 'Print / flyer', 'Event']
+export const MKT_CONTENT_TYPES = ['Post', 'Reel / video', 'Story', 'Paid ad', 'Flyer', 'Email', 'Student win / result']
+export const MKT_CONTENT_STATUSES = ['Idea', 'In progress', 'Ready', 'Published']
+export const ACTION_STATUSES = ['Not started', 'In progress', 'Done', 'Missed']
+export const WEB_CHANGES = ['New content', 'Update', 'Removal (outdated)', 'Fix (broken link / error)', 'Monthly health check']
+export const WEB_STATUSES = ['Planned', 'Live', 'Checked']
+export const ACTIVITY_TYPES = ['Competition', 'Camp', 'Event', 'Workshop', 'School partnership']
+export const STAGE_STATUSES = ['Not started', 'In progress', 'Done', 'N/A']
 
 export const TASK_STATUSES = ['To do', 'In progress', 'Review', 'Done']
 export const PRIORITIES = ['Low', 'Medium', 'High', 'Urgent']
@@ -28,6 +42,9 @@ export const STATUS_STYLE = {
   Idea: T('gray'), Draft: T('violet'), Review: T('amber'), Approved: T('green'), Published: T('blue'),
   'To do': T('gray'), 'In progress': T('blue'), Done: T('green'),
   Paused: T('amber'), Left: T('gray'), Missed: T('red'),
+  New: T('gray'), Contacted: T('blue'), 'Trial booked': T('violet'), 'Trial done': T('violet'), 'Follow-up': T('amber'),
+  'Enrolled - unpaid': T('amber'), Paid: T('green'), Lost: T('red'), Ready: T('green'),
+  'Not started': T('gray'), Live: T('green'), Checked: T('blue'), 'N/A': T('gray'),
 }
 
 export const ISSUE_TYPES = ['Task', 'Bug', 'Story', 'Epic', 'Subtask']

@@ -5,9 +5,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { seedData } from './seed'
 import { supabase, TABLES, toRow, fromRow } from './supabase'
 
-const KEY = 'uwr-workhub-v6'
+const KEY = 'uwr-workhub-v7'
 const COLLECTIONS = Object.keys(TABLES)
-const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], activity: [], dailyReports: [] }
+const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], activity: [], dailyReports: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [] }
 const StoreContext = createContext(null)
 
 const loadLocal = () => {
@@ -43,7 +43,8 @@ export function StoreProvider({ children }) {
 
   const fetchCollection = useCallback(async (collection) => {
     const { data, error: e } = await supabase.from(TABLES[collection].table).select('*').order('created_at')
-    if (e) { setError(e.message); return }
+    // A table that isn't created yet (new feature, migration pending) just stays empty.
+    if (e) { if (!/PGRST205|42P01|does not exist|schema cache/i.test(`${e.code} ${e.message}`)) setError(e.message); return }
     setDb((prev) => ({ ...prev, [collection]: data.map((r) => fromRow(collection, r)) }))
   }, [])
 
@@ -155,7 +156,12 @@ export function StoreProvider({ children }) {
 
   const myAccess = db.members.find((m) => m.id === me)?.access || (live ? 'member' : 'admin')
   const isOps = myAccess === 'admin' || myAccess === 'ops'
-  const amTrainer = myAccess === 'trainer' || !!db.members.find((m) => m.id === me)?.isTrainer
+  const meRow = db.members.find((m) => m.id === me)
+  const amTrainer = myAccess === 'trainer' || !!meRow?.isTrainer
+  const amOwner = live ? !!meRow?.isOwner : myAccess === 'admin'
+  const myTeam = meRow?.team || ''
+  // Mirrors wh_in_growth: Sales & Marketing pages are for those teams plus admins and ops admins.
+  const inGrowth = isOps || myTeam === 'Sales' || myTeam === 'Marketing'
   // Mirrors wh_can_add_issue in the database: the project lead, ops admins and admins add issues;
   // whoever is assigned an issue can add subtasks to it.
   const canAddIssue = useCallback((projectId, parentId, type) => {
@@ -177,8 +183,8 @@ export function StoreProvider({ children }) {
   )
 
   const value = useMemo(
-    () => ({ ...db, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, amTrainer, canAddIssue, live, loading, error, clearError: () => setError('') }),
-    [db, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, amTrainer, canAddIssue, loading, error],
+    () => ({ ...db, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, amTrainer, amOwner, myTeam, inGrowth, canAddIssue, live, loading, error, clearError: () => setError('') }),
+    [db, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, amTrainer, amOwner, myTeam, inGrowth, canAddIssue, loading, error],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

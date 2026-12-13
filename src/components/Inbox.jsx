@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bell, AlertTriangle, CalendarCheck, MessageSquare, MessageSquareText, Clock, CheckCheck, History, NotebookPen, Send } from 'lucide-react'
+import { Bell, AlertTriangle, CalendarCheck, MessageSquare, MessageSquareText, Clock, CheckCheck, History, NotebookPen, Send, PhoneCall, Banknote, FileText, Megaphone } from 'lucide-react'
 import { useStore } from '../data/store'
-import { today, addDaysIso, fmtDate } from '../data/dates'
+import { today, addDaysIso, fmtDate, mondayOf } from '../data/dates'
 
 const SEEN = 'wh-inbox-seen'
 const ago = (iso) => {
@@ -15,7 +15,7 @@ const ago = (iso) => {
 
 /** Everything that needs me, worked out from the data: no extra tables. */
 export function useInbox() {
-  const { me, tasks, comments, activity, sessions, students, memberName, issueKey, dailyReports = [], isOps, amTrainer } = useStore()
+  const { me, tasks, comments, activity, sessions, students, memberName, issueKey, dailyReports = [], isOps, amTrainer, leads = [], teamReports = [], campaigns = [], myTeam } = useStore()
   return useMemo(() => {
     if (!me) return { needs: [], updates: [] }
     const t0 = today(), t1 = addDaysIso(t0, 1)
@@ -36,6 +36,23 @@ export function useInbox() {
     else if (amTrainer && mineToday && !mineToday.submittedAt && new Date().getHours() >= 16) needs.push({ id: 'send' + t0, icon: Send, tone: 'text-violet-400', title: 'Send today\'s report', meta: `${mineToday.items.filter((i) => i.done).length} of ${mineToday.items.length} to-dos done`, to: '/daily' })
     if (isOps) dailyReports.filter((r) => r.memberId !== me && r.submittedAt && r.blockers?.trim() && !r.reviewedAt && r.date >= addDaysIso(t0, -3))
       .forEach((r) => needs.push({ id: 'blk' + r.id, icon: AlertTriangle, tone: 'text-rose-400', title: `Blocker from ${memberName(r.memberId)}`, meta: r.blockers.slice(0, 90), to: '/daily?view=team' }))
+    // Sales & Marketing
+    const openLead = (l) => !['Paid', 'Active', 'Lost'].includes(l.status)
+    const myCalls = leads.filter((l) => l.ownerId === me && openLead(l) && l.nextFollowUp && l.nextFollowUp <= t0)
+    if (myCalls.length) needs.push({ id: 'calls' + t0, icon: PhoneCall, tone: 'text-emerald-400', title: `${myCalls.length} lead${myCalls.length > 1 ? 's' : ''} to follow up today`, meta: myCalls.slice(0, 3).map((l) => l.parentName).join(', '), to: '/sales' })
+    if (myTeam === 'Sales' || isOps) {
+      const fresh = leads.filter((l) => l.status === 'New' && l.enquiryDate < t0)
+      if (fresh.length) needs.push({ id: 'fresh' + t0 + fresh.length, icon: AlertTriangle, tone: 'text-rose-400', title: `${fresh.length} enquir${fresh.length > 1 ? 'ies' : 'y'} not contacted in 24 hours`, meta: 'First call within 24 hours', to: '/sales' })
+    }
+    if (isOps) {
+      leads.filter((l) => l.status === 'Enrolled - unpaid' && l.unpaidSince && l.unpaidSince < addDaysIso(t0, -14)).forEach((l) => needs.push({ id: 'fee' + l.id, icon: Banknote, tone: 'text-amber-400', title: `Unpaid fee: ${l.parentName}`, meta: `Over 14 days${l.fee ? ` · AED ${l.fee}` : ''} · escalated to you`, to: '/sales' }))
+      campaigns.filter((c) => !c.approved && (!c.endDate || c.endDate >= t0)).forEach((c) => needs.push({ id: 'cmp' + c.id, icon: Megaphone, tone: 'text-pink-400', title: `Approve campaign: ${c.name}`, meta: c.startDate ? `Starts ${fmtDate(c.startDate)}` : 'Brief waiting', to: '/marketing?tab=campaigns' }))
+      teamReports.filter((r) => r.submittedAt && !r.reviewedAt).forEach((r) => needs.push({ id: 'rep' + r.id, icon: FileText, tone: 'text-brand-400', title: `Review ${r.team} weekly report`, meta: `Week of ${fmtDate(r.weekStart)}`, to: r.team === 'Sales' ? '/sales?tab=report' : '/marketing?tab=report' }))
+    }
+    if ((myTeam === 'Sales' || myTeam === 'Marketing') && new Date().getDay() === 0) {
+      const ws = mondayOf(addDaysIso(t0, -6))
+      if (!teamReports.some((r) => r.team === myTeam && r.weekStart === ws && r.submittedAt)) needs.push({ id: 'wr' + ws, icon: FileText, tone: 'text-brand-400', title: `Send the ${myTeam} weekly report`, meta: 'Due today, 6 pm', to: myTeam === 'Sales' ? '/sales?tab=report' : '/marketing?tab=report' })
+    }
     const myIssueIds = new Set(tasks.filter((t) => t.assigneeId === me || t.reporterId === me).map((t) => t.id))
     const byId = Object.fromEntries(tasks.map((t) => [t.id, t]))
     const weekAgo = Date.now() - 7 * 864e5
@@ -54,11 +71,13 @@ export function useInbox() {
         const done = r.items.filter((i) => i.done).length
         return { id: 'dr' + r.id + r.submittedAt, icon: NotebookPen, tone: 'text-violet-400', at: r.submittedAt, title: `${memberName(r.memberId)} sent their daily report`, meta: `${fmtDate(r.date)} · ${done}/${r.items.length} to-dos done${r.items.length ? ` (${Math.round((done / r.items.length) * 100)}%)` : ''}`, to: '/daily?view=team' }
       }),
+      ...(isOps ? teamReports.filter((r) => r.submittedAt && recent({ createdAt: r.submittedAt })) : []).map((r) => ({
+        id: 'trs' + r.id + r.submittedAt, icon: FileText, tone: 'text-brand-400', at: r.submittedAt, title: `${r.team} sent their weekly report`, meta: `Week of ${fmtDate(r.weekStart)}`, to: r.team === 'Sales' ? '/sales?tab=report' : '/marketing?tab=report' })),
       ...dailyReports.filter((r) => r.memberId === me && r.reviewedAt && r.managerNote && recent({ createdAt: r.reviewedAt })).map((r) => ({
         id: 'rv' + r.id + r.reviewedAt, icon: MessageSquareText, tone: 'text-brand-400', at: r.reviewedAt, title: `${memberName(r.reviewerId)} commented on your report`, meta: r.managerNote.slice(0, 90), to: '/daily' })),
     ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30)
     return { needs, updates }
-  }, [me, tasks, comments, activity, sessions, students, memberName, issueKey, dailyReports, isOps, amTrainer])
+  }, [me, tasks, comments, activity, sessions, students, memberName, issueKey, dailyReports, isOps, amTrainer, leads, teamReports, campaigns, myTeam])
 }
 
 const Row = ({ item, unread, go }) => (

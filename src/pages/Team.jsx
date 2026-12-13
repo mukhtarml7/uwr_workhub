@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, Crown } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, Modal, PageHeader, RecordForm } from '../components/ui'
 import { TEAMS } from '../data/constants'
@@ -12,7 +12,7 @@ const ACCESS_OPTIONS = [
   { value: 'ops', label: 'Ops admin (projects, scheduling, students)' },
   { value: 'admin', label: 'Admin (everything, manages the team)' },
 ]
-const fields = [
+const baseFields = [
   { name: 'name', label: 'Name', required: true },
   { name: 'role', label: 'Job title' },
   { name: 'team', label: 'Team', type: 'select', options: TEAMS },
@@ -25,17 +25,25 @@ const toForm = (m) => ({ ...m, isTrainer: String(!!m.isTrainer) })
 const fromForm = (d) => ({ ...d, phone: (d.phone || '').replace(/[^\d+]/g, ''), isTrainer: d.isTrainer === 'true' || d.access === 'trainer' })
 
 export default function Team() {
-  const { members, tasks, trainings, content, add, update, remove } = useStore()
+  const { members, tasks, trainings, content, add, update, remove, amOwner } = useStore()
   const [editing, setEditing] = useState(null)
+  // Only the owner makes or changes admins (the database enforces this too). The owner always stays admin.
+  const editingOwner = editing && editing !== 'new' && editing.isOwner
+  const editingAdmin = editing && editing !== 'new' && editing.access === 'admin'
+  const accessOpts = editingOwner ? ACCESS_OPTIONS.filter((o) => o.value === 'admin')
+    : amOwner ? ACCESS_OPTIONS
+      : editingAdmin ? ACCESS_OPTIONS.filter((o) => o.value === 'admin') : ACCESS_OPTIONS.filter((o) => o.value !== 'admin')
+  const fields = baseFields.map((f) => (f.name === 'access' ? { ...f, options: accessOpts } : f))
+  const teams = TEAMS.filter((t) => members.some((m) => m.team === t))
 
   return (
     <>
       <PageHeader
         title="Team"
-        subtitle={`${members.length} people across ${TEAMS.join(' and ')}. People log in with their UWR Leave email.`}
+        subtitle={`${members.length} people across ${teams.length} teams. People log in with their UWR Google or UWR Leave email.`}
         action={<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> Add person</button>}
       />
-      {TEAMS.map((team) => (
+      {teams.map((team) => (
         <section key={team} className="mb-8">
           <h2 className="mb-3 text-sm font-medium text-zinc-400">{team}</h2>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -48,7 +56,7 @@ export default function Team() {
                 <button key={m.id} onClick={() => setEditing(m)} className="anim-item lift panel flex items-center gap-4 p-4 text-left">
                   <Avatar name={m.name} size="h-11 w-11" />
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium">{m.name}{m.access && m.access !== 'member' && <span className="ml-2 rounded-full bg-brand-500/15 px-1.5 py-0.5 text-[10px] text-brand-400">{ACCESS_LABEL[m.access]}</span>}{m.isTrainer && m.access !== 'trainer' && <span className="ml-1.5 rounded-full bg-violet-500/15 px-1.5 py-0.5 text-[10px] text-violet-400">Trainer</span>}</p>
+                    <p className="font-medium">{m.name}{m.isOwner && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-400"><Crown size={10} /> Owner</span>}{m.access && m.access !== 'member' && <span className="ml-2 rounded-full bg-brand-500/15 px-1.5 py-0.5 text-[10px] text-brand-400">{ACCESS_LABEL[m.access]}</span>}{m.isTrainer && m.access !== 'trainer' && <span className="ml-1.5 rounded-full bg-violet-500/15 px-1.5 py-0.5 text-[10px] text-violet-400">Trainer</span>}</p>
                     <p className="truncate text-xs text-zinc-500">{m.role}</p>
                     <p className="mt-2 text-xs text-zinc-400">
                       {open.length} tasks{overdue > 0 && <span className="text-rose-400"> ({overdue} overdue)</span>} · {sessions} sessions · {items} content
@@ -65,7 +73,7 @@ export default function Team() {
           fields={fields}
           initial={editing === 'new' ? { team: 'Technical', access: 'member', isTrainer: 'false' } : editing && toForm(editing)}
           onSubmit={(raw) => { const data = fromForm(raw); if (editing === 'new') add('members', data); else update('members', editing.id, data); setEditing(null) }}
-          onDelete={editing && editing !== 'new' ? () => { remove('members', editing.id); setEditing(null) } : undefined}
+          onDelete={editing && editing !== 'new' && !editing.isOwner && (amOwner || editing.access !== 'admin') ? () => { remove('members', editing.id); setEditing(null) } : undefined}
         />
       </Modal>
     </>
