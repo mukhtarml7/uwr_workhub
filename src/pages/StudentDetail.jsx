@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Pencil, Plus, CalendarPlus, FileText, Phone, Mail, School, MessageSquareText } from 'lucide-react'
+import { Pencil, Plus, CalendarPlus, FileText, Phone, Mail, School, MessageSquareText, FolderOpen } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, Badge, Modal, PageHeader, RecordForm } from '../components/ui'
 import { BookSession, SessionFeedback } from '../components/SessionDialogs'
@@ -114,6 +114,7 @@ export default function StudentDetail() {
           {s.guardianPhone && <a href={`https://wa.me/${s.guardianPhone.replace(/[^\d]/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-brand-400 hover:underline"><Phone size={14} />{s.guardianPhone}</a>}
           {s.guardianEmail && <a href={`mailto:${s.guardianEmail}`} className="flex items-center gap-2 text-brand-400 hover:underline"><Mail size={14} />{s.guardianEmail}</a>}
           {s.notes && <p className="whitespace-pre-wrap rounded-lg bg-white/[0.03] p-3 text-zinc-300">{s.notes}</p>}
+          {s.driveFolderUrl && <a href={s.driveFolderUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-brand-400 hover:underline"><FolderOpen size={14} />Drive folder</a>}
           {!s.school && !s.guardianName && !s.notes && <p className="text-zinc-500">No details yet.</p>}
         </aside>
       </div>

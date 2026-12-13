@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { captureGoogleToken } from '../data/google'
 import { Bot, Loader2 } from 'lucide-react'
 import { supabase } from '../data/supabase'
 import { TEAMS } from '../data/constants'
@@ -86,7 +87,7 @@ export default function AuthGate({ children }) {
   useEffect(() => {
     if (!supabase) return undefined
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => { setSession(s); captureGoogleToken(s) })
     return () => data.subscription.unsubscribe()
   }, [])
 

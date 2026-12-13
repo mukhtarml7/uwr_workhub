@@ -714,3 +714,88 @@ begin
 end $$;
 revoke execute on function public.wh_report_link(uuid, boolean) from public, anon;
 grant execute on function public.wh_report_link(uuid, boolean) to authenticated;
+
+-- =====================================================================
+-- v9: Google Calendar and Drive (edge function wh-google)
+--   Each person connects their Google account once; the refresh token is kept here, readable only by the server.
+--   Booking, moving or cancelling a session updates the trainer's own Google Calendar.
+--   Adding a student creates a Drive folder, shared with the student's trainers.
+-- =====================================================================
+create table if not exists public.wh_google_tokens (
+  member_id uuid primary key references public.wh_members(id) on delete cascade,
+  refresh_token text not null,
+  google_email text not null default '',
+  root_folder_id text not null default '',
+  connected_at timestamptz not null default now()
+);
+alter table public.wh_google_tokens enable row level security; -- no policies: server only
+
+alter table public.wh_sessions add column if not exists google_event_id text not null default '';
+alter table public.wh_students add column if not exists drive_folder_id text not null default '';
+alter table public.wh_students add column if not exists drive_folder_url text not null default '';
+alter table public.wh_students add column if not exists drive_owner_id uuid references public.wh_members(id) on delete set null;
+
+-- Who has connected Google (ids only), for the UI.
+create or replace function public.wh_google_connected() returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select member_id from wh_google_tokens where wh_is_member()
+$$;
+revoke execute on function public.wh_google_connected() from public, anon;
+grant execute on function public.wh_google_connected() to authenticated;
+
+insert into public.wh_settings (key, value) values ('google_url', 'https://aeymjfdezcaqthyruxuw.supabase.co/functions/v1/wh-google')
+on conflict (key) do nothing;
+
+create or replace function public.wh_call_google(p_body jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare u text; s text;
+begin
+  select value into u from wh_settings where key = 'google_url';
+  select value into s from wh_settings where key = 'cron_secret';
+  if u is null or s is null or not exists (select 1 from wh_google_tokens) then return; end if;
+  perform net.http_post(url := u, body := p_body,
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-wh-cron', s), timeout_milliseconds := 20000);
+end $$;
+revoke execute on function public.wh_call_google(jsonb) from public, anon, authenticated;
+
+create or replace function public.wh_sessions_google() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'DELETE' then
+    if old.google_event_id <> '' then perform wh_call_google(jsonb_build_object('job', 'session_delete', 'trainer_id', old.trainer_id, 'event_id', old.google_event_id)); end if;
+    return old;
+  end if;
+  if tg_op = 'UPDATE' and old.trainer_id is distinct from new.trainer_id and old.google_event_id <> '' then
+    perform wh_call_google(jsonb_build_object('job', 'session_delete', 'trainer_id', old.trainer_id, 'event_id', old.google_event_id, 'session_id', new.id));
+  end if;
+  perform wh_call_google(jsonb_build_object('job', 'session_upsert', 'session_id', new.id));
+  return new;
+end $$;
+revoke execute on function public.wh_sessions_google() from public, anon, authenticated;
+drop trigger if exists wh_sessions_google on public.wh_sessions;
+create trigger wh_sessions_google after insert or delete or update of date, start_time, end_time, status, trainer_id, location on public.wh_sessions
+  for each row execute function wh_sessions_google();
+
+create or replace function public.wh_students_google() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform wh_call_google(jsonb_build_object('job', 'student_folder', 'student_id', new.id, 'member_id', (wh_me()).id));
+  return new;
+end $$;
+revoke execute on function public.wh_students_google() from public, anon, authenticated;
+drop trigger if exists wh_students_google on public.wh_students;
+create trigger wh_students_google after insert on public.wh_students
+  for each row execute function wh_students_google();
+
+create or replace function public.wh_enrolments_google() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.trainer_id is not null and (tg_op = 'INSERT' or new.trainer_id is distinct from old.trainer_id) then
+    perform wh_call_google(jsonb_build_object('job', 'share_folder', 'enrolment_id', new.id));
+  end if;
+  return new;
+end $$;
+revoke execute on function public.wh_enrolments_google() from public, anon, authenticated;
+drop trigger if exists wh_enrolments_google on public.wh_enrolments;
+create trigger wh_enrolments_google after insert or update of trainer_id on public.wh_enrolments
+  for each row execute function wh_enrolments_google();

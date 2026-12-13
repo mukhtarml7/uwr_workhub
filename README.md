@@ -105,3 +105,13 @@ Edge function sources are in `supabase/functions/`.
 - Training dashboard: active students, sessions this week, feedback to log, attendance and rating (30 days), trainer load vs availability, students needing attention, course progress.
 - Report → "Share with parent": private read-only link (/r/<token>, served by edge function `wh-report`), with WhatsApp / email buttons. "New link" stops the old one.
 - The 7:00 digest now tells trainers which sessions still need feedback and their student sessions for the next 3 days.
+
+## Google Calendar and Drive per person (v0.9)
+
+- **Integrations → My Google account → Connect Google.** Each person signs in with Google once and allows Calendar events and Drive files.
+  The refresh token is kept server-side in `wh_google_tokens` (no client access).
+- Booking, moving, completing or cancelling a session updates the trainer's own Google Calendar (Asia/Dubai time).
+- Adding a student creates a Drive folder (in "UWR WorkHub – Students" of the person who added them, or the first connected ops/admin),
+  shared with each trainer on the student. The student page links to it.
+- **Sync now / Sync everyone** backfills upcoming sessions and missing folders.
+- Edge function `wh-google` (database triggers call it with the cron secret). Secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.

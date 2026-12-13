@@ -4,6 +4,7 @@ import { CalendarDays, FolderOpen, MessageCircle, Hash, Sheet, Mail, Database, A
 import { useStore } from '../data/store'
 import { supabase } from '../data/supabase'
 import { PageHeader } from '../components/ui'
+import GoogleConnect from '../components/GoogleConnect'
 
 const STATUS_CLS = {
   Connected: 'bg-emerald-500/15 text-emerald-400',
@@ -34,7 +35,7 @@ export default function Integrations() {
 
   const cards = [
     { name: 'Supabase', icon: Database, status: live ? 'Connected' : 'Later', what: 'Shared database, UWR Leave logins and live updates, so everyone sees the same data.' },
-    { name: 'Google Calendar', icon: CalendarDays, status: 'Connected', what: 'Each person gets a private calendar link. Their issues, training sessions and deadlines appear in Google Calendar and stay up to date.', to: '/calendar', cta: 'Get my calendar link' },
+    { name: 'Google Calendar', icon: CalendarDays, status: 'Connected', what: 'Connect your Google account above and your training sessions are added to your own Google Calendar. Or subscribe with a private link to see issues and deadlines too.', to: '/calendar', cta: 'Get my calendar link' },
     { name: 'Google Drive & files', icon: FolderOpen, status: 'Connected', what: 'Attach Drive, Docs, Sheets and Slides links, or upload files (up to 50 MB) on any issue. Open an issue and use Attachments.', to: '/issues', cta: 'Open issues' },
     { name: 'Google Sheets / CSV', icon: Sheet, status: 'Connected', what: 'Import issues from a Google Sheet link or a CSV file, with column matching. Export any filtered list to CSV.', to: '/issues', cta: 'Import or export' },
     { name: 'Email digest', icon: Mail, status: ch?.email ? 'Connected' : 'Later', what: 'A 7:00 weekday summary of overdue work, sessions and feedback to log. Built and scheduled; switched off for now.' },
@@ -45,6 +46,7 @@ export default function Integrations() {
   return (
     <>
       <PageHeader title="Integrations" subtitle="Tools connected to WorkHub, and what each one does." />
+      <GoogleConnect />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {cards.map(({ name, icon: Icon, what, status, note, to, cta }) => (
           <div key={name} className="anim-item lift panel flex flex-col p-5">
