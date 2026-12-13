@@ -86,7 +86,7 @@ function ThemeSwitch() {
 }
 
 function UserMenu({ compact = false, up = false }) {
-  const { me, memberName, live, myAccess } = useStore()
+  const { me, memberName, live, myAccess, amTrainer } = useStore()
   const [open, setOpen] = useState(false)
   const name = me ? memberName(me) : 'You'
   return (
@@ -95,7 +95,7 @@ function UserMenu({ compact = false, up = false }) {
         <Avatar name={name} size="h-8 w-8" />
         {!compact && <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate text-[13px] font-medium text-zinc-100">{name}</span>
-          <span className="block text-[11px] text-zinc-500">{ROLE_LABEL[myAccess] ?? 'Member'}</span>
+          <span className="block text-[11px] text-zinc-500">{ROLE_LABEL[myAccess] ?? 'Member'}{amTrainer && myAccess !== 'trainer' ? ' · Trainer' : ''}</span>
         </span>}
         {!compact && <ChevronsUpDown size={14} className="text-zinc-500" />}
       </button>
@@ -115,9 +115,9 @@ function UserMenu({ compact = false, up = false }) {
 }
 
 export default function App() {
-  const { loading, error, clearError, projects, myAccess, me, tasks, sessions } = useStore()
+  const { loading, error, clearError, projects, myAccess, amTrainer, me, tasks, sessions } = useStore()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('wh-nav') === 'mini')
-  const allowed = (n) => !n.roles || n.roles.includes(myAccess)
+  const allowed = (n) => !n.roles || n.roles.includes(myAccess) || (amTrainer && n.roles.includes('trainer'))
   const { pathname } = useLocation()
   if (pathname === '/mission') return loading ? null : <Mission />
   const [section, page] = titleFor(pathname, projects)

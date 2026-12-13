@@ -799,3 +799,25 @@ revoke execute on function public.wh_enrolments_google() from public, anon, auth
 drop trigger if exists wh_enrolments_google on public.wh_enrolments;
 create trigger wh_enrolments_google after insert or update of trainer_id on public.wh_enrolments
   for each row execute function wh_enrolments_google();
+
+-- =====================================================================
+-- v10: people can be a trainer as well as member / ops / admin; session events are owned by the
+--      scheduler's Google account and the trainer is invited (Google emails the invite, changes,
+--      cancellations, and the trainer's phone reminds them).
+-- =====================================================================
+alter table public.wh_members add column if not exists is_trainer boolean not null default false;
+alter table public.wh_sessions add column if not exists google_owner_id uuid references public.wh_members(id) on delete set null;
+
+create or replace function public.wh_sessions_google() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'DELETE' then
+    if old.google_event_id <> '' then
+      perform wh_call_google(jsonb_build_object('job', 'session_delete', 'owner_id', old.google_owner_id, 'trainer_id', old.trainer_id, 'event_id', old.google_event_id));
+    end if;
+    return old;
+  end if;
+  perform wh_call_google(jsonb_build_object('job', 'session_upsert', 'session_id', new.id, 'member_id', (wh_me()).id));
+  return new;
+end $$;
+revoke execute on function public.wh_sessions_google() from public, anon, authenticated;

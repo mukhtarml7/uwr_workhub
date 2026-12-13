@@ -18,12 +18,11 @@ const fields = [
   { name: 'team', label: 'Team', type: 'select', options: TEAMS },
   { name: 'email', label: 'Login email (same as UWR Leave)', type: 'email', required: true },
   { name: 'access', label: 'Access', type: 'select', options: ACCESS_OPTIONS },
-  { name: 'phone', label: 'WhatsApp number (with country code)', placeholder: '+971 50 123 4567' },
-  { name: 'notifyEmail', label: 'Email digest', type: 'select', options: [{ value: 'true', label: 'On' }, { value: 'false', label: 'Off' }] },
-  { name: 'notifyWhatsapp', label: 'WhatsApp alerts', type: 'select', options: [{ value: 'true', label: 'On' }, { value: 'false', label: 'Off' }] },
+  { name: 'isTrainer', label: 'Also takes training sessions?', type: 'select', options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Yes: also a trainer (availability, sessions, feedback)' }] },
+  { name: 'phone', label: 'Phone (with country code)', placeholder: '+971 50 123 4567' },
 ]
-const toForm = (m) => ({ ...m, notifyEmail: String(m.notifyEmail ?? true), notifyWhatsapp: String(m.notifyWhatsapp ?? false) })
-const fromForm = (d) => ({ ...d, phone: (d.phone || '').replace(/[^\d+]/g, ''), notifyEmail: d.notifyEmail !== 'false', notifyWhatsapp: d.notifyWhatsapp === 'true' })
+const toForm = (m) => ({ ...m, isTrainer: String(!!m.isTrainer) })
+const fromForm = (d) => ({ ...d, phone: (d.phone || '').replace(/[^\d+]/g, ''), isTrainer: d.isTrainer === 'true' || d.access === 'trainer' })
 
 export default function Team() {
   const { members, tasks, trainings, content, add, update, remove } = useStore()
@@ -49,7 +48,7 @@ export default function Team() {
                 <button key={m.id} onClick={() => setEditing(m)} className="anim-item lift panel flex items-center gap-4 p-4 text-left">
                   <Avatar name={m.name} size="h-11 w-11" />
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium">{m.name}{m.access && m.access !== 'member' && <span className="ml-2 rounded-full bg-brand-500/15 px-1.5 py-0.5 text-[10px] text-brand-400">{ACCESS_LABEL[m.access]}</span>}</p>
+                    <p className="font-medium">{m.name}{m.access && m.access !== 'member' && <span className="ml-2 rounded-full bg-brand-500/15 px-1.5 py-0.5 text-[10px] text-brand-400">{ACCESS_LABEL[m.access]}</span>}{m.isTrainer && m.access !== 'trainer' && <span className="ml-1.5 rounded-full bg-violet-500/15 px-1.5 py-0.5 text-[10px] text-violet-400">Trainer</span>}</p>
                     <p className="truncate text-xs text-zinc-500">{m.role}</p>
                     <p className="mt-2 text-xs text-zinc-400">
                       {open.length} tasks{overdue > 0 && <span className="text-rose-400"> ({overdue} overdue)</span>} · {sessions} sessions · {items} content
@@ -64,7 +63,7 @@ export default function Team() {
       <Modal open={!!editing} title={editing === 'new' ? 'Add person' : 'Edit person'} onClose={() => setEditing(null)}>
         <RecordForm
           fields={fields}
-          initial={editing === 'new' ? { team: 'Technical', access: 'member', notifyEmail: 'true', notifyWhatsapp: 'false' } : editing && toForm(editing)}
+          initial={editing === 'new' ? { team: 'Technical', access: 'member', isTrainer: 'false' } : editing && toForm(editing)}
           onSubmit={(raw) => { const data = fromForm(raw); if (editing === 'new') add('members', data); else update('members', editing.id, data); setEditing(null) }}
           onDelete={editing && editing !== 'new' ? () => { remove('members', editing.id); setEditing(null) } : undefined}
         />

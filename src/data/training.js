@@ -36,4 +36,7 @@ export const SLOT_BADGE = {
   unmarked: ['Not marked free', 'bg-amber-500/15 text-amber-400'],
 }
 
+/** Trainers: anyone with Trainer access, or a member / ops / admin who also takes sessions. */
+export const isTrainer = (m) => !!m && (m.access === 'trainer' || !!m.isTrainer)
+
 export const sessionDue = (s, todayIso) => s.status === 'Scheduled' && s.date <= todayIso

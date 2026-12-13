@@ -5,7 +5,7 @@ import { useStore } from '../data/store'
 import { Avatar, Badge, Modal, PageHeader, RecordForm } from '../components/ui'
 import { BookSession, SessionFeedback } from '../components/SessionDialogs'
 import { studentFields } from './Students'
-import { ENROLMENT_STATUSES, avgRating, enrolmentProgress, sessionDue } from '../data/training'
+import { ENROLMENT_STATUSES, avgRating, enrolmentProgress, sessionDue, isTrainer } from '../data/training'
 import { fmtDate, today } from '../data/dates'
 
 export default function StudentDetail() {
@@ -21,7 +21,7 @@ export default function StudentDetail() {
   const ens = enrolments.filter((e) => e.studentId === id)
   const list = sessions.filter((x) => x.studentId === id).sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start))
   const t0 = today()
-  const trainerOptions = members.filter((m) => m.access === 'trainer' || m.access === 'ops' || m.access === 'admin').map((m) => ({ value: m.id, label: m.name }))
+  const trainerOptions = members.filter((m) => isTrainer(m) || m.access === 'ops' || m.access === 'admin').map((m) => ({ value: m.id, label: m.name }))
   const enrolFields = [
     { name: 'courseId', label: 'Course', type: 'select', options: courses.map((c) => ({ value: c.id, label: `${c.name}${c.level ? ` · ${c.level}` : ''}` })) },
     { name: 'trainerId', label: 'Trainer', type: 'select', options: trainerOptions },

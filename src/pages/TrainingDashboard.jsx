@@ -4,7 +4,7 @@ import { Users, CalendarCheck, MessageSquareWarning, UserCheck, Star } from 'luc
 import { useStore } from '../data/store'
 import { Avatar, PageHeader } from '../components/ui'
 import { addDaysIso, mondayOf, today, toMin, fmtDate } from '../data/dates'
-import { avgRating, enrolmentProgress, sessionDue } from '../data/training'
+import { avgRating, enrolmentProgress, sessionDue, isTrainer } from '../data/training'
 
 function Tile({ label, value, hint, icon: Icon, tone = 'text-zinc-400', to }) {
   const body = (
@@ -34,7 +34,7 @@ export default function TrainingDashboard() {
   const avg30 = rated.length ? rated.reduce((n, x) => n + avgRating(x.ratings), 0) / rated.length : 0
   const activeStudents = students.filter((s) => s.status === 'Active')
 
-  const trainerIds = [...new Set([...members.filter((m) => m.access === 'trainer').map((m) => m.id), ...thisWeek.map((x) => x.trainerId)])].filter(Boolean)
+  const trainerIds = [...new Set([...members.filter(isTrainer).map((m) => m.id), ...thisWeek.map((x) => x.trainerId)])].filter(Boolean)
   const load = trainerIds.map((id) => {
     const booked = thisWeek.filter((x) => x.trainerId === id).reduce((n, x) => n + hrs(x), 0)
     const free = availability.filter((a) => a.memberId === id && a.weekStart === week).reduce((n, a) => n + hrs(a), 0)

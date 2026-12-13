@@ -40,6 +40,9 @@ export function useInbox() {
       ...activity.filter((a) => myIssueIds.has(a.taskId) && a.actorId && a.actorId !== me && recent(a)).map((a) => ({
         id: 'a' + a.id, icon: History, tone: 'text-zinc-400', at: a.createdAt,
         title: `${memberName(a.actorId)} changed ${a.field === 'assigneeId' ? 'the assignee' : a.field} on ${byId[a.taskId]?.title ?? 'an issue'}`, meta: a.newValue ? `→ ${a.newValue}` : '', issue: a.taskId })),
+      ...sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date >= t0 && recent(s)).map((s) => ({
+        id: 'n' + s.id, icon: CalendarCheck, tone: 'text-sky-400', at: s.createdAt,
+        title: `New session: ${studentName(s.studentId)}`, meta: `${fmtDate(s.date)} · ${s.start}–${s.end}${s.location ? ` · ${s.location}` : ''}`, to: `/students/${s.studentId}` })),
     ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30)
     return { needs, updates }
   }, [me, tasks, comments, activity, sessions, students, memberName, issueKey])
@@ -101,7 +104,7 @@ export default function Inbox() {
             <div className="overflow-y-auto p-1.5">
               {needs.length > 0 && <p className="px-3 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-zinc-500">Needs you</p>}
               {needs.map((n) => <Row key={n.id} item={n} go={go} />)}
-              {updates.length > 0 && <p className="px-3 pb-1 pt-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-zinc-500">Updates on your issues</p>}
+              {updates.length > 0 && <p className="px-3 pb-1 pt-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-zinc-500">Updates for you</p>}
               {updates.map((u) => <Row key={u.id} item={u} unread={u.at > seen} go={go} />)}
               {!needs.length && !updates.length && (
                 <div className="flex flex-col items-center gap-2 px-6 py-10 text-center text-sm text-zinc-500">

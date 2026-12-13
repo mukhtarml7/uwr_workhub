@@ -4,8 +4,8 @@
 //
 // Called two ways:
 //   1. By the database triggers with the private x-wh-cron secret:
-//        session_upsert  {session_id}            create / move / cancel the event in the trainer's Google Calendar
-//        session_delete  {trainer_id, event_id}  remove an event
+//        session_upsert  {session_id, member_id} create / move / cancel the session's event and invite the trainer
+//        session_delete  {owner_id, event_id}    remove an event (Google tells the trainer)
 //        student_folder  {student_id, member_id} create the student's Drive folder
 //        share_folder    {enrolment_id}          share the student's folder with the enrolment's trainer
 //   2. By a logged-in member (JWT):
@@ -61,16 +61,36 @@ async function g(token: string, method: string, url: string, body?: unknown) {
 // ---------- calendar ----------
 const CAL = 'https://www.googleapis.com/calendar/v3/calendars/primary/events'
 
-async function sessionUpsert(sessionId: string) {
+// Who holds a session's event: whoever already holds it, else the person who booked it, else the trainer,
+// else the first connected ops/admin. The trainer is invited as a guest, so Google emails them the
+// assignment, any change or cancellation, and their phone reminds them before it starts.
+async function eventOwner(s: Record<string, string>, preferred?: string | null) {
+  for (const id of [s.google_owner_id, preferred, s.trainer_id]) if (id && await accessToken(id)) return id
+  const { data: rows } = await db.from('wh_google_tokens').select('member_id, wh_members!inner(access)').in('wh_members.access', ['admin', 'ops']).order('connected_at')
+  for (const r of rows ?? []) if (await accessToken(r.member_id)) return r.member_id as string
+  return null
+}
+
+async function emailOf(memberId: string | null) {
+  if (!memberId) return ''
+  const { data: t } = await db.from('wh_google_tokens').select('google_email').eq('member_id', memberId).maybeSingle()
+  if (t?.google_email) return t.google_email as string
+  const { data: m } = await db.from('wh_members').select('email').eq('id', memberId).maybeSingle()
+  return (m?.email as string) ?? ''
+}
+
+async function sessionUpsert(sessionId: string, preferred?: string | null) {
   const { data: s } = await db.from('wh_sessions').select('*').eq('id', sessionId).maybeSingle()
   if (!s) return { skipped: 'no session' }
-  const token = await accessToken(s.trainer_id)
-  if (!token) return { skipped: 'trainer not connected' }
+  const owner = await eventOwner(s, preferred)
+  if (!owner) return { skipped: 'nobody connected' }
+  const token = (await accessToken(owner))!
+  const sameOwner = s.google_owner_id === owner && !!s.google_event_id
   if (s.status === 'Cancelled') {
-    if (s.google_event_id) {
-      try { await g(token, 'DELETE', `${CAL}/${s.google_event_id}`) } catch (e) { if (![404, 410].includes((e as { status?: number }).status ?? 0)) throw e }
-      await db.from('wh_sessions').update({ google_event_id: '' }).eq('id', s.id)
+    if (sameOwner) {
+      try { await g(token, 'DELETE', `${CAL}/${s.google_event_id}?sendUpdates=all`) } catch (e) { if (![404, 410].includes((e as { status?: number }).status ?? 0)) throw e }
     }
+    await db.from('wh_sessions').update({ google_event_id: '', google_owner_id: null }).eq('id', s.id)
     return { cancelled: true }
   }
   const [{ data: st }, { data: en }] = await Promise.all([
@@ -78,6 +98,7 @@ async function sessionUpsert(sessionId: string) {
     db.from('wh_enrolments').select('course_id').eq('id', s.enrolment_id).maybeSingle(),
   ])
   const { data: course } = en ? await db.from('wh_courses').select('name').eq('id', en.course_id).maybeSingle() : { data: null }
+  const trainerEmail = s.trainer_id && s.trainer_id !== owner ? await emailOf(s.trainer_id) : ''
   const hm = (t: string) => String(t).slice(0, 5)
   const event = {
     summary: `${st?.name ?? 'Student'} · ${course?.name ?? 'Session'}${s.status === 'Completed' ? ' ✓' : ''}`,
@@ -87,32 +108,41 @@ async function sessionUpsert(sessionId: string) {
       `Status: ${s.status}`,
       `Student page: ${APP}/students/${s.student_id}`,
       st?.drive_folder_url ? `Drive folder: ${st.drive_folder_url}` : '',
+      'After the session, log attendance and feedback in WorkHub.',
       'Managed by UWR WorkHub. Change it in WorkHub, not here.',
     ].filter(Boolean).join('\n'),
     start: { dateTime: `${s.date}T${hm(s.start_time)}:00`, timeZone: TZ },
     end: { dateTime: `${s.date}T${hm(s.end_time)}:00`, timeZone: TZ },
+    attendees: trainerEmail ? [{ email: trainerEmail }] : [],
+    guestsCanModify: false, guestsCanInviteOthers: false,
     extendedProperties: { private: { wh_session: s.id } },
-    reminders: { useDefault: true },
+    reminders: { useDefault: false, overrides: [{ method: 'email', minutes: 24 * 60 }, { method: 'popup', minutes: 60 }] },
   }
-  if (s.google_event_id) {
+  if (sameOwner) {
     try {
-      await g(token, 'PATCH', `${CAL}/${s.google_event_id}`, event)
-      return { updated: s.google_event_id }
+      // Only email the trainer when something they care about changed (time, place, who).
+      const cur = await g(token, 'GET', `${CAL}/${s.google_event_id}`)
+      const curGuest = (cur.attendees ?? []).map((x: { email: string }) => x.email.toLowerCase()).join(',')
+      const at = (x: { dateTime?: string } | undefined) => String(x?.dateTime ?? '').slice(0, 16)
+      const changed = at(cur.start) !== event.start.dateTime.slice(0, 16) || at(cur.end) !== event.end.dateTime.slice(0, 16)
+        || (cur.location ?? '') !== (s.location ?? '') || curGuest !== trainerEmail.toLowerCase()
+      await g(token, 'PATCH', `${CAL}/${s.google_event_id}?sendUpdates=${changed ? 'all' : 'none'}`, event)
+      return { updated: s.google_event_id, notified: changed }
     } catch (e) {
       if (![404, 410].includes((e as { status?: number }).status ?? 0)) throw e
     }
   }
-  const created = await g(token, 'POST', CAL, event)
-  await db.from('wh_sessions').update({ google_event_id: created.id }).eq('id', s.id)
-  return { created: created.id }
+  const created = await g(token, 'POST', `${CAL}?sendUpdates=all`, event)
+  await db.from('wh_sessions').update({ google_event_id: created.id, google_owner_id: owner }).eq('id', s.id)
+  return { created: created.id, invited: trainerEmail || null }
 }
 
-async function sessionDelete(trainerId: string, eventId: string, sessionId?: string) {
-  const token = await accessToken(trainerId)
+async function sessionDelete(ownerId: string, eventId: string, sessionId?: string) {
+  const token = await accessToken(ownerId)
   if (token && eventId) {
-    try { await g(token, 'DELETE', `${CAL}/${eventId}`) } catch (e) { if (![404, 410].includes((e as { status?: number }).status ?? 0)) throw e }
+    try { await g(token, 'DELETE', `${CAL}/${eventId}?sendUpdates=all`) } catch (e) { if (![404, 410].includes((e as { status?: number }).status ?? 0)) throw e }
   }
-  if (sessionId) await db.from('wh_sessions').update({ google_event_id: '' }).eq('id', sessionId).eq('google_event_id', eventId)
+  if (sessionId) await db.from('wh_sessions').update({ google_event_id: '', google_owner_id: null }).eq('id', sessionId).eq('google_event_id', eventId)
   return { deleted: eventId }
 }
 
@@ -189,7 +219,7 @@ async function sync(memberId: string, everyone: boolean) {
   if (!everyone) sq = sq.eq('trainer_id', memberId)
   const { data: sessions } = await sq.limit(300)
   for (const s of sessions ?? []) {
-    try { const r = await sessionUpsert(s.id); if ('created' in r) out.events++ } catch (e) { out.errors++; console.error(e) }
+    try { const r = await sessionUpsert(s.id, memberId); if ('created' in r) out.events++ } catch (e) { out.errors++; console.error(e) }
   }
   if (everyone) {
     const { data: students } = await db.from('wh_students').select('id').eq('drive_folder_id', '').eq('status', 'Active').limit(200)
@@ -213,11 +243,8 @@ Deno.serve(async (req) => {
     if (!data || data.value !== secret) return reply(401, { error: 'bad secret' })
     try {
       switch (body.job) {
-        case 'session_upsert': {
-          if (body.trainer_id && body.event_id) await sessionDelete(body.trainer_id, body.event_id, body.session_id)
-          return reply(200, await sessionUpsert(body.session_id))
-        }
-        case 'session_delete': return reply(200, await sessionDelete(body.trainer_id, body.event_id, body.session_id))
+        case 'session_upsert': return reply(200, await sessionUpsert(body.session_id, body.member_id))
+        case 'session_delete': return reply(200, await sessionDelete(body.owner_id || body.trainer_id, body.event_id, body.session_id))
         case 'student_folder': return reply(200, await studentFolder(body.student_id, body.member_id))
         case 'share_folder': return reply(200, await shareFolder(body.enrolment_id))
         case 'check_client': {

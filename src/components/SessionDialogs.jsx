@@ -4,7 +4,7 @@ import { Repeat } from 'lucide-react'
 import { Avatar, Modal } from './ui'
 import { useStore } from '../data/store'
 import { addDaysIso, today, toMin, toHm, fmtDate } from '../data/dates'
-import { ATTENDANCE, RATING_WORDS, SLOT_BADGE, trainerSlotStatus } from '../data/training'
+import { ATTENDANCE, RATING_WORDS, SLOT_BADGE, trainerSlotStatus, isTrainer } from '../data/training'
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const enrolmentLabel = (e, { students, courses }) =>
@@ -20,7 +20,7 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
   const trainerId = f.trainerId || enrolment?.trainerId || ''
   const end = toHm(toMin(f.start) + Number(f.minutes))
   const ctx = { availability, sessions }
-  const trainers = useMemo(() => members.filter((m) => m.access === 'trainer' || m.id === enrolment?.trainerId), [members, enrolment])
+  const trainers = useMemo(() => members.filter((m) => isTrainer(m) || m.id === enrolment?.trainerId), [members, enrolment])
   const ranked = trainers.map((m) => ({ m, st: trainerSlotStatus(m.id, f.date, f.start, end, ctx) }))
     .sort((a, b) => ['free', 'unmarked', 'busy'].indexOf(a.st) - ['free', 'unmarked', 'busy'].indexOf(b.st))
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))

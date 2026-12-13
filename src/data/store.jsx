@@ -155,6 +155,7 @@ export function StoreProvider({ children }) {
 
   const myAccess = db.members.find((m) => m.id === me)?.access || (live ? 'member' : 'admin')
   const isOps = myAccess === 'admin' || myAccess === 'ops'
+  const amTrainer = myAccess === 'trainer' || !!db.members.find((m) => m.id === me)?.isTrainer
   // Mirrors wh_can_add_issue in the database: the project lead, ops admins and admins add issues;
   // whoever is assigned an issue can add subtasks to it.
   const canAddIssue = useCallback((projectId, parentId, type) => {
@@ -176,8 +177,8 @@ export function StoreProvider({ children }) {
   )
 
   const value = useMemo(
-    () => ({ ...db, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, canAddIssue, live, loading, error, clearError: () => setError('') }),
-    [db, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, canAddIssue, loading, error],
+    () => ({ ...db, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, amTrainer, canAddIssue, live, loading, error, clearError: () => setError('') }),
+    [db, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, amTrainer, canAddIssue, loading, error],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

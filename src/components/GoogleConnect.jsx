@@ -1,3 +1,4 @@
+import { isTrainer } from '../data/training'
 import { useCallback, useEffect, useState } from 'react'
 import { CalendarCheck, FolderSync, Loader2, RefreshCw, Unplug } from 'lucide-react'
 import { useStore } from '../data/store'
@@ -59,7 +60,7 @@ export default function GoogleConnect() {
     setBusy('')
   }
 
-  const trainers = members.filter((m) => ['trainer', 'ops', 'admin'].includes(m.access))
+  const trainers = members.filter((m) => isTrainer(m) || ['ops', 'admin'].includes(m.access))
   const connected = st?.connected
 
   return (

@@ -29,7 +29,8 @@ const toCells = (rows) => {
   return set
 }
 const hours = (rows) => rows.reduce((n, r) => n + (toMin(r.end) - toMin(r.start)) / 60, 0)
-export const isTrainer = (m) => m.access === 'trainer'
+export { isTrainer } from '../data/training'
+import { isTrainer } from '../data/training'
 
 function WeekNav({ week, setWeek }) {
   const thisWeek = mondayOf()
