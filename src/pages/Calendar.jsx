@@ -55,7 +55,7 @@ export default function CalendarPage() {
             const inMonth = d.getMonth() === cursor.getMonth()
             return (
               <div key={key} className={`min-h-28 border-b border-r border-white/5 p-1.5 ${inMonth ? '' : 'bg-black/20 opacity-50'}`}>
-                <span className={`mb-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs ${key === todayIso ? 'bg-brand-500 text-white' : 'text-zinc-400'}`}>{d.getDate()}</span>
+                <span className={`mb-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs ${key === todayIso ? 'bg-brand-500 text-snow' : 'text-zinc-400'}`}>{d.getDate()}</span>
                 <div className="space-y-1">
                   {dayEvents.slice(0, 3).map((e, i) => (
                     <p key={i} title={e.label} className={`truncate rounded px-1.5 py-0.5 text-[11px] ${KIND_STYLE[e.kind]}`}>{e.label}</p>

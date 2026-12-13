@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Bug, BookOpen, CheckSquare, Zap, Search, ArrowUpDown, User } from 'lucide-react'
+import { Bug, BookOpen, CheckSquare, Zap, Search, ArrowUpDown, User, CornerDownRight, ListTree } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, Badge } from './ui'
 import { ISSUE_TYPES, PRIORITIES, TASK_STATUSES, TYPE_STYLE } from '../data/constants'
 import { dueLabel, fmtDate } from '../data/dates'
 
-const TYPE_ICON = { Task: CheckSquare, Bug, Story: BookOpen, Epic: Zap }
+const TYPE_ICON = { Task: CheckSquare, Bug, Story: BookOpen, Epic: Zap, Subtask: CornerDownRight }
 
 export function TypeIcon({ type = 'Task', size = 14 }) {
   const Icon = TYPE_ICON[type] ?? CheckSquare
@@ -31,6 +31,18 @@ export function useOpenIssue() {
     if (id) next.set('issue', id); else next.delete('issue')
     setParams(next)
   }
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const isSub = (t) => t?.type === 'Subtask'
+// eslint-disable-next-line react-refresh/only-export-components
+export const subtasksOf = (tasks, id) => tasks.filter((t) => t.parentId === id && t.type === 'Subtask')
+
+export function SubtaskCount({ tasks, id }) {
+  const subs = subtasksOf(tasks, id)
+  if (!subs.length) return null
+  const done = subs.filter((t) => t.status === 'Done').length
+  return <span className={`inline-flex items-center gap-1 text-[11px] ${done === subs.length ? 'text-emerald-300' : 'text-zinc-500'}`} title="Subtasks done"><ListTree size={12} />{done}/{subs.length}</span>
 }
 
 const PRIORITY_RANK = { Urgent: 0, High: 1, Medium: 2, Low: 3 }
@@ -108,11 +120,19 @@ export function IssueList({ issues, showProject = false }) {
   const [sort, setSort] = useState({ key: 'due', dir: 1 })
   const rows = useMemo(() => {
     const col = COLS.find((c) => c.key === sort.key)
-    return [...issues].sort((a, b) => {
+    const sorted = [...issues].sort((a, b) => {
       const x = col.get(a, store), y = col.get(b, store)
       const cmp = Array.isArray(x) ? String(x[0]).localeCompare(String(y[0])) || x[1] - y[1] : x < y ? -1 : x > y ? 1 : 0
       return cmp * sort.dir
     })
+    // Subtasks sit right under their parent when the parent is in the list.
+    const ids = new Set(sorted.map((t) => t.id))
+    const out = []
+    sorted.filter((t) => !isSub(t) || !ids.has(t.parentId)).forEach((t) => {
+      out.push({ t, depth: 0 })
+      if (!isSub(t)) sorted.filter((s) => isSub(s) && s.parentId === t.id).forEach((s) => out.push({ t: s, depth: 1 }))
+    })
+    return out
   }, [issues, sort, store])
   if (!issues.length) return <div className="rounded-xl border border-dashed border-white/10 p-8 text-center text-sm text-zinc-500">No issues match.</div>
   return (
@@ -130,13 +150,14 @@ export function IssueList({ issues, showProject = false }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((t) => {
+          {rows.map(({ t, depth }) => {
             const due = dueLabel(t.due, t.status === 'Done')
             return (
               <tr key={t.id} onClick={() => open(t.id)} className="cursor-pointer border-b border-white/[0.04] transition-colors hover:bg-white/[0.025]">
-                <td className="whitespace-nowrap px-3 py-2"><span className="flex items-center gap-2 font-mono text-xs text-zinc-400"><TypeIcon type={t.type} />{issueKey(t)}</span></td>
+                <td className="whitespace-nowrap px-3 py-2"><span className="flex items-center gap-2 font-mono text-xs text-zinc-400" style={{ paddingLeft: depth * 16 }}><TypeIcon type={t.type} />{issueKey(t)}</span></td>
                 <td className="px-3 py-2">
                   <span className={t.status === 'Done' ? 'text-zinc-500 line-through' : ''}>{t.title}</span>
+                  <span className="ml-2"><SubtaskCount tasks={store.tasks} id={t.id} /></span>
                   {showProject && <span className="ml-2 text-xs text-zinc-600">{projects.find((p) => p.id === t.projectId)?.name}</span>}
                   {(t.labels || []).map((l) => <span key={l} className="ml-1.5 rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-zinc-400">{l}</span>)}
                 </td>

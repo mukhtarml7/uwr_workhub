@@ -33,11 +33,12 @@ export default function CreateIssue() {
   }, [])
 
   if (!form) return null
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value, ...(k === 'projectId' ? { parentId: '' } : {}) }))
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value, ...(k === 'projectId' || (k === 'type' && (e.target.value === 'Subtask') !== (f.type === 'Subtask')) ? { parentId: '' } : {}) }))
   const epics = tasks.filter((t) => t.projectId === form.projectId && t.type === 'Epic')
+  const parents = tasks.filter((t) => t.projectId === form.projectId && t.type !== 'Epic' && t.type !== 'Subtask')
   const submit = async (e) => {
     e.preventDefault()
-    if (!form.title.trim() || !form.projectId) return
+    if (!form.title.trim() || !form.projectId || (form.type === 'Subtask' && !form.parentId)) return
     const rec = await add('tasks', { ...form, title: form.title.trim(), labels: [], estimate: '', reporterId: me || '' })
     if (!rec) return
     if (more) setForm((f) => ({ ...f, title: '', description: '' }))
@@ -55,7 +56,11 @@ export default function CreateIssue() {
           <div><label className="label">Assignee</label><select value={form.assigneeId} onChange={set('assigneeId')} className="input"><option value="">Unassigned</option>{members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
           <div><label className="label">Priority</label><select value={form.priority} onChange={set('priority')} className="input">{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</select></div>
           <div><label className="label">Status</label><select value={form.status} onChange={set('status')} className="input">{TASK_STATUSES.map((p) => <option key={p}>{p}</option>)}</select></div>
-          <div><label className="label">Epic</label><select value={form.parentId} onChange={set('parentId')} disabled={form.type === 'Epic'} className="input"><option value="">None</option>{epics.map((t) => <option key={t.id} value={t.id}>{issueKey(t)} · {t.title}</option>)}</select></div>
+          {form.type === 'Subtask' ? (
+            <div><label className="label">Parent issue</label><select required value={form.parentId} onChange={set('parentId')} className="input"><option value="">Choose…</option>{parents.map((t) => <option key={t.id} value={t.id}>{issueKey(t)} · {t.title}</option>)}</select></div>
+          ) : (
+            <div><label className="label">Epic</label><select value={form.parentId} onChange={set('parentId')} disabled={form.type === 'Epic'} className="input"><option value="">None</option>{epics.map((t) => <option key={t.id} value={t.id}>{issueKey(t)} · {t.title}</option>)}</select></div>
+          )}
           <div><label className="label">Start date</label><input type="date" value={form.start} onChange={set('start')} className="input" /></div>
           <div><label className="label">Due date</label><input type="date" value={form.due} onChange={set('due')} className="input" /></div>
           <div className="col-span-2 mt-2 flex items-center justify-between">

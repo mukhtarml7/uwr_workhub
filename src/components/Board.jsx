@@ -18,7 +18,7 @@ export default function Board({ columns, items, groupBy, onMove, renderCard, onA
               const id = e.dataTransfer.getData('text/plain')
               if (id) onMove(id, col)
             }}
-            className={`flex min-h-64 flex-col rounded-xl border p-2.5 transition duration-200 ${over === col ? 'border-brand-500/50 bg-brand-500/[0.06]' : 'border-white/[0.05] bg-white/[0.015]'}`}
+            className={`flex min-h-64 flex-col rounded-xl border p-2.5 transition duration-200 ${over === col ? 'border-brand-500/50 bg-brand-500/[0.06]' : 'border-zinc-700/60 bg-zinc-800/60'}`}
           >
             <div className="mb-3 flex items-center justify-between px-1">
               <h3 className="text-xs font-semibold uppercase tracking-[0.06em] text-zinc-400">{col}</h3>
@@ -30,7 +30,7 @@ export default function Board({ columns, items, groupBy, onMove, renderCard, onA
                   key={item.id}
                   draggable
                   onDragStart={(e) => e.dataTransfer.setData('text/plain', item.id)}
-                  className="anim-item lift cursor-grab rounded-lg border border-white/[0.07] bg-zinc-900 p-3 shadow-[0_1px_2px_rgb(0_0_0/0.3)] active:cursor-grabbing active:rotate-[0.5deg]"
+                  className="anim-item lift cursor-grab rounded-lg border border-white/[0.07] bg-zinc-900 p-3 shadow-[0_1px_2px_rgb(16_24_40/0.05)] active:cursor-grabbing active:rotate-[0.5deg]"
                 >
                   {renderCard(item)}
                 </div>

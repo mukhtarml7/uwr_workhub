@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { X, Trash2, Link2, MessageSquare, History } from 'lucide-react'
+import { X, Trash2, Link2, MessageSquare, History, Plus, Check } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar } from './ui'
-import { TypeIcon, relTime, useOpenIssue } from './issues'
+import { TypeIcon, relTime, useOpenIssue, isSub, subtasksOf } from './issues'
 import { ISSUE_TYPES, PRIORITIES, TASK_STATUSES } from '../data/constants'
 
 const field = 'w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-sm text-zinc-200 outline-none hover:border-white/10 focus:border-brand-500 focus:bg-zinc-900'
@@ -35,7 +35,7 @@ function describe(a, memberName, issues) {
     case 'created': return 'created this issue'
     case 'description': return 'updated the description'
     case 'assignee': return <>assigned it to <b>{name(a.newValue)}</b>{a.oldValue ? <> (was {name(a.oldValue)})</> : null}</>
-    case 'epic': return <>moved it to epic <b>{epic(a.newValue)}</b></>
+    case 'epic': return <>moved it under <b>{epic(a.newValue)}</b></>
     default: return <>changed {a.field} {a.oldValue ? <>from <b>{a.oldValue}</b> </> : null}to <b>{a.newValue || 'empty'}</b></>
   }
 }
@@ -47,6 +47,7 @@ export default function IssueDrawer() {
   const { tasks, projects, members, comments, activity, update, remove, add, memberName, issueKey, me } = useStore()
   const [tab, setTab] = useState('comments')
   const [draft, setDraft] = useState('')
+  const [subDraft, setSubDraft] = useState('')
   const issue = tasks.find((t) => t.id === id)
 
   useEffect(() => {
@@ -59,7 +60,7 @@ export default function IssueDrawer() {
   if (!id) return null
   if (!issue) {
     return (
-      <aside className="fixed inset-y-0 right-0 z-40 w-full max-w-xl border-l border-white/10 bg-zinc-950 p-6">
+      <aside className="fixed inset-y-0 right-0 z-40 w-full max-w-xl border-l border-zinc-700 bg-zinc-900 p-6">
         <button onClick={() => close(null)} className="btn-ghost float-right p-1"><X size={18} /></button>
         <p className="text-sm text-zinc-400">This issue was deleted or you don't have access.</p>
       </aside>
@@ -69,7 +70,17 @@ export default function IssueDrawer() {
   const set = (patch) => update('tasks', issue.id, patch)
   const project = projects.find((p) => p.id === issue.projectId)
   const epics = tasks.filter((t) => t.projectId === issue.projectId && t.type === 'Epic' && t.id !== issue.id)
-  const children = tasks.filter((t) => t.parentId === issue.id)
+  const children = tasks.filter((t) => t.parentId === issue.id && !isSub(t))
+  const subs = subtasksOf(tasks, issue.id)
+  const subsDone = subs.filter((t) => t.status === 'Done').length
+  const parent = isSub(issue) ? tasks.find((t) => t.id === issue.parentId) : null
+  const parentOptions = tasks.filter((t) => t.projectId === issue.projectId && t.type !== 'Epic' && !isSub(t) && t.id !== issue.id)
+  const addSub = async () => {
+    const title = subDraft.trim()
+    if (!title) return
+    setSubDraft('')
+    await add('tasks', { projectId: issue.projectId, parentId: issue.id, type: 'Subtask', title, status: 'To do', priority: issue.priority || 'Medium', assigneeId: issue.assigneeId || '', start: '', due: issue.due || '', labels: [], estimate: '', description: '' })
+  }
   const doneKids = children.filter((t) => t.status === 'Done').length
   const thread = comments.filter((c) => c.taskId === issue.id).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)))
   const history = activity.filter((a) => a.taskId === issue.id).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
@@ -85,13 +96,14 @@ export default function IssueDrawer() {
 
   return (
     <>
-      <div className="anim-fade fixed inset-0 z-30 bg-black/50 backdrop-blur-[1px]" onClick={() => close(null)} />
-      <aside className="anim-drawer fixed inset-y-0 right-0 z-40 flex w-full max-w-2xl flex-col border-l border-white/[0.07] bg-zinc-950 shadow-[-24px_0_48px_-12px_rgb(0_0_0/0.6)]">
+      <div className="anim-fade fixed inset-0 z-30 bg-zinc-100/20" onClick={() => close(null)} />
+      <aside className="anim-drawer fixed inset-y-0 right-0 z-40 flex w-full max-w-2xl flex-col border-l border-zinc-700/70 bg-zinc-900 shadow-[-24px_0_48px_-16px_rgb(16_24_40/0.18)]">
         <header className="flex items-center justify-between border-b border-white/10 px-5 py-3">
           <div className="flex items-center gap-2 text-sm text-zinc-400">
             <TypeIcon type={issue.type} size={16} />
             <Link to={`/projects/${issue.projectId}`} className="hover:text-zinc-200">{project?.name}</Link>
             <span>/</span>
+            {parent && <><button onClick={() => close(parent.id)} className="font-mono hover:text-zinc-200">{issueKey(parent)}</button><span>/</span></>}
             <span className="font-mono text-zinc-200">{issueKey(issue)}</span>
           </div>
           <div className="flex items-center gap-1">
@@ -119,7 +131,14 @@ export default function IssueDrawer() {
             <Row label="Due date"><input type="date" value={issue.due || ''} onChange={(e) => set({ due: e.target.value })} className={field} /></Row>
             <Row label="Estimate (h)"><Editable value={String(issue.estimate ?? '')} onSave={(v) => set({ estimate: v === '' ? '' : Number(v) || 0 })} placeholder="e.g. 4" /></Row>
             <Row label="Labels"><Editable value={(issue.labels || []).join(', ')} onSave={(v) => set({ labels: v.split(',').map((x) => x.trim()).filter(Boolean) })} placeholder="logistics, website" /></Row>
-            {issue.type !== 'Epic' && (
+            {isSub(issue) && (
+              <Row label="Parent">
+                <select value={issue.parentId || ''} onChange={(e) => set({ parentId: e.target.value })} className={sel}>
+                  {parentOptions.map((t) => <option key={t.id} value={t.id}>{issueKey(t)} · {t.title}</option>)}
+                </select>
+              </Row>
+            )}
+            {issue.type !== 'Epic' && !isSub(issue) && (
               <Row label="Epic">
                 <select value={issue.parentId || ''} onChange={(e) => set({ parentId: e.target.value })} className={sel}>
                   <option value="">None</option>
@@ -131,6 +150,39 @@ export default function IssueDrawer() {
 
           <h3 className="mb-1 mt-6 text-xs font-semibold uppercase tracking-wider text-zinc-500">Description</h3>
           <Editable multiline value={issue.description} onSave={(description) => set({ description })} placeholder="Add details, steps, links…" />
+
+          {issue.type !== 'Epic' && !isSub(issue) && (
+            <div className="mt-6">
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Subtasks</h3>
+                {subs.length > 0 && <span className="text-xs text-zinc-500">{subsDone}/{subs.length} done</span>}
+              </div>
+              {subs.length > 0 && <div className="mb-2 h-1 overflow-hidden rounded-full bg-white/[0.06]"><div className="h-full rounded-full bg-emerald-400 transition-[width] duration-500" style={{ width: `${(subsDone / subs.length) * 100}%` }} /></div>}
+              <ul className="divide-y divide-white/[0.05] rounded-lg border border-white/[0.08]">
+                {subs.map((c) => (
+                  <li key={c.id} className="group flex items-center gap-2 px-3 py-2">
+                    <button onClick={() => update('tasks', c.id, { status: c.status === 'Done' ? 'To do' : 'Done' })} aria-label="Toggle done"
+                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition ${c.status === 'Done' ? 'border-emerald-400 bg-emerald-400 text-snow' : 'border-zinc-600 hover:border-brand-500'}`}>
+                      {c.status === 'Done' && <Check size={11} strokeWidth={3} />}
+                    </button>
+                    <button onClick={() => close(c.id)} className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm">
+                      <span className="font-mono text-[11px] text-zinc-500">{issueKey(c)}</span>
+                      <span className={`truncate ${c.status === 'Done' ? 'text-zinc-500 line-through' : 'text-zinc-200'}`}>{c.title}</span>
+                    </button>
+                    <select value={c.assigneeId || ''} onChange={(e) => update('tasks', c.id, { assigneeId: e.target.value })} className="max-w-28 cursor-pointer truncate rounded border border-transparent bg-transparent text-xs text-zinc-500 hover:border-white/10">
+                      {people.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                    </select>
+                  </li>
+                ))}
+                <li className="flex items-center gap-2 px-3 py-1.5">
+                  <Plus size={14} className="text-zinc-500" />
+                  <input value={subDraft} onChange={(e) => setSubDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') addSub() }}
+                    placeholder="Add a subtask and press Enter" className="h-7 flex-1 bg-transparent text-sm outline-none placeholder:text-zinc-500" />
+                  {subDraft.trim() && <button onClick={addSub} className="text-xs font-medium text-brand-400">Add</button>}
+                </li>
+              </ul>
+            </div>
+          )}
 
           {issue.type === 'Epic' && (
             <div className="mt-6">

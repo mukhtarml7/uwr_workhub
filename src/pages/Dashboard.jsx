@@ -13,7 +13,7 @@ const openTasks0 = (tasks) => tasks.filter((t) => t.status !== 'Done' && t.type 
 function Stat({ label, value, icon: Icon, tone, caption, i = 0 }) {
   return (
     <div className="anim-item" style={{ animationDelay: `${i * 50}ms` }}>
-      <SpotlightCard className="!rounded-xl !p-5 [--spotlight-card-surface:#14161b]" spotlightColor="#6382f6" intensity={0.12} borderGlow={0.35}>
+      <SpotlightCard theme="light" className="!rounded-xl !p-5 border border-zinc-700/70 !shadow-[0_1px_2px_rgb(16_24_40/0.04)]" spotlightColor="#4f6bed" intensity={0.5} borderGlow={0.5}>
         <div className="flex items-center justify-between">
           <p className="text-[13px] text-zinc-400">{label}</p>
           <span className={`flex h-7 w-7 items-center justify-center rounded-md bg-white/[0.04] ${tone}`}><Icon size={15} /></span>

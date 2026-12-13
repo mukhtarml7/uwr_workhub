@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { toIso, today } from '../data/dates'
 
 const ZOOMS = { Weeks: 40, Months: 16, Quarters: 6 }
@@ -87,8 +87,8 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
       <div ref={scroller} className="relative max-h-[70vh] overflow-auto" onPointerMove={move} onPointerUp={end} onPointerLeave={end}>
         <div style={{ width: leftWidth + width }} className="relative">
           {/* header */}
-          <div className="sticky top-0 z-20 flex border-b border-white/10 bg-zinc-950">
-            <div style={{ width: leftWidth }} className="sticky left-0 z-30 shrink-0 border-r border-white/10 bg-zinc-950 px-3 py-2 text-xs font-medium text-zinc-500">Work</div>
+          <div className="sticky top-0 z-20 flex border-b border-zinc-700 bg-zinc-900">
+            <div style={{ width: leftWidth }} className="sticky left-0 z-30 shrink-0 border-r border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-500">Work</div>
             <div className="relative" style={{ width }}>
               <div className="flex h-6">
                 {months.map((m) => (
@@ -120,9 +120,11 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
             return (
               <div key={g.id}>
                 {g.label && (
-                  <button onClick={() => setCollapsed((c) => ({ ...c, [g.id]: !c[g.id] }))} className="sticky left-0 z-10 flex w-full items-center gap-2 border-b border-white/5 bg-zinc-900/80 px-3 py-1.5 text-left text-xs font-semibold text-zinc-300 backdrop-blur" style={{ width: leftWidth + width }}>
-                    {isCol ? <ChevronRight size={13} /> : <ChevronDown size={13} />} {g.label} <span className="font-normal text-zinc-500">{g.sub}</span>
-                  </button>
+                  <div className="border-b border-white/5 bg-zinc-800" style={{ width: leftWidth + width }}>
+                    <button onClick={() => setCollapsed((c) => ({ ...c, [g.id]: !c[g.id] }))} className="sticky left-0 z-10 flex items-center gap-2 px-3 py-1.5 text-left text-xs font-semibold text-zinc-300">
+                      {isCol ? <ChevronRight size={13} /> : <ChevronDown size={13} />} {g.label} <span className="font-normal text-zinc-500">{g.sub}</span>
+                    </button>
+                  </div>
                 )}
                 {!isCol && g.items.map((item) => {
                   const live = drag?.id === item.id ? drag : null
@@ -134,12 +136,13 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
                   const milestone = !item.start && !!item.end
                   return (
                     <div key={item.id} className="group relative flex h-10 border-b border-white/5 hover:bg-white/[0.02]">
-                      <div style={{ width: leftWidth, paddingLeft: 12 + (item.depth || 0) * 18 }} className="sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r border-white/10 bg-zinc-950 pr-2">
+                      <div style={{ width: leftWidth, paddingLeft: 12 + (item.depth || 0) * 18 }} className="sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r border-zinc-700 bg-zinc-900 pr-2">
                         {item.expandable && (
                           <button onClick={() => onToggle?.(item)} className="text-zinc-500 hover:text-zinc-200">{item.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button>
                         )}
                         {item.icon}
                         <button onClick={() => onOpen?.(item)} className={`min-w-0 flex-1 truncate text-left text-sm hover:text-brand-400 ${item.done ? 'text-zinc-500 line-through' : ''}`} title={item.label}>{item.label}</button>
+                        {item.onAdd && <button onClick={item.onAdd} title="Add subtask" className="hidden h-5 w-5 items-center justify-center rounded text-zinc-500 hover:bg-white/[0.08] hover:text-zinc-200 group-hover:flex"><Plus size={13} /></button>}
                         {item.avatar}
                       </div>
                       <div className="relative flex-1">
@@ -152,8 +155,8 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
                               onPointerDown={(ev) => begin(ev, item, 'move')}
                               onClick={() => !moved.current && onOpen?.(item)}
                               title={`${item.label} · ${s} → ${e}`}
-                              className={`absolute top-1/2 flex h-6 -translate-y-1/2 items-center overflow-hidden rounded-md text-[11px] font-medium text-white shadow ${onChange && !item.locked ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${live ? 'ring-2 ring-white/60' : ''} ${item.done ? 'opacity-50' : ''}`}
-                              style={{ left: x, width: Math.max(w, 6), background: `${item.color}55`, border: `1px solid ${item.color}` }}
+                              className={`absolute top-1/2 flex h-6 -translate-y-1/2 items-center overflow-hidden rounded-md text-[11px] font-medium text-zinc-100 shadow-sm ${onChange && !item.locked ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${live ? 'ring-2 ring-white/60' : ''} ${item.done ? 'opacity-50' : ''}`}
+                              style={{ left: x, width: Math.max(w, 6), background: `${item.color}26`, border: `1px solid ${item.color}` }}
                             >
                               <div className="absolute inset-y-0 left-0" style={{ width: `${(item.progress ?? 0) * 100}%`, background: item.color }} />
                               <span className="relative truncate px-2">{w > 60 ? item.label : ''}</span>

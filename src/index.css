@@ -1,23 +1,49 @@
 @import "tailwindcss";
 
 @theme {
-  /* Calm, slightly cool neutrals and a softer indigo-blue accent. */
-  --color-zinc-100: #eef0f4;
-  --color-zinc-200: #dfe2e8;
-  --color-zinc-300: #c3c7d0;
-  --color-zinc-400: #979dab;
-  --color-zinc-500: #6c7280;
-  --color-zinc-600: #4a4f5a;
-  --color-zinc-700: #2c3039;
-  --color-zinc-800: #1d2027;
-  --color-zinc-900: #14161b;
-  --color-zinc-950: #0c0d11;
+  /* Light theme (default). Neutrals run from page background (950) to ink (100),
+     so the same class names work for the dark Mission Control screen via .theme-dark. */
+  --color-zinc-100: #111827;
+  --color-zinc-200: #1f2937;
+  --color-zinc-300: #374151;
+  --color-zinc-400: #4b5563;
+  --color-zinc-500: #6b7280;
+  --color-zinc-600: #9ca3af;
+  --color-zinc-700: #d1d5db;
+  --color-zinc-800: #eef0f3;
+  --color-zinc-900: #ffffff;
+  --color-zinc-950: #f6f7f9;
+  --color-white: #0f172a;   /* "white/x" overlays become soft ink tints on a light page */
+  --color-snow: #ffffff;    /* real white, for text on coloured buttons */
   --color-brand-50: #eef2ff;
-  --color-brand-400: #8ea6ff;
-  --color-brand-500: #6382f6;
-  --color-brand-600: #5170e6;
+  --color-brand-400: #4c66de;
+  --color-brand-500: #4f6bed;
+  --color-brand-600: #3f59d6;
+  /* Coloured text and tints: use the deeper shades on white for contrast. */
+  --color-sky-300: oklch(50% 0.134 242.749);   --color-sky-400: oklch(58.8% 0.158 241.966);
+  --color-emerald-300: oklch(50.8% 0.118 165.612); --color-emerald-400: oklch(59.6% 0.145 163.225);
+  --color-amber-300: oklch(55.5% 0.163 48.998);  --color-amber-400: oklch(66.6% 0.179 58.318);
+  --color-rose-300: oklch(51.4% 0.222 16.935);   --color-rose-400: oklch(58.6% 0.253 17.585);
+  --color-violet-300: oklch(49.1% 0.27 292.581); --color-violet-400: oklch(54.1% 0.281 293.009);
+  --color-orange-400: oklch(64.6% 0.222 41.116);
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Dark scope, used by Mission Control on the office TV. */
+.theme-dark {
+  --color-zinc-100: #eef0f4; --color-zinc-200: #dfe2e8; --color-zinc-300: #c3c7d0; --color-zinc-400: #979dab;
+  --color-zinc-500: #6c7280; --color-zinc-600: #4a4f5a; --color-zinc-700: #2c3039; --color-zinc-800: #1d2027;
+  --color-zinc-900: #14161b; --color-zinc-950: #0c0d11;
+  --color-white: #ffffff;
+  --color-brand-400: #8ea6ff; --color-brand-500: #6382f6;
+  --color-sky-300: oklch(82.8% 0.111 230.318); --color-sky-400: oklch(74.6% 0.16 232.661);
+  --color-emerald-300: oklch(84.5% 0.143 164.978); --color-emerald-400: oklch(76.5% 0.177 163.223);
+  --color-amber-300: oklch(87.9% 0.169 91.605); --color-amber-400: oklch(82.8% 0.189 84.429);
+  --color-rose-300: oklch(81% 0.117 11.638); --color-rose-400: oklch(71.2% 0.194 13.428);
+  --color-violet-300: oklch(81.1% 0.111 293.571); --color-violet-400: oklch(70.2% 0.183 293.541);
+  --color-orange-400: oklch(75% 0.183 55.934);
+  color-scheme: dark;
 }
 
 html, body, #root { height: 100%; }
@@ -26,17 +52,18 @@ body {
   font-feature-settings: "cv11", "ss01", "ss03";
   letter-spacing: -0.006em;
 }
-::selection { background: rgb(99 130 246 / 0.35); }
-* { scrollbar-width: thin; scrollbar-color: #2c3039 transparent; }
+::selection { background: rgb(79 107 237 / 0.2); }
+html { color-scheme: light; }
+* { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
 :focus-visible { outline: 2px solid rgb(99 130 246 / 0.7); outline-offset: 2px; border-radius: 6px; }
 
-@utility input { @apply w-full rounded-lg border border-white/[0.08] bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-500 hover:border-white/15 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20; }
+@utility input { @apply w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-500 hover:border-white/15 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20; }
 @utility label { @apply mb-1 block text-xs font-medium text-zinc-400; }
 @utility btn { @apply inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium transition duration-150 active:scale-[0.98]; }
-@utility btn-primary { @apply inline-flex h-9 items-center gap-2 rounded-lg bg-brand-500 px-3.5 text-sm font-medium text-white shadow-[0_1px_0_rgb(255_255_255/0.15)_inset,0_4px_14px_-4px_rgb(99_130_246/0.6)] transition duration-150 hover:bg-brand-600 active:scale-[0.98]; }
+@utility btn-primary { @apply inline-flex h-9 items-center gap-2 rounded-lg bg-brand-500 px-3.5 text-sm font-medium text-snow shadow-[0_1px_2px_rgb(16_24_40/0.08),0_4px_12px_-4px_rgb(79_107_237/0.45)] transition duration-150 hover:bg-brand-600 active:scale-[0.98]; }
 @utility btn-ghost { @apply inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-zinc-300 transition duration-150 hover:bg-white/[0.06] hover:text-zinc-100; }
-@utility panel { @apply rounded-xl border border-white/[0.07] bg-zinc-900 shadow-[0_1px_0_rgb(255_255_255/0.03)_inset,0_8px_24px_-12px_rgb(0_0_0/0.6)]; }
-@utility lift { @apply transition duration-200 ease-out hover:-translate-y-0.5 hover:border-white/[0.14] hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.7)]; }
+@utility panel { @apply rounded-xl border border-zinc-700/70 bg-zinc-900 shadow-[0_1px_2px_rgb(16_24_40/0.04)]; }
+@utility lift { @apply transition duration-200 ease-out hover:-translate-y-0.5 hover:border-white/[0.14] hover:shadow-[0_8px_24px_-8px_rgb(16_24_40/0.12)]; }
 
 /* Subtle motion. Everything is short and is switched off for people who prefer less motion. */
 @keyframes wh-fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

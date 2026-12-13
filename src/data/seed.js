@@ -14,8 +14,8 @@ export function seedData() {
     { id: 'm5', name: 'Omar H.', role: 'Hardware Engineer', team: 'Technical', email: '' },
   ]
   const projects = [
-    { id: 'p1', key: 'GRN', seq: 4, name: 'Greenfield School STEM Lab setup', client: 'Greenfield School', team: 'Technical', status: 'Active', ownerId: 'm5', start: day(-20), due: day(25), description: 'Install 20 robotics kits and train 4 teachers.' },
-    { id: 'p2', key: 'CAMP', seq: 4, name: 'Winter Robotics Camp 2026', client: 'Internal', team: 'Operations', status: 'Planning', ownerId: 'm2', start: day(-5), due: day(18), description: 'Two-week holiday camp for grades 4 to 8.' },
+    { id: 'p1', key: 'GRN', seq: 7, name: 'Greenfield School STEM Lab setup', client: 'Greenfield School', team: 'Technical', status: 'Active', ownerId: 'm5', start: day(-20), due: day(25), description: 'Install 20 robotics kits and train 4 teachers.' },
+    { id: 'p2', key: 'CAMP', seq: 6, name: 'Winter Robotics Camp 2026', client: 'Internal', team: 'Operations', status: 'Planning', ownerId: 'm2', start: day(-5), due: day(18), description: 'Two-week holiday camp for grades 4 to 8.' },
     { id: 'p3', key: 'INV', seq: 2, name: 'Kit inventory system', client: 'Internal', team: 'Operations', status: 'Active', ownerId: 'm1', start: day(-30), due: day(10), description: 'Track kits, spares and school allocations.' },
   ]
   const T = (id, number, projectId, title, type, status, priority, assigneeId, start, due, extra = {}) =>
@@ -29,6 +29,11 @@ export function seedData() {
     T('t5', 2, 'p2', 'Camp curriculum outline', 'Story', 'Review', 'High', 'm4', -6, 1, { estimate: 12 }),
     T('t6', 3, 'p2', 'Registration form and payments', 'Task', 'To do', 'Medium', 'm1', 2, 6),
     T('t10', 4, 'p2', 'Payment page shows wrong fee for siblings', 'Bug', 'To do', 'High', 'm1', 0, 3, { labels: ['website'] }),
+    T('s1', 5, 'p1', 'Pack and label kits', 'Subtask', 'Done', 'Urgent', 'm2', -3, -1, { parentId: 't2' }),
+    T('s2', 6, 'p1', 'Book courier', 'Subtask', 'Done', 'Urgent', 'm2', -1, 0, { parentId: 't2' }),
+    T('s3', 7, 'p1', 'Confirm delivery with school office', 'Subtask', 'To do', 'High', 'm2', 1, 2, { parentId: 't2' }),
+    T('s4', 5, 'p2', 'Shortlist 3 venues', 'Subtask', 'Done', 'High', 'm2', -2, 0, { parentId: 't4' }),
+    T('s5', 6, 'p2', 'Book bus for 40 students', 'Subtask', 'To do', 'High', 'm2', 1, 4, { parentId: 't4' }),
     T('t7', 1, 'p3', 'Count spares in warehouse', 'Task', 'To do', 'Low', 'm5', -4, -1),
     T('t8', 2, 'p3', 'Design inventory sheet', 'Task', 'Done', 'Medium', 'm1', -10, -3),
   ]

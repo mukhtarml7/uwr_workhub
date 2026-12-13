@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { seedData } from './seed'
 import { supabase, TABLES, toRow, fromRow } from './supabase'
 
-const KEY = 'uwr-workhub-v2'
+const KEY = 'uwr-workhub-v3'
 const COLLECTIONS = Object.keys(TABLES)
 const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], activity: [] }
 const StoreContext = createContext(null)
@@ -110,7 +110,7 @@ export function StoreProvider({ children }) {
       const next = { ...prev, [collection]: prev[collection].filter((r) => r.id !== id) }
       if (collection === 'projects') next.tasks = prev.tasks.filter((t) => t.projectId !== id)
       if (collection === 'tasks') {
-        next.tasks = next.tasks.map((t) => (t.parentId === id ? { ...t, parentId: '' } : t))
+        next.tasks = next.tasks.filter((t) => !(t.parentId === id && t.type === 'Subtask')).map((t) => (t.parentId === id ? { ...t, parentId: '' } : t))
         next.comments = prev.comments.filter((c) => c.taskId !== id)
       }
       return next

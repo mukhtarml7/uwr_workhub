@@ -79,9 +79,9 @@ export default function App() {
   const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform)
   return (
     <div className="flex h-full">
-      <aside className="hidden w-[232px] shrink-0 flex-col border-r border-white/[0.06] bg-zinc-950 md:flex">
+      <aside className="hidden w-[232px] shrink-0 flex-col border-r border-zinc-700/70 bg-zinc-900 md:flex">
         <div className="flex h-14 items-center gap-2.5 px-4">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-[0_4px_14px_-4px_rgb(99_130_246/0.7)]"><Bot size={17} /></span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-400 to-brand-600 text-snow shadow-[0_4px_14px_-4px_rgb(99_130_246/0.7)]"><Bot size={17} /></span>
           <div className="leading-tight">
             <p className="text-sm font-semibold tracking-tight text-zinc-100">WorkHub</p>
             <p className="text-[11px] text-zinc-500">Unique World Robotics</p>
@@ -111,14 +111,14 @@ export default function App() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-white/[0.06] bg-zinc-950/80 px-4 backdrop-blur lg:px-6">
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-zinc-700/70 bg-zinc-900/85 px-4 backdrop-blur lg:px-6">
           <div className="flex min-w-0 items-center gap-2 text-sm">
             <span className={page ? 'text-zinc-500' : 'font-medium text-zinc-200'}>{section}</span>
             {page && <><ChevronRight size={14} className="text-zinc-600" /><span className="truncate font-medium text-zinc-200">{page}</span></>}
           </div>
           <div className="ml-auto flex items-center gap-2">
             <button onClick={() => window.dispatchEvent(new Event('wh:palette'))}
-              className="hidden h-9 w-72 items-center gap-2 rounded-lg border border-white/[0.07] bg-zinc-900 px-3 text-sm text-zinc-500 transition hover:border-white/15 hover:text-zinc-300 sm:flex">
+              className="hidden h-9 w-72 items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-sm text-zinc-500 transition hover:border-white/15 hover:text-zinc-300 sm:flex">
               <Search size={15} /> Search issues, projects…
               <kbd className="ml-auto rounded border border-white/10 px-1.5 font-sans text-[10px] text-zinc-500">{isMac ? '⌘' : 'Ctrl'} K</kbd>
             </button>

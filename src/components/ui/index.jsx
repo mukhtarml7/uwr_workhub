@@ -19,7 +19,7 @@ export const Avatar = ({ name = '?', size = 'h-7 w-7' }) => {
   return (
     <span
       title={name}
-      className={`${size} inline-flex shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white ring-2 ring-zinc-950`}
+      className={`${size} inline-flex shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-snow ring-2 ring-zinc-900`}
       style={{ background: `linear-gradient(135deg, hsl(${hue} 55% 52%), hsl(${(hue + 30) % 360} 50% 38%))` }}
     >
       {initials}
@@ -46,7 +46,7 @@ export function Modal({ open, title, onClose, children }) {
   }, [open, onClose])
   if (!open) return null
   return (
-    <div className="anim-fade fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]" onMouseDown={onClose}>
+    <div className="anim-fade fixed inset-0 z-50 flex items-center justify-center bg-zinc-100/25 p-4 backdrop-blur-[2px]" onMouseDown={onClose}>
       <div className="anim-pop panel w-full max-w-lg p-6 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-base font-semibold tracking-tight">{title}</h2>

@@ -38,7 +38,7 @@ export default function CommandPalette() {
   if (!open) return null
   const go = (r) => { setOpen(false); r?.run() }
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 pt-[12vh] backdrop-blur-sm" onMouseDown={() => setOpen(false)}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-zinc-100/25 p-4 pt-[12vh] backdrop-blur-[2px]" onMouseDown={() => setOpen(false)}>
       <div className="panel w-full max-w-xl overflow-hidden bg-zinc-900 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-white/10 px-4">
           <Search size={16} className="text-zinc-500" />
@@ -54,7 +54,7 @@ export default function CommandPalette() {
         <ul className="max-h-96 overflow-y-auto p-2">
           {results.map((r, idx) => (
             <li key={r.kind + (r.t?.id || r.label)}>
-              <button onMouseEnter={() => setI(idx)} onClick={() => go(r)} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm ${idx === i ? 'bg-brand-500/15 text-white' : 'text-zinc-300'}`}>
+              <button onMouseEnter={() => setI(idx)} onClick={() => go(r)} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm ${idx === i ? 'bg-brand-500/15 text-snow' : 'text-zinc-300'}`}>
                 {r.kind === 'issue' ? <TypeIcon type={r.t.type} /> : r.kind === 'project' ? <FolderKanban size={14} className="text-zinc-500" /> : <CornerDownLeft size={14} className="text-zinc-500" />}
                 {r.sub && <span className="font-mono text-xs text-zinc-500">{r.sub}</span>}
                 <span className="flex-1 truncate">{r.label}</span>

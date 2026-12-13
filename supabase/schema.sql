@@ -308,3 +308,19 @@ grant execute on function public.wh_me(), public.wh_is_member(), public.wh_is_ad
   public.wh_bootstrap(text, text, text) to authenticated;
 revoke execute on function public.wh_projects_before(), public.wh_tasks_before(), public.wh_comments_before(), public.wh_tasks_log()
   from public, anon, authenticated;
+
+-- =====================================================================
+-- v3: subtasks (type = 'Subtask', parent_id = the parent issue)
+-- Deleting an issue deletes its subtasks; epics just lose their link.
+-- =====================================================================
+create or replace function public.wh_tasks_delete_subtasks() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from wh_tasks where parent_id = old.id and type = 'Subtask';
+  return old;
+end $$;
+drop trigger if exists wh_tasks_delete_subtasks on public.wh_tasks;
+create trigger wh_tasks_delete_subtasks before delete on public.wh_tasks
+  for each row execute function wh_tasks_delete_subtasks();
+revoke execute on function public.wh_tasks_delete_subtasks() from public, anon, authenticated;
+create index if not exists wh_tasks_parent on public.wh_tasks(parent_id);

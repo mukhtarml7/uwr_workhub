@@ -179,7 +179,7 @@ export default function Mission() {
   ]
 
   return (
-    <div className="relative h-full overflow-hidden bg-black text-zinc-100">
+    <div className="theme-dark relative h-full overflow-hidden bg-black text-zinc-100">
       <div className="pointer-events-none absolute inset-0 opacity-70">
         <Aurora colorStops={['#1a6fe0', '#7c3aed', '#0ea5e9']} amplitude={1.1} blend={0.6} speed={0.6} />
       </div>
@@ -200,15 +200,15 @@ export default function Mission() {
           <div className="flex items-center gap-5">
             <Clock />
             <div className="flex gap-1">
-              <button onClick={toggleFull} className="rounded-xl p-2.5 text-zinc-400 hover:bg-white/10 hover:text-white" title="Full screen">{full ? <Minimize2 size={18} /> : <Maximize2 size={18} />}</button>
-              <Link to="/" className="rounded-xl p-2.5 text-zinc-400 hover:bg-white/10 hover:text-white" title="Back to WorkHub"><X size={18} /></Link>
+              <button onClick={toggleFull} className="rounded-xl p-2.5 text-zinc-400 hover:bg-white/10 hover:text-snow" title="Full screen">{full ? <Minimize2 size={18} /> : <Maximize2 size={18} />}</button>
+              <Link to="/" className="rounded-xl p-2.5 text-zinc-400 hover:bg-white/10 hover:text-snow" title="Back to WorkHub"><X size={18} /></Link>
             </div>
           </div>
         </header>
 
         {/* KPIs */}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-          <Kpi label="Active projects" value={active.length} tone="text-white" />
+          <Kpi label="Active projects" value={active.length} tone="text-snow" />
           <Kpi label="Open tasks" value={open.length} tone="text-sky-300" />
           <Kpi label="Overdue" value={overdue.length} tone={overdue.length ? 'text-rose-400' : 'text-emerald-300'} alert={overdue.length > 0} />
           <Kpi label="Sessions ahead" value={upcoming.length} tone="text-violet-300" />

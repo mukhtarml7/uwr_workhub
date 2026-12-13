@@ -29,7 +29,7 @@ export default function Projects() {
       {shown.length === 0 ? <EmptyState text="No projects yet." /> : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((p) => {
-            const pt = tasks.filter((t) => t.projectId === p.id && t.type !== 'Epic')
+            const pt = tasks.filter((t) => t.projectId === p.id && t.type !== 'Epic' && t.type !== 'Subtask')
             const done = pt.filter((t) => t.status === 'Done').length
             const pct = pt.length ? Math.round((done / pt.length) * 100) : 0
             const due = dueLabel(p.due)
