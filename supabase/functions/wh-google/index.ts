@@ -235,7 +235,7 @@ Deno.serve(async (req) => {
     switch (body.job) {
       case 'status': {
         const { data: t } = await db.from('wh_google_tokens').select('google_email,connected_at').eq('member_id', me.id).maybeSingle()
-        return reply(200, { configured: configured(), connected: !!t, google_email: t?.google_email ?? '', connected_at: t?.connected_at ?? null })
+        return reply(200, { configured: configured(), has_id: !!env('GOOGLE_CLIENT_ID'), has_secret: !!env('GOOGLE_CLIENT_SECRET'), connected: !!t, google_email: t?.google_email ?? '', connected_at: t?.connected_at ?? null })
       }
       case 'store': {
         if (!configured()) return reply(503, { error: 'Google is not set up on the server yet.' })

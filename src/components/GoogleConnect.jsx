@@ -78,7 +78,7 @@ export default function GoogleConnect() {
                 {connected
                   ? <span className="inline-flex items-center gap-1.5 text-emerald-400"><CalendarCheck size={15} /> Connected as {st.google_email}</span>
                   : <span className="text-zinc-400">Not connected</span>}
-                {!st.configured && <span className="text-amber-400">Google sign-in keys are not set on the server yet.</span>}
+                {!st.configured && <span className="text-amber-400">Google keys missing on the server: {[!st.has_id && 'GOOGLE_CLIENT_ID', !st.has_secret && 'GOOGLE_CLIENT_SECRET'].filter(Boolean).join(' and ')}.</span>}
               </p>
             )}
             {!live && <p className="mt-2 text-sm text-zinc-500">Available on the live site with Google login.</p>}
