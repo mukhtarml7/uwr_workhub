@@ -19,10 +19,11 @@ const baseFields = [
   { name: 'email', label: 'Login email (same as UWR Leave)', type: 'email', required: true },
   { name: 'access', label: 'Access', type: 'select', options: ACCESS_OPTIONS },
   { name: 'isTrainer', label: 'Also takes training sessions?', type: 'select', options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Yes: also a trainer (availability, sessions, feedback)' }] },
-  { name: 'phone', label: 'Phone (with country code)', placeholder: '+971 50 123 4567' },
+  { name: 'phone', label: 'WhatsApp number (with country code)', placeholder: '+971 50 123 4567' },
+  { name: 'notifyWhatsapp', label: 'WhatsApp session alerts', type: 'select', options: [{ value: 'true', label: 'On: new session + 15-minute reminder' }, { value: 'false', label: 'Off' }] },
 ]
-const toForm = (m) => ({ ...m, isTrainer: String(!!m.isTrainer) })
-const fromForm = (d) => ({ ...d, phone: (d.phone || '').replace(/[^\d+]/g, ''), isTrainer: d.isTrainer === 'true' || d.access === 'trainer' })
+const toForm = (m) => ({ ...m, isTrainer: String(!!m.isTrainer), notifyWhatsapp: String(m.notifyWhatsapp !== false) })
+const fromForm = (d) => ({ ...d, phone: (d.phone || '').replace(/[^\d+]/g, ''), isTrainer: d.isTrainer === 'true' || d.access === 'trainer', notifyWhatsapp: d.notifyWhatsapp !== 'false' })
 
 export default function Team() {
   const { members, tasks, trainings, content, add, update, remove, amOwner } = useStore()
@@ -71,7 +72,7 @@ export default function Team() {
       <Modal open={!!editing} title={editing === 'new' ? 'Add person' : 'Edit person'} onClose={() => setEditing(null)}>
         <RecordForm
           fields={fields}
-          initial={editing === 'new' ? { team: 'Technical', access: 'member', isTrainer: 'false' } : editing && toForm(editing)}
+          initial={editing === 'new' ? { team: 'Technical', access: 'member', isTrainer: 'false', notifyWhatsapp: 'true' } : editing && toForm(editing)}
           onSubmit={(raw) => { const data = fromForm(raw); if (editing === 'new') add('members', data); else update('members', editing.id, data); setEditing(null) }}
           onDelete={editing && editing !== 'new' && !editing.isOwner && (amOwner || editing.access !== 'admin') ? () => { remove('members', editing.id); setEditing(null) } : undefined}
         />

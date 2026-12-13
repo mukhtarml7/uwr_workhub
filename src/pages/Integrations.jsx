@@ -33,13 +33,21 @@ export default function Integrations() {
     setTest(data.skipped ? 'Nothing is due for you this week, so there was nothing to send.' : `Sent: ${data.email} email, ${data.whatsapp} WhatsApp.`)
   }
 
+  const [waTest, setWaTest] = useState('')
+  const sendWaTest = async () => {
+    setWaTest('Sending…')
+    const { data, error } = await supabase.functions.invoke('wh-notify', { body: { job: 'test_whatsapp' } })
+    if (error) { const b = await error.context?.json?.().catch(() => null); setWaTest(b?.error || error.message); return }
+    setWaTest(data?.ok ? 'Sent. Check your WhatsApp for a sample session reminder.' : data?.error || 'Not sent.')
+  }
+
   const cards = [
     { name: 'Supabase', icon: Database, status: live ? 'Connected' : 'Later', what: 'Shared database, UWR Leave logins and live updates, so everyone sees the same data.' },
     { name: 'Google Calendar', icon: CalendarDays, status: 'Connected', what: 'Connect your Google account above and your training sessions are added to your own Google Calendar. Or subscribe with a private link to see issues and deadlines too.', to: '/calendar', cta: 'Get my calendar link' },
     { name: 'Google Drive & files', icon: FolderOpen, status: 'Connected', what: 'Attach Drive, Docs, Sheets and Slides links, or upload files (up to 50 MB) on any issue. Open an issue and use Attachments.', to: '/issues', cta: 'Open issues' },
     { name: 'Google Sheets / CSV', icon: Sheet, status: 'Connected', what: 'Import issues from a Google Sheet link or a CSV file, with column matching. Export any filtered list to CSV.', to: '/issues', cta: 'Import or export' },
     { name: 'Email digest', icon: Mail, status: ch?.email ? 'Connected' : 'Later', what: 'A 7:00 weekday summary of overdue work, sessions and feedback to log. Built and scheduled; switched off for now.' },
-    { name: 'WhatsApp alerts', icon: MessageCircle, status: ch?.whatsapp ? 'Connected' : 'Later', what: 'Alerts on assignment and the morning summary. Built; switched off for now.' },
+    { name: 'WhatsApp for trainers', icon: MessageCircle, status: ch?.whatsapp ? 'Connected' : 'Needs setup', what: 'A WhatsApp to the trainer when a session is booked for them, and a reminder 15 minutes before it starts. Trainers need a phone number under Team.', note: ch?.whatsapp ? '' : 'Waiting for the WhatsApp Business keys (WA_TOKEN, WA_PHONE_ID) and two approved templates.' },
     { name: 'Slack', icon: Hash, status: 'Later', what: 'Status changes and a daily digest in a team channel. Not planned for now.' },
   ]
 
@@ -52,7 +60,7 @@ export default function Integrations() {
           <div key={name} className="anim-item lift panel flex flex-col p-5">
             <div className="flex items-center justify-between">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/5 text-zinc-300"><Icon size={19} /></span>
-              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLS[status]}`}>{live && !ch && (name === 'Email digest' || name === 'WhatsApp alerts') ? '…' : status}</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLS[status]}`}>{live && !ch && (name === 'Email digest' || name === 'WhatsApp for trainers') ? '…' : status}</span>
             </div>
             <h3 className="mt-4 font-medium">{name}</h3>
             <p className="mt-1 flex-1 text-sm text-zinc-400">{what}</p>
@@ -69,6 +77,16 @@ export default function Integrations() {
             {test && <p className="mt-2 text-sm text-zinc-300">{test}</p>}
           </div>
           <button className="btn-primary" disabled={testing} onClick={sendTest}>{testing && <Loader2 size={15} className="animate-spin" />} Send test</button>
+        </div>
+      )}
+      {live && isAdmin && ch?.whatsapp && (
+        <div className="mt-6 panel flex flex-wrap items-center justify-between gap-3 p-5">
+          <div>
+            <h3 className="font-medium">Test the trainer WhatsApp</h3>
+            <p className="mt-1 text-sm text-zinc-400">Sends a sample 15-minute session reminder to your own number (from Team).</p>
+            {waTest && <p className="mt-2 text-sm text-zinc-300">{waTest}</p>}
+          </div>
+          <button className="btn-primary" onClick={sendWaTest}><MessageCircle size={15} /> Send WhatsApp test</button>
         </div>
       )}
       {!live && <div className="mt-10 panel p-5">

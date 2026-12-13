@@ -1135,3 +1135,57 @@ begin
     end if;
   end loop;
 end $$;
+
+-- =====================================================================
+-- v13: WhatsApp alerts for trainers
+--   * New session booked (or handed to another trainer): WhatsApp to the trainer.
+--   * 15 minutes before a scheduled session: WhatsApp reminder to the trainer.
+--   Sent by the wh-notify edge function (needs WA_TOKEN + WA_PHONE_ID secrets and two approved templates).
+--   A person gets them when they have a phone number and WhatsApp alerts on (Team page).
+-- =====================================================================
+alter table public.wh_sessions add column if not exists reminder_sent_at timestamptz;
+alter table public.wh_members alter column notify_whatsapp set default true;
+
+-- Moving a session re-arms its reminder.
+create or replace function public.wh_sessions_rearm() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.date is distinct from old.date or new.start_time is distinct from old.start_time then new.reminder_sent_at := null; end if;
+  return new;
+end $$;
+drop trigger if exists wh_sessions_rearm on public.wh_sessions;
+create trigger wh_sessions_rearm before update of date, start_time on public.wh_sessions
+  for each row execute function public.wh_sessions_rearm();
+
+-- Booked or reassigned: tell the trainer.
+create or replace function public.wh_sessions_whatsapp() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.trainer_id is not null and new.status = 'Scheduled'
+     and new.date >= (now() at time zone 'Asia/Dubai')::date
+     and (tg_op = 'INSERT' or new.trainer_id is distinct from old.trainer_id) then
+    perform wh_call_notify(jsonb_build_object('job', 'session_new', 'session_id', new.id));
+  end if;
+  return new;
+end $$;
+revoke execute on function public.wh_sessions_whatsapp() from public, anon, authenticated;
+drop trigger if exists wh_sessions_whatsapp on public.wh_sessions;
+create trigger wh_sessions_whatsapp after insert or update of trainer_id on public.wh_sessions
+  for each row execute function public.wh_sessions_whatsapp();
+
+-- Every minute: if any session starts within 15 minutes and has no reminder yet, ask wh-notify to send them.
+create or replace function public.wh_session_reminders() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if exists (
+    select 1 from wh_sessions
+    where status = 'Scheduled' and reminder_sent_at is null and trainer_id is not null
+      and ((date + start_time) at time zone 'Asia/Dubai') between now() and now() + interval '15 minutes 30 seconds'
+  ) then
+    perform wh_call_notify('{"job":"session_reminders"}'::jsonb);
+  end if;
+end $$;
+revoke execute on function public.wh_session_reminders() from public, anon, authenticated;
+
+select cron.unschedule(jobid) from cron.job where jobname = 'wh-session-reminders';
+select cron.schedule('wh-session-reminders', '* * * * *', $$select public.wh_session_reminders()$$);

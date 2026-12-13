@@ -116,6 +116,12 @@ Edge function sources are in `supabase/functions/`.
 - **Sync now / Sync everyone** backfills upcoming sessions and missing folders.
 - Edge function `wh-google` (database triggers call it with the cron secret). Secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 
+## v1.4 (WhatsApp for trainers)
+- Trainers get a WhatsApp when a session is booked for them (or handed to them), and a reminder 15 minutes before it starts.
+- wh-notify jobs session_new (trigger wh_sessions_whatsapp) and session_reminders (pg_cron 'wh-session-reminders' every minute; wh_sessions.reminder_sent_at, re-armed when a session moves).
+- Needs Edge Function secrets WA_TOKEN + WA_PHONE_ID (Meta WhatsApp Cloud API) and two approved Utility templates, wh_session_new and wh_session_reminder (text in wh-notify/index.ts).
+- Team: WhatsApp number + "WhatsApp session alerts" on/off per person. Integrations: status and "Send WhatsApp test".
+
 ## v1.3 (owner, Sales and Marketing)
 - Owner: Mukhtar (the first admin) is the owner. Only the owner makes or changes admins; the owner can't be demoted or removed (database trigger wh_members_guard).
 - Teams: Operations, Technical, Sales, Marketing. Sales & Marketing pages are for those teams plus admins and ops admins (wh_in_growth).
