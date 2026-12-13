@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import Aurora from '../components/reactbits/Aurora'
 import BlurText from '../components/reactbits/BlurText'
 import { openCreate } from '../components/CreateIssue'
-import { AlertTriangle, CheckCircle2, FolderKanban, GraduationCap, FileText, CalendarCheck, Circle, Sparkles, Plus, Search, Users } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, FolderKanban, GraduationCap, FileText, CalendarCheck, Circle, Sparkles, Plus, Search, Users, NotebookPen } from 'lucide-react'
 import { useIsDark } from '../data/theme'
 import SpotlightCard from '../components/reactbits/SpotlightCard'
 import CountUp from '../components/reactbits/CountUp'
@@ -110,6 +110,7 @@ function Hero({ firstName, dark, stats }) {
           <p className="mt-2 max-w-xl text-sm text-white/80">Here is what needs attention across Operations and Technical today.</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <button onClick={() => openCreate()} className="hero-btn hero-btn-solid"><Plus size={15} /> New issue</button>
+            <Link to="/daily" className="hero-btn"><NotebookPen size={15} /> Daily report</Link>
             <Link to="/sessions" className="hero-btn"><CalendarCheck size={15} /> Sessions</Link>
             <Link to="/students" className="hero-btn"><Users size={15} /> Students</Link>
             <button onClick={() => window.dispatchEvent(new Event('wh:palette'))} className="hero-btn"><Search size={15} /> Search</button>

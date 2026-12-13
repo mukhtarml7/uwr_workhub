@@ -90,5 +90,19 @@ export function seedData() {
     sess('ss10', 'e2', 'st2', 'm6', -1, '10:00', '11:30', { status: 'Scheduled', attendance: '' }),
     sess('ss11', 'e3', 'st3', 'm3', 2, '17:30', '18:30'),
   ]
-  return { courses, students, enrolments, sessions, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
+  // Daily plans and reports for the last two weeks (trainers and a coordinator).
+  const PLAN = ['Prepare lesson kit', 'Run session', 'Log session feedback', 'Charge and test robots', 'Update lesson slides', 'Call a parent', 'Plan next week', 'Tidy lab', 'Review student projects']
+  const dailyReports = []
+  ;[['m3', 0.85], ['m6', 0.6], ['m2', 0.75]].forEach(([memberId, rate], k) => {
+    for (let d = -13; d <= 0; d++) {
+      const date = day(d), dow = new Date(date + 'T00:00:00').getDay()
+      if (dow === 6 || (dow === 0 && d !== 0)) continue
+      if ((d + k * 3) % 7 === 3 && d !== 0) continue // a missed day now and then
+      const n = 3 + ((d * 7 + k) & 3)
+      const items = Array.from({ length: n }, (_, i) => ({ id: `${memberId}${d}${i}`, text: PLAN[(i + k + Math.abs(d)) % PLAN.length], done: d === 0 ? i < 1 : ((i * 37 + Math.abs(d) * 11 + k * 5) % 100) / 100 < rate, note: '' }))
+      const sent = d !== 0
+      dailyReports.push({ id: `dr-${memberId}-${d}`, memberId, date, items, summary: sent ? 'Sessions done, feedback logged.' : '', blockers: sent && (d + k) % 5 === 0 ? 'Two robots have weak batteries.' : '', hours: sent ? 7 + (k % 2) : '', submittedAt: sent ? `${date}T17:${10 + k}:00.000Z` : '', managerNote: '', reviewerId: '', reviewedAt: '', createdAt: `${date}T05:00:00.000Z` })
+    }
+  })
+  return { dailyReports, courses, students, enrolments, sessions, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
 }

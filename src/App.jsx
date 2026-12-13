@@ -14,6 +14,7 @@ import Availability from './pages/Availability'
 import Students from './pages/Students'
 import StudentDetail from './pages/StudentDetail'
 import Sessions from './pages/Sessions'
+import Daily from './pages/Daily'
 import TrainingDashboard from './pages/TrainingDashboard'
 import StudentReport from './pages/StudentReport'
 import Integrations from './pages/Integrations'
@@ -154,7 +155,7 @@ export default function App() {
         <div className={`relative border-t border-white/[0.06] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v1.1</span>
+            <span>v1.2</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
@@ -204,6 +205,7 @@ export default function App() {
             <Route path="/students/:id" element={<StudentDetail />} />
             <Route path="/students/:id/report" element={<StudentReport />} />
             <Route path="/sessions" element={<Sessions />} />
+            <Route path="/daily" element={<Daily />} />
             <Route path="/training-dashboard" element={<TrainingDashboard />} />
             <Route path="/team" element={<Team />} />
             <Route path="/integrations" element={<Integrations />} />

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bell, AlertTriangle, CalendarCheck, MessageSquare, MessageSquareText, Clock, CheckCheck, History } from 'lucide-react'
+import { Bell, AlertTriangle, CalendarCheck, MessageSquare, MessageSquareText, Clock, CheckCheck, History, NotebookPen, Send } from 'lucide-react'
 import { useStore } from '../data/store'
 import { today, addDaysIso, fmtDate } from '../data/dates'
 
@@ -15,7 +15,7 @@ const ago = (iso) => {
 
 /** Everything that needs me, worked out from the data: no extra tables. */
 export function useInbox() {
-  const { me, tasks, comments, activity, sessions, students, memberName, issueKey } = useStore()
+  const { me, tasks, comments, activity, sessions, students, memberName, issueKey, dailyReports = [], isOps, amTrainer } = useStore()
   return useMemo(() => {
     if (!me) return { needs: [], updates: [] }
     const t0 = today(), t1 = addDaysIso(t0, 1)
@@ -29,6 +29,13 @@ export function useInbox() {
       ...sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date < t0)
         .map((s) => ({ id: 'f' + s.id, icon: MessageSquareText, tone: 'text-violet-400', title: `Log feedback for ${studentName(s.studentId)}`, meta: `Session on ${fmtDate(s.date)}`, to: `/students/${s.studentId}` })),
     ]
+    // Daily report: trainers plan the day and send a report; managers see blockers.
+    const mineToday = dailyReports.find((r) => r.memberId === me && r.date === t0)
+    const weekday = ![0, 6].includes(new Date().getDay())
+    if (amTrainer && weekday && !mineToday?.items?.length) needs.push({ id: 'plan' + t0, icon: NotebookPen, tone: 'text-violet-400', title: 'Plan your day', meta: 'Add today\'s to-dos in Daily report', to: '/daily' })
+    else if (amTrainer && mineToday && !mineToday.submittedAt && new Date().getHours() >= 16) needs.push({ id: 'send' + t0, icon: Send, tone: 'text-violet-400', title: 'Send today\'s report', meta: `${mineToday.items.filter((i) => i.done).length} of ${mineToday.items.length} to-dos done`, to: '/daily' })
+    if (isOps) dailyReports.filter((r) => r.memberId !== me && r.submittedAt && r.blockers?.trim() && !r.reviewedAt && r.date >= addDaysIso(t0, -3))
+      .forEach((r) => needs.push({ id: 'blk' + r.id, icon: AlertTriangle, tone: 'text-rose-400', title: `Blocker from ${memberName(r.memberId)}`, meta: r.blockers.slice(0, 90), to: '/daily?view=team' }))
     const myIssueIds = new Set(tasks.filter((t) => t.assigneeId === me || t.reporterId === me).map((t) => t.id))
     const byId = Object.fromEntries(tasks.map((t) => [t.id, t]))
     const weekAgo = Date.now() - 7 * 864e5
@@ -43,9 +50,15 @@ export function useInbox() {
       ...sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date >= t0 && recent(s)).map((s) => ({
         id: 'n' + s.id, icon: CalendarCheck, tone: 'text-sky-400', at: s.createdAt,
         title: `New session: ${studentName(s.studentId)}`, meta: `${fmtDate(s.date)} · ${s.start}–${s.end}${s.location ? ` · ${s.location}` : ''}`, to: `/students/${s.studentId}` })),
+      ...(isOps ? dailyReports.filter((r) => r.memberId !== me && r.submittedAt && recent({ createdAt: r.submittedAt })) : []).map((r) => {
+        const done = r.items.filter((i) => i.done).length
+        return { id: 'dr' + r.id + r.submittedAt, icon: NotebookPen, tone: 'text-violet-400', at: r.submittedAt, title: `${memberName(r.memberId)} sent their daily report`, meta: `${fmtDate(r.date)} · ${done}/${r.items.length} to-dos done${r.items.length ? ` (${Math.round((done / r.items.length) * 100)}%)` : ''}`, to: '/daily?view=team' }
+      }),
+      ...dailyReports.filter((r) => r.memberId === me && r.reviewedAt && r.managerNote && recent({ createdAt: r.reviewedAt })).map((r) => ({
+        id: 'rv' + r.id + r.reviewedAt, icon: MessageSquareText, tone: 'text-brand-400', at: r.reviewedAt, title: `${memberName(r.reviewerId)} commented on your report`, meta: r.managerNote.slice(0, 90), to: '/daily' })),
     ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30)
     return { needs, updates }
-  }, [me, tasks, comments, activity, sessions, students, memberName, issueKey])
+  }, [me, tasks, comments, activity, sessions, students, memberName, issueKey, dailyReports, isOps, amTrainer])
 }
 
 const Row = ({ item, unread, go }) => (

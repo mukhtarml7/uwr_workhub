@@ -23,11 +23,12 @@ export const TABLES = {
   enrolments: { table: 'wh_enrolments', fields: { studentId: 'student_id', courseId: 'course_id', trainerId: 'trainer_id', sessionsPlanned: 'sessions_planned', startDate: 'start_date', status: 'status', createdAt: 'created_at' } },
   sessions: { table: 'wh_sessions', fields: { enrolmentId: 'enrolment_id', studentId: 'student_id', trainerId: 'trainer_id', date: 'date', start: 'start_time', end: 'end_time', location: 'location', status: 'status', attendance: 'attendance', topics: 'topics', ratings: 'ratings', feedback: 'feedback', homework: 'homework', feedbackAt: 'feedback_at', createdAt: 'created_at' } },
   trainings: { table: 'wh_trainings', fields: { title: 'title', location: 'location', mode: 'mode', trainerId: 'trainer_id', date: 'date', time: 'time', durationHrs: 'duration_hrs', participants: 'participants', status: 'status', notes: 'notes' } },
+  dailyReports: { table: 'wh_daily_reports', fields: { memberId: 'member_id', date: 'date', items: 'items', summary: 'summary', blockers: 'blockers', hours: 'hours', submittedAt: 'submitted_at', managerNote: 'manager_note', reviewerId: 'reviewer_id', reviewedAt: 'reviewed_at', updatedAt: 'updated_at', createdAt: 'created_at' } },
   content: { table: 'wh_content', fields: { title: 'title', type: 'type', stage: 'stage', ownerId: 'owner_id', reviewerId: 'reviewer_id', due: 'due', link: 'link' } },
 }
 
 // Columns where an empty form value must be stored as null (dates, numbers and links to other rows).
-const NULLABLE = /(_id|_date|^due|^start|^date|^estimate)$/
+const NULLABLE = /(_id|_date|_at|^due|^start|^date|^estimate|^hours)$/
 // Columns the database fills in itself.
 const SERVER_SET = new Set(['number', 'updated_at', 'created_at', 'author_id', 'feedback_at', 'drive_folder_url'])
 
@@ -58,6 +59,7 @@ export const fromRow = (collection, row) => {
   if (collection === 'sessions') { item.start = String(row.start_time).slice(0, 5); item.end = String(row.end_time).slice(0, 5); item.ratings = row.ratings ?? {} }
   if (collection === 'courses') { item.skills = row.skills ?? []; item.sessionsPlanned = Number(row.sessions_planned ?? 0) }
   if (collection === 'enrolments') item.sessionsPlanned = Number(row.sessions_planned ?? 0)
+  if (collection === 'dailyReports') { item.items = Array.isArray(row.items) ? row.items : []; item.hours = row.hours == null ? '' : Number(row.hours) }
   if (collection === 'attachments') item.size = Number(row.size ?? 0)
   if (collection === 'trainings') {
     item.durationHrs = Number(row.duration_hrs ?? 0)

@@ -821,3 +821,69 @@ begin
   return new;
 end $$;
 revoke execute on function public.wh_sessions_google() from public, anon, authenticated;
+
+-- =====================================================================
+-- v11: daily plan and report (to-dos for the day, what got done, blockers)
+--   Everyone writes their own. Admins and ops admins (managers) read everyone's
+--   and can add a manager note / mark it reviewed. Others see only their own.
+-- =====================================================================
+create table if not exists public.wh_daily_reports (
+  id uuid primary key default gen_random_uuid(),
+  member_id uuid not null references public.wh_members(id) on delete cascade,
+  date date not null,
+  items jsonb not null default '[]'::jsonb check (jsonb_typeof(items) = 'array'),
+  summary text not null default '',
+  blockers text not null default '',
+  hours numeric(4,1) check (hours is null or (hours >= 0 and hours <= 24)),
+  submitted_at timestamptz,
+  manager_note text not null default '',
+  reviewer_id uuid references public.wh_members(id) on delete set null,
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (member_id, date)
+);
+create index if not exists wh_daily_reports_date on public.wh_daily_reports(date);
+alter table public.wh_daily_reports enable row level security;
+drop policy if exists wh_daily_read on public.wh_daily_reports;
+create policy wh_daily_read on public.wh_daily_reports for select to authenticated
+  using (member_id = (wh_me()).id or wh_is_ops());
+drop policy if exists wh_daily_insert on public.wh_daily_reports;
+create policy wh_daily_insert on public.wh_daily_reports for insert to authenticated
+  with check (member_id = (wh_me()).id);
+drop policy if exists wh_daily_update on public.wh_daily_reports;
+create policy wh_daily_update on public.wh_daily_reports for update to authenticated
+  using (member_id = (wh_me()).id or wh_is_ops()) with check (member_id = (wh_me()).id or wh_is_ops());
+drop policy if exists wh_daily_delete on public.wh_daily_reports;
+create policy wh_daily_delete on public.wh_daily_reports for delete to authenticated
+  using (member_id = (wh_me()).id or wh_is_ops());
+
+-- Only managers set the manager note and review; nobody moves a report to someone else.
+create or replace function public.wh_daily_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.updated_at := now();
+  if tg_op = 'UPDATE' then
+    new.member_id := old.member_id;
+    new.date := old.date;
+  end if;
+  if not wh_is_ops() then
+    if tg_op = 'INSERT' then
+      new.manager_note := ''; new.reviewer_id := null; new.reviewed_at := null;
+    else
+      new.manager_note := old.manager_note; new.reviewer_id := old.reviewer_id; new.reviewed_at := old.reviewed_at;
+    end if;
+  end if;
+  return new;
+end $$;
+revoke execute on function public.wh_daily_guard() from public, anon, authenticated;
+drop trigger if exists wh_daily_guard on public.wh_daily_reports;
+create trigger wh_daily_guard before insert or update on public.wh_daily_reports
+  for each row execute function public.wh_daily_guard();
+
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'wh_daily_reports') then
+    alter publication supabase_realtime add table public.wh_daily_reports;
+  end if;
+end $$;

@@ -116,6 +116,12 @@ Edge function sources are in `supabase/functions/`.
 - **Sync now / Sync everyone** backfills upcoming sessions and missing folders.
 - Edge function `wh-google` (database triggers call it with the cron secret). Secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 
+## v1.2 (daily plan and report)
+- Daily report page (G then R): plan the day's to-dos (quick-add today's sessions and due issues), tick them off, send an end-of-day report with achievements, blockers and hours.
+- Managers (admin, ops admin) get a Team view: who sent, % of plan done, sessions held, blockers, a note and "Mark reviewed", a 2-week productivity heatmap and a team trend.
+- Inbox: trainers get "Plan your day" and "Send today's report"; managers get "X sent their daily report" and blockers. Training dashboard shows 7-day report stats per trainer.
+- Table wh_daily_reports (migration workhub_v11_daily_reports): own rows only, managers read all; only managers can set the note/review.
+
 ## v1.1 (look and trainers)
 - Bolder design: always-dark gradient sidebar, gradient page icons, Aurora hero on Home with BlurText greeting and quick actions, split-screen login with Google first.
 - More ReactBits: ClickSpark (click sparks app-wide), BlurText, Aurora on Home and Login, plus SpotlightCard, CountUp, GradientText, ShinyText.
