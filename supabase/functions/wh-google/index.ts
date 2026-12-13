@@ -220,6 +220,15 @@ Deno.serve(async (req) => {
         case 'session_delete': return reply(200, await sessionDelete(body.trainer_id, body.event_id, body.session_id))
         case 'student_folder': return reply(200, await studentFolder(body.student_id, body.member_id))
         case 'share_folder': return reply(200, await shareFolder(body.enrolment_id))
+        case 'check_client': {
+          // Health check: a dummy refresh token gives invalid_grant when the client id/secret are right, invalid_client when not.
+          const r = await fetch('https://oauth2.googleapis.com/token', {
+            method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ client_id: env('GOOGLE_CLIENT_ID'), client_secret: env('GOOGLE_CLIENT_SECRET'), refresh_token: 'x', grant_type: 'refresh_token' }),
+          })
+          const j = await r.json().catch(() => ({}))
+          return reply(200, { configured: configured(), id_suffix: env('GOOGLE_CLIENT_ID').slice(-27), id_len: env('GOOGLE_CLIENT_ID').length, secret_len: env('GOOGLE_CLIENT_SECRET').length, google: j.error ?? 'ok' })
+        }
       }
     } catch (e) { console.error(e); return reply(500, { error: String(e) }) }
     return reply(400, { error: 'unknown job' })
@@ -240,14 +249,19 @@ Deno.serve(async (req) => {
       case 'store': {
         if (!configured()) return reply(503, { error: 'Google is not set up on the server yet.' })
         const rt = String(body.refresh_token ?? '')
-        if (rt.length < 20) return reply(400, { error: 'No refresh token. Connect again.' })
+        if (rt.length < 20) { console.error('store: no refresh token'); return reply(400, { error: 'No refresh token. Connect again.' }) }
         // Check the token works and find which Google account it belongs to.
         const r = await fetch('https://oauth2.googleapis.com/token', {
           method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body: new URLSearchParams({ client_id: env('GOOGLE_CLIENT_ID'), client_secret: env('GOOGLE_CLIENT_SECRET'), refresh_token: rt, grant_type: 'refresh_token' }),
         })
         const j = await r.json().catch(() => ({}))
-        if (!r.ok || !j.access_token) return reply(400, { error: `Google refused the token (${j.error ?? r.status}).` })
+        if (!r.ok || !j.access_token) {
+          console.error('store: Google refused refresh token', r.status, j.error, j.error_description)
+          const hint = j.error === 'invalid_client' || j.error === 'unauthorized_client'
+            ? ' The GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET secrets in Supabase do not match the Google login client.' : ''
+          return reply(400, { error: `Google refused the token (${j.error ?? r.status}).${hint}` })
+        }
         const scopes = String(j.scope ?? '')
         const info = await g(j.access_token, 'GET', 'https://openidconnect.googleapis.com/v1/userinfo').catch(() => ({}))
         await db.from('wh_google_tokens').upsert({ member_id: me.id, refresh_token: rt, google_email: info.email ?? me.email ?? '', connected_at: new Date().toISOString() })
