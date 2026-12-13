@@ -20,7 +20,7 @@ export default function Integrations() {
       <PageHeader title="Integrations" subtitle="What will connect to WorkHub. Tell us which ones matter most." />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {INTEGRATIONS.map(({ name, icon: Icon, what, status }) => (
-          <div key={name} className="panel p-5">
+          <div key={name} className="anim-item lift panel p-5">
             <div className="flex items-center justify-between">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/5 text-zinc-300"><Icon size={19} /></span>
               <span className={`rounded-full px-2 py-0.5 text-xs ${status === 'Connected' ? 'bg-brand-500/20 text-brand-400' : 'bg-white/5 text-zinc-400'}`}>{status}</span>

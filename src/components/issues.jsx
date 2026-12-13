@@ -58,12 +58,12 @@ export function FilterBar({ filter, setFilter, showProject = false, extra }) {
   const { members, projects } = useStore()
   const set = (k, v) => setFilter((p) => ({ ...p, [k]: v }))
   const toggleA = (id) => set('assignees', filter.assignees.includes(id) ? filter.assignees.filter((x) => x !== id) : [...filter.assignees, id])
-  const sel = 'rounded-lg border border-white/10 bg-zinc-900 px-2 py-1.5 text-sm text-zinc-300 outline-none focus:border-brand-500'
+  const sel = 'h-8 cursor-pointer appearance-none rounded-md border border-white/[0.07] bg-zinc-900 bg-[url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2710%27 height=%276%27%3E%3Cpath d=%27M1 1l4 4 4-4%27 stroke=%27%236c7280%27 fill=%27none%27 stroke-width=%271.5%27/%3E%3C/svg%3E")] bg-[length:10px_6px] bg-[right_10px_center] bg-no-repeat pl-2.5 pr-7 text-[13px] text-zinc-300 outline-none transition hover:border-white/15 focus:border-brand-500'
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
       <label className="relative">
         <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
-        <input value={filter.q} onChange={(e) => set('q', e.target.value)} placeholder="Search issues" className="w-48 rounded-lg border border-white/10 bg-zinc-900 py-1.5 pl-8 pr-2 text-sm outline-none focus:border-brand-500" />
+        <input value={filter.q} onChange={(e) => set('q', e.target.value)} placeholder="Search issues" className="h-8 w-52 rounded-md border border-white/[0.07] bg-zinc-900 pl-8 pr-2 text-[13px] outline-none transition placeholder:text-zinc-500 hover:border-white/15 focus:border-brand-500" />
       </label>
       <div className="flex -space-x-1.5">
         {members.map((m) => (
@@ -76,7 +76,7 @@ export function FilterBar({ filter, setFilter, showProject = false, extra }) {
           className={`flex h-7 w-7 items-center justify-center rounded-full bg-zinc-800 ring-2 ${filter.assignees.includes('none') ? 'z-10 ring-brand-400' : 'ring-zinc-950 opacity-70'}`}><User size={13} /></button>
       </div>
       {showProject && (
-        <select value={filter.projectId} onChange={(e) => set('projectId', e.target.value)} className={sel}>
+        <select value={filter.projectId} onChange={(e) => set('projectId', e.target.value)} className={`${sel} max-w-52`}>
           <option value="">All projects</option>
           {projects.map((p) => <option key={p.id} value={p.id}>{p.key} · {p.name}</option>)}
         </select>
@@ -84,8 +84,8 @@ export function FilterBar({ filter, setFilter, showProject = false, extra }) {
       <select value={filter.type} onChange={(e) => set('type', e.target.value)} className={sel}><option value="">Any type</option>{ISSUE_TYPES.map((t) => <option key={t}>{t}</option>)}</select>
       <select value={filter.status} onChange={(e) => set('status', e.target.value)} className={sel}><option value="">Any status</option>{TASK_STATUSES.map((t) => <option key={t}>{t}</option>)}</select>
       <select value={filter.priority} onChange={(e) => set('priority', e.target.value)} className={sel}><option value="">Any priority</option>{PRIORITIES.map((t) => <option key={t}>{t}</option>)}</select>
-      <button onClick={() => set('mine', !filter.mine)} className={`rounded-lg px-3 py-1.5 text-sm ${filter.mine ? 'bg-brand-500/20 text-brand-400' : 'text-zinc-400 hover:bg-white/5'}`}>Only my issues</button>
-      <button onClick={() => set('hideDone', !filter.hideDone)} className={`rounded-lg px-3 py-1.5 text-sm ${filter.hideDone ? 'bg-brand-500/20 text-brand-400' : 'text-zinc-400 hover:bg-white/5'}`}>Hide done</button>
+      <button onClick={() => set('mine', !filter.mine)} className={`h-8 rounded-md px-3 text-[13px] transition ${filter.mine ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>Only my issues</button>
+      <button onClick={() => set('hideDone', !filter.hideDone)} className={`h-8 rounded-md px-3 text-[13px] transition ${filter.hideDone ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>Hide done</button>
       {extra}
     </div>
   )
@@ -133,7 +133,7 @@ export function IssueList({ issues, showProject = false }) {
           {rows.map((t) => {
             const due = dueLabel(t.due, t.status === 'Done')
             return (
-              <tr key={t.id} onClick={() => open(t.id)} className="cursor-pointer border-b border-white/5 hover:bg-white/[0.03]">
+              <tr key={t.id} onClick={() => open(t.id)} className="cursor-pointer border-b border-white/[0.04] transition-colors hover:bg-white/[0.025]">
                 <td className="whitespace-nowrap px-3 py-2"><span className="flex items-center gap-2 font-mono text-xs text-zinc-400"><TypeIcon type={t.type} />{issueKey(t)}</span></td>
                 <td className="px-3 py-2">
                   <span className={t.status === 'Done' ? 'text-zinc-500 line-through' : ''}>{t.title}</span>

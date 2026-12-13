@@ -80,7 +80,7 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
         <p className="text-xs text-zinc-500">{onChange ? 'Drag a bar to move it, drag its ends to change dates.' : ''}</p>
         <div className="flex gap-1">
           {Object.keys(ZOOMS).map((z) => (
-            <button key={z} onClick={() => setZoom(z)} className={`rounded-md px-2.5 py-1 text-xs ${zoom === z ? 'bg-brand-500/20 text-brand-400' : 'text-zinc-400 hover:bg-white/5'}`}>{z}</button>
+            <button key={z} onClick={() => setZoom(z)} className={`rounded-md px-2.5 py-1 text-xs ${zoom === z ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>{z}</button>
           ))}
         </div>
       </div>

@@ -4,8 +4,10 @@ import { STATUS_STYLE, PRIORITY_STYLE } from '../../data/constants'
 
 export const Badge = ({ value, kind = 'status' }) => {
   const map = kind === 'priority' ? PRIORITY_STYLE : STATUS_STYLE
+  const st = map[value] ?? { cls: 'bg-white/[0.04] text-zinc-300 ring-white/10', dot: '#6c7280' }
   return (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${map[value] ?? 'bg-zinc-700/50 text-zinc-300'}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${st.cls}`}>
+      <span className="h-1.5 w-1.5 rounded-full" style={{ background: st.dot }} />
       {value}
     </span>
   )
@@ -17,8 +19,8 @@ export const Avatar = ({ name = '?', size = 'h-7 w-7' }) => {
   return (
     <span
       title={name}
-      className={`${size} inline-flex shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white`}
-      style={{ background: `hsl(${hue} 55% 40%)` }}
+      className={`${size} inline-flex shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white ring-2 ring-zinc-950`}
+      style={{ background: `linear-gradient(135deg, hsl(${hue} 55% 52%), hsl(${(hue + 30) % 360} 50% 38%))` }}
     >
       {initials}
     </span>
@@ -27,9 +29,9 @@ export const Avatar = ({ name = '?', size = 'h-7 w-7' }) => {
 
 export const PageHeader = ({ title, subtitle, action }) => (
   <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-    <div>
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-      {subtitle && <p className="mt-1 text-sm text-zinc-400">{subtitle}</p>}
+    <div className="min-w-0">
+      <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-zinc-100">{title}</h1>
+      {subtitle && <p className="mt-1 text-[13px] text-zinc-500">{subtitle}</p>}
     </div>
     {action}
   </div>
@@ -44,10 +46,10 @@ export function Modal({ open, title, onClose, children }) {
   }, [open, onClose])
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onMouseDown={onClose}>
-      <div className="panel w-full max-w-lg bg-zinc-900 p-6 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
+    <div className="anim-fade fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]" onMouseDown={onClose}>
+      <div className="anim-pop panel w-full max-w-lg p-6 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 className="text-base font-semibold tracking-tight">{title}</h2>
           <button className="btn-ghost p-1" onClick={onClose} aria-label="Close"><X size={18} /></button>
         </div>
         {children}
@@ -99,5 +101,5 @@ export function RecordForm({ fields, initial, onSubmit, onDelete, submitLabel = 
 }
 
 export const EmptyState = ({ text }) => (
-  <div className="rounded-xl border border-dashed border-white/10 p-8 text-center text-sm text-zinc-500">{text}</div>
+  <div className="rounded-xl border border-dashed border-white/[0.08] p-10 text-center text-sm text-zinc-500">{text}</div>
 )

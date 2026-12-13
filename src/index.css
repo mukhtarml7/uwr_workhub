@@ -1,22 +1,54 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-50: #eef6ff;
-  --color-brand-400: #5aa9ff;
-  --color-brand-500: #2f8cff;
-  --color-brand-600: #1a6fe0;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Calm, slightly cool neutrals and a softer indigo-blue accent. */
+  --color-zinc-100: #eef0f4;
+  --color-zinc-200: #dfe2e8;
+  --color-zinc-300: #c3c7d0;
+  --color-zinc-400: #979dab;
+  --color-zinc-500: #6c7280;
+  --color-zinc-600: #4a4f5a;
+  --color-zinc-700: #2c3039;
+  --color-zinc-800: #1d2027;
+  --color-zinc-900: #14161b;
+  --color-zinc-950: #0c0d11;
+  --color-brand-50: #eef2ff;
+  --color-brand-400: #8ea6ff;
+  --color-brand-500: #6382f6;
+  --color-brand-600: #5170e6;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 html, body, #root { height: 100%; }
-body { @apply bg-zinc-950 text-zinc-100 antialiased; }
+body {
+  @apply bg-zinc-950 text-zinc-100 antialiased;
+  font-feature-settings: "cv11", "ss01", "ss03";
+  letter-spacing: -0.006em;
+}
+::selection { background: rgb(99 130 246 / 0.35); }
+* { scrollbar-width: thin; scrollbar-color: #2c3039 transparent; }
+:focus-visible { outline: 2px solid rgb(99 130 246 / 0.7); outline-offset: 2px; border-radius: 6px; }
 
-@utility input { @apply w-full rounded-lg border border-white/10 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-500 focus:border-brand-500; }
+@utility input { @apply w-full rounded-lg border border-white/[0.08] bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-500 hover:border-white/15 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20; }
 @utility label { @apply mb-1 block text-xs font-medium text-zinc-400; }
-@utility btn { @apply inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition; }
-@utility btn-primary { @apply inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition bg-brand-500 text-white hover:bg-brand-600; }
-@utility btn-ghost { @apply inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition text-zinc-300 hover:bg-white/5; }
-@utility panel { @apply rounded-2xl border border-white/10 bg-zinc-900/60; }
+@utility btn { @apply inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium transition duration-150 active:scale-[0.98]; }
+@utility btn-primary { @apply inline-flex h-9 items-center gap-2 rounded-lg bg-brand-500 px-3.5 text-sm font-medium text-white shadow-[0_1px_0_rgb(255_255_255/0.15)_inset,0_4px_14px_-4px_rgb(99_130_246/0.6)] transition duration-150 hover:bg-brand-600 active:scale-[0.98]; }
+@utility btn-ghost { @apply inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-zinc-300 transition duration-150 hover:bg-white/[0.06] hover:text-zinc-100; }
+@utility panel { @apply rounded-xl border border-white/[0.07] bg-zinc-900 shadow-[0_1px_0_rgb(255_255_255/0.03)_inset,0_8px_24px_-12px_rgb(0_0_0/0.6)]; }
+@utility lift { @apply transition duration-200 ease-out hover:-translate-y-0.5 hover:border-white/[0.14] hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.7)]; }
+
+/* Subtle motion. Everything is short and is switched off for people who prefer less motion. */
+@keyframes wh-fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes wh-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes wh-slide-in { from { opacity: .6; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes wh-pop { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
+.anim-page { animation: wh-fade-up .32s cubic-bezier(.2,.8,.2,1) both; }
+.anim-item { animation: wh-fade-up .36s cubic-bezier(.2,.8,.2,1) both; }
+.anim-fade { animation: wh-fade .2s ease-out both; }
+.anim-drawer { animation: wh-slide-in .28s cubic-bezier(.2,.8,.2,1) both; }
+.anim-pop { animation: wh-pop .2s cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .anim-page, .anim-item, .anim-fade, .anim-drawer, .anim-pop { animation: none; } }
 
 @keyframes mc-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .mc-marquee { animation: mc-marquee 40s linear infinite; }

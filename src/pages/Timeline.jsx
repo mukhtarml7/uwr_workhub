@@ -48,9 +48,9 @@ export default function PortfolioTimeline() {
       <PageHeader title="Timeline" subtitle="Every project on one roadmap. Expand a project to see its epics and issues. Drag bars to reschedule." />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {['All', ...TEAMS].map((t) => (
-          <button key={t} onClick={() => setTeam(t)} className={`rounded-full px-3 py-1 text-sm ${team === t ? 'bg-brand-500/20 text-brand-400' : 'text-zinc-400 hover:bg-white/5'}`}>{t}</button>
+          <button key={t} onClick={() => setTeam(t)} className={`rounded-full px-3 py-1 text-sm ${team === t ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>{t}</button>
         ))}
-        <button onClick={() => setHideDone((h) => !h)} className={`rounded-full px-3 py-1 text-sm ${hideDone ? 'bg-brand-500/20 text-brand-400' : 'text-zinc-400 hover:bg-white/5'}`}>Hide completed</button>
+        <button onClick={() => setHideDone((h) => !h)} className={`rounded-full px-3 py-1 text-sm ${hideDone ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>Hide completed</button>
         <button onClick={() => setOpen(Object.fromEntries(shown.map((p) => [p.id, true])))} className="rounded-full px-3 py-1 text-sm text-zinc-400 hover:bg-white/5">Expand all</button>
         <button onClick={() => setOpen({})} className="rounded-full px-3 py-1 text-sm text-zinc-400 hover:bg-white/5">Collapse all</button>
         <span className="ml-auto flex items-center gap-3 text-xs text-zinc-500">

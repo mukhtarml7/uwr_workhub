@@ -34,7 +34,7 @@ export default function Team() {
               const sessions = trainings.filter((t) => t.trainerId === m.id && daysFromToday(t.date) >= 0).length
               const items = content.filter((c) => c.ownerId === m.id && c.stage !== 'Published').length
               return (
-                <button key={m.id} onClick={() => setEditing(m)} className="panel flex items-center gap-4 p-4 text-left hover:border-white/20">
+                <button key={m.id} onClick={() => setEditing(m)} className="anim-item lift panel flex items-center gap-4 p-4 text-left">
                   <Avatar name={m.name} size="h-11 w-11" />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{m.name}{m.access === 'admin' && <span className="ml-2 rounded-full bg-brand-500/15 px-1.5 py-0.5 text-[10px] text-brand-400">Admin</span>}</p>

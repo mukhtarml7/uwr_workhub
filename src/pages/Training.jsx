@@ -39,7 +39,7 @@ export default function Training() {
       />
       <div className="mb-4 flex gap-2">
         {['Upcoming', 'Past'].map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`rounded-full px-3 py-1 text-sm ${tab === t ? 'bg-brand-500/20 text-brand-400' : 'text-zinc-400 hover:bg-white/5'}`}>{t}</button>
+          <button key={t} onClick={() => setTab(t)} className={`rounded-full px-3 py-1 text-sm ${tab === t ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>{t}</button>
         ))}
       </div>
       {list.length === 0 ? <EmptyState text={`No ${tab.toLowerCase()} sessions.`} /> : (

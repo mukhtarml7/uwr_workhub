@@ -85,8 +85,8 @@ export default function IssueDrawer() {
 
   return (
     <>
-      <div className="fixed inset-0 z-30 bg-black/40" onClick={() => close(null)} />
-      <aside className="fixed inset-y-0 right-0 z-40 flex w-full max-w-2xl flex-col border-l border-white/10 bg-zinc-950 shadow-2xl">
+      <div className="anim-fade fixed inset-0 z-30 bg-black/50 backdrop-blur-[1px]" onClick={() => close(null)} />
+      <aside className="anim-drawer fixed inset-y-0 right-0 z-40 flex w-full max-w-2xl flex-col border-l border-white/[0.07] bg-zinc-950 shadow-[-24px_0_48px_-12px_rgb(0_0_0/0.6)]">
         <header className="flex items-center justify-between border-b border-white/10 px-5 py-3">
           <div className="flex items-center gap-2 text-sm text-zinc-400">
             <TypeIcon type={issue.type} size={16} />

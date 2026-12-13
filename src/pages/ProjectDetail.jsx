@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Pencil, Plus, Columns3, List, GanttChart } from 'lucide-react'
+import { Pencil, Plus, Columns3, List, GanttChart } from 'lucide-react'
 import { useStore } from '../data/store'
 import Board from '../components/Board'
 import Timeline from '../components/Timeline'
@@ -60,7 +60,6 @@ export default function ProjectDetail() {
 
   return (
     <>
-      <Link to="/projects" className="mb-4 inline-flex items-center gap-1 text-sm text-zinc-400 hover:text-zinc-200"><ArrowLeft size={14} /> Projects</Link>
       <PageHeader
         title={<span className="flex items-center gap-3">{project.name}<span className="rounded-md bg-white/5 px-2 py-0.5 font-mono text-sm text-zinc-400">{project.key}</span></span>}
         subtitle={`${project.client} · ${project.team} · Lead ${memberName(project.ownerId)} · ${fmtDate(project.start)} to ${fmtDate(project.due)} · ${done}/${projectTasks.length} done`}
@@ -81,7 +80,7 @@ export default function ProjectDetail() {
       </div>
 
       <FilterBar filter={filter} setFilter={setFilter} extra={view === 'timeline' && (
-        <select value={groupBy} onChange={(e) => setGroupBy(e.target.value)} className="rounded-lg border border-white/10 bg-zinc-900 px-2 py-1.5 text-sm text-zinc-300">
+        <select value={groupBy} onChange={(e) => setGroupBy(e.target.value)} className="h-8 rounded-md border border-white/[0.07] bg-zinc-900 px-2 text-[13px] text-zinc-300">
           <option value="epic">Group by epic</option><option value="assignee">Group by assignee</option>
         </select>
       )} />
