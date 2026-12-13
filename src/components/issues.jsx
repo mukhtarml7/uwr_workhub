@@ -75,7 +75,7 @@ export function FilterBar({ filter, setFilter, showProject = false, extra }) {
     <div className="mb-4 flex flex-wrap items-center gap-2">
       <label className="relative">
         <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
-        <input value={filter.q} onChange={(e) => set('q', e.target.value)} placeholder="Search issues" className="h-8 w-52 rounded-md border border-white/[0.07] bg-zinc-900 pl-8 pr-2 text-[13px] outline-none transition placeholder:text-zinc-500 hover:border-white/15 focus:border-brand-500" />
+        <input value={filter.q} onChange={(e) => set('q', e.target.value)} placeholder="Search issues" className="h-8 w-44 rounded-md border border-zinc-700 bg-zinc-900 pl-8 pr-2 text-[13px] outline-none transition placeholder:text-zinc-500 hover:border-white/15 focus:border-brand-500" />
       </label>
       <div className="flex -space-x-1.5">
         {members.map((m) => (

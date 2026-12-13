@@ -1,3 +1,4 @@
+import { celebrate } from '../data/celebrate'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { X, Trash2, Link2, MessageSquare, History, Plus, Check } from 'lucide-react'
@@ -68,7 +69,7 @@ export default function IssueDrawer() {
     )
   }
 
-  const set = (patch) => update('tasks', issue.id, patch)
+  const set = (patch) => { if (patch.status === 'Done' && issue.status !== 'Done') celebrate(); update('tasks', issue.id, patch) }
   const project = projects.find((p) => p.id === issue.projectId)
   const epics = tasks.filter((t) => t.projectId === issue.projectId && t.type === 'Epic' && t.id !== issue.id)
   const children = tasks.filter((t) => t.parentId === issue.id && !isSub(t))
@@ -97,7 +98,7 @@ export default function IssueDrawer() {
 
   return (
     <>
-      <div className="anim-fade fixed inset-0 z-30 bg-zinc-100/20" onClick={() => close(null)} />
+      <div className="anim-fade fixed inset-0 z-30 bg-slate-950/25" onClick={() => close(null)} />
       <aside className="anim-drawer fixed inset-y-0 right-0 z-40 flex w-full max-w-2xl flex-col border-l border-zinc-700/70 bg-zinc-900 shadow-[-24px_0_48px_-16px_rgb(16_24_40/0.18)]">
         <header className="flex items-center justify-between border-b border-white/10 px-5 py-3">
           <div className="flex items-center gap-2 text-sm text-zinc-400">

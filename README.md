@@ -115,3 +115,12 @@ Edge function sources are in `supabase/functions/`.
   shared with each trainer on the student. The student page links to it.
 - **Sync now / Sync everyone** backfills upcoming sessions and missing folders.
 - Edge function `wh-google` (database triggers call it with the cron secret). Secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+
+## v1.0: polish and quality-of-life
+
+- **Dark mode**: Light, Dark or Auto (follows the computer). In the user menu (bottom of the sidebar), or press Shift+D.
+- **Inbox** (bell in the header): what needs you (overdue, due today/tomorrow, today's sessions, feedback to log) and new comments/changes on your issues.
+- **Your day** on Home: today's sessions, workshops and issues in time order, with a ring for this week's progress.
+- **Collapsible sidebar** with counts (my open issues, sessions waiting for feedback), user card with role.
+- **Keyboard shortcuts**: `?` for the list, `G` then a letter to jump (G I = Issues, G S = Students, ...).
+- A small celebration when an issue is moved to Done.

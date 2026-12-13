@@ -36,7 +36,7 @@
   --color-zinc-500: #6c7280; --color-zinc-600: #4a4f5a; --color-zinc-700: #2c3039; --color-zinc-800: #1d2027;
   --color-zinc-900: #14161b; --color-zinc-950: #0c0d11;
   --color-white: #ffffff;
-  --color-brand-400: #8ea6ff; --color-brand-500: #6382f6;
+  --color-brand-50: #1b2140; --color-brand-400: #8ea6ff; --color-brand-500: #6382f6; --color-brand-600: #4f6bed;
   --color-sky-300: oklch(82.8% 0.111 230.318); --color-sky-400: oklch(74.6% 0.16 232.661);
   --color-emerald-300: oklch(84.5% 0.143 164.978); --color-emerald-400: oklch(76.5% 0.177 163.223);
   --color-amber-300: oklch(87.9% 0.169 91.605); --color-amber-400: oklch(82.8% 0.189 84.429);
@@ -58,6 +58,20 @@ html { color-scheme: light; }
 :focus-visible { outline: 2px solid rgb(99 130 246 / 0.7); outline-offset: 2px; border-radius: 6px; }
 
 @utility input { @apply w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-500 hover:border-white/15 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20; }
+/* Native selects get the same chevron in light and dark. */
+select.input, select.select {
+  appearance: none;
+  padding-right: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 14px;
+  cursor: pointer;
+}
+.theme-dark * { scrollbar-color: #2c3039 transparent; }
+.theme-dark .panel { box-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset; }
+html, body, aside, header, .panel { transition: background-color .2s ease, border-color .2s ease; }
+
 @utility label { @apply mb-1 block text-xs font-medium text-zinc-400; }
 @utility btn { @apply inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium transition duration-150 active:scale-[0.98]; }
 @utility btn-primary { @apply inline-flex h-9 items-center gap-2 rounded-lg bg-brand-500 px-3.5 text-sm font-medium text-snow shadow-[0_1px_2px_rgb(16_24_40/0.08),0_4px_12px_-4px_rgb(79_107_237/0.45)] transition duration-150 hover:bg-brand-600 active:scale-[0.98]; }

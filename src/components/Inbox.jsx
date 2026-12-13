@@ -1,0 +1,117 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Bell, AlertTriangle, CalendarCheck, MessageSquare, MessageSquareText, Clock, CheckCheck, History } from 'lucide-react'
+import { useStore } from '../data/store'
+import { today, addDaysIso, fmtDate } from '../data/dates'
+
+const SEEN = 'wh-inbox-seen'
+const ago = (iso) => {
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+  if (m < 1) return 'just now'
+  if (m < 60) return `${m}m ago`
+  if (m < 1440) return `${Math.round(m / 60)}h ago`
+  return `${Math.round(m / 1440)}d ago`
+}
+
+/** Everything that needs me, worked out from the data: no extra tables. */
+export function useInbox() {
+  const { me, tasks, comments, activity, sessions, students, memberName, issueKey } = useStore()
+  return useMemo(() => {
+    if (!me) return { needs: [], updates: [] }
+    const t0 = today(), t1 = addDaysIso(t0, 1)
+    const mine = tasks.filter((t) => t.assigneeId === me && t.status !== 'Done')
+    const studentName = (id) => students.find((s) => s.id === id)?.name ?? 'Student'
+    const needs = [
+      ...mine.filter((t) => t.due && t.due < t0).map((t) => ({ id: 'o' + t.id, icon: AlertTriangle, tone: 'text-rose-400', title: t.title, meta: `${issueKey(t)} · overdue since ${fmtDate(t.due)}`, issue: t.id })),
+      ...mine.filter((t) => t.due === t0 || t.due === t1).map((t) => ({ id: 'd' + t.id, icon: Clock, tone: 'text-amber-400', title: t.title, meta: `${issueKey(t)} · due ${t.due === t0 ? 'today' : 'tomorrow'}`, issue: t.id })),
+      ...sessions.filter((s) => s.trainerId === me && s.date === t0 && s.status === 'Scheduled').sort((a, b) => a.start.localeCompare(b.start))
+        .map((s) => ({ id: 's' + s.id, icon: CalendarCheck, tone: 'text-sky-400', title: `${studentName(s.studentId)} at ${s.start}`, meta: `Session today${s.location ? ` · ${s.location}` : ''}`, to: `/students/${s.studentId}` })),
+      ...sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date < t0)
+        .map((s) => ({ id: 'f' + s.id, icon: MessageSquareText, tone: 'text-violet-400', title: `Log feedback for ${studentName(s.studentId)}`, meta: `Session on ${fmtDate(s.date)}`, to: `/students/${s.studentId}` })),
+    ]
+    const myIssueIds = new Set(tasks.filter((t) => t.assigneeId === me || t.reporterId === me).map((t) => t.id))
+    const byId = Object.fromEntries(tasks.map((t) => [t.id, t]))
+    const weekAgo = Date.now() - 7 * 864e5
+    const recent = (x) => x.createdAt && new Date(x.createdAt).getTime() > weekAgo
+    const updates = [
+      ...comments.filter((c) => myIssueIds.has(c.taskId) && c.authorId !== me && recent(c)).map((c) => ({
+        id: 'c' + c.id, icon: MessageSquare, tone: 'text-brand-400', at: c.createdAt,
+        title: `${memberName(c.authorId)} commented on ${byId[c.taskId]?.title ?? 'an issue'}`, meta: c.body.slice(0, 90), issue: c.taskId })),
+      ...activity.filter((a) => myIssueIds.has(a.taskId) && a.actorId && a.actorId !== me && recent(a)).map((a) => ({
+        id: 'a' + a.id, icon: History, tone: 'text-zinc-400', at: a.createdAt,
+        title: `${memberName(a.actorId)} changed ${a.field === 'assigneeId' ? 'the assignee' : a.field} on ${byId[a.taskId]?.title ?? 'an issue'}`, meta: a.newValue ? `→ ${a.newValue}` : '', issue: a.taskId })),
+    ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30)
+    return { needs, updates }
+  }, [me, tasks, comments, activity, sessions, students, memberName, issueKey])
+}
+
+const Row = ({ item, unread, go }) => (
+    <button onClick={() => go(item)} className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-white/[0.05]">
+      <span className={`mt-0.5 ${item.tone}`}><item.icon size={16} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[13px] font-medium text-zinc-200">{item.title}</span>
+        {item.meta && <span className="block truncate text-xs text-zinc-500">{item.meta}</span>}
+      </span>
+      {item.at && <span className="shrink-0 text-[11px] text-zinc-500">{ago(item.at)}</span>}
+      {unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-500" />}
+    </button>
+  )
+
+
+export default function Inbox() {
+  const { needs, updates } = useInbox()
+  const [open, setOpen] = useState(false)
+  const [seen, setSeen] = useState(() => localStorage.getItem(SEEN) || '')
+  const navigate = useNavigate()
+  const fresh = updates.filter((u) => u.at > seen).length
+  const count = needs.length + fresh
+
+  const toggle = () => {
+    if (open) {
+      const now = new Date().toISOString()
+      localStorage.setItem(SEEN, now); setSeen(now)
+    }
+    setOpen((o) => !o)
+  }
+  useEffect(() => {
+    if (!open) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') toggle() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+  const go = (item) => {
+    toggle()
+    if (item.issue) navigate(`${window.location.pathname}?issue=${item.issue}`)
+    else if (item.to) navigate(item.to)
+  }
+  return (
+    <div className="relative">
+      <button onClick={toggle} aria-label="Inbox" className="relative flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/[0.06] hover:text-zinc-100">
+        <Bell size={18} />
+        {count > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold text-snow ring-2 ring-zinc-900">{count > 9 ? '9+' : count}</span>}
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={toggle} />
+          <div className="anim-pop panel absolute right-0 top-11 z-50 flex max-h-[70vh] w-[380px] flex-col overflow-hidden shadow-xl">
+            <div className="flex items-center justify-between border-b border-zinc-700/70 px-4 py-3">
+              <p className="text-sm font-semibold">Inbox</p>
+              <span className="text-xs text-zinc-500">{needs.length} need you · {fresh} new</span>
+            </div>
+            <div className="overflow-y-auto p-1.5">
+              {needs.length > 0 && <p className="px-3 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-zinc-500">Needs you</p>}
+              {needs.map((n) => <Row key={n.id} item={n} go={go} />)}
+              {updates.length > 0 && <p className="px-3 pb-1 pt-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-zinc-500">Updates on your issues</p>}
+              {updates.map((u) => <Row key={u.id} item={u} unread={u.at > seen} go={go} />)}
+              {!needs.length && !updates.length && (
+                <div className="flex flex-col items-center gap-2 px-6 py-10 text-center text-sm text-zinc-500">
+                  <CheckCheck size={28} className="text-emerald-400" /> You're all caught up.
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

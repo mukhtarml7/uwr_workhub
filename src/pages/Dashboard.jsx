@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
-import { AlertTriangle, CheckCircle2, FolderKanban, GraduationCap, FileText } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, FolderKanban, GraduationCap, FileText, CalendarCheck, Circle, Sparkles } from 'lucide-react'
+import { useIsDark } from '../data/theme'
 import SpotlightCard from '../components/reactbits/SpotlightCard'
 import CountUp from '../components/reactbits/CountUp'
 import { useStore } from '../data/store'
-import { daysFromToday, dueLabel, fmtDate } from '../data/dates'
+import { daysFromToday, dueLabel, fmtDate, today, mondayOf } from '../data/dates'
 import { Avatar, Badge, PageHeader, EmptyState } from '../components/ui'
 import { CONTENT_STAGES } from '../data/constants'
 import { useOpenIssue } from '../components/issues'
@@ -11,9 +12,10 @@ import { useOpenIssue } from '../components/issues'
 const openTasks0 = (tasks) => tasks.filter((t) => t.status !== 'Done' && t.type !== 'Epic')
 
 function Stat({ label, value, icon: Icon, tone, caption, i = 0 }) {
+  const dark = useIsDark()
   return (
     <div className="anim-item" style={{ animationDelay: `${i * 50}ms` }}>
-      <SpotlightCard theme="light" className="!rounded-xl !p-5 border border-zinc-700/70 !shadow-[0_1px_2px_rgb(16_24_40/0.04)]" spotlightColor="#4f6bed" intensity={0.5} borderGlow={0.5}>
+      <SpotlightCard theme={dark ? 'dark' : 'light'} className="!rounded-xl !bg-zinc-900 !p-5 border border-zinc-700/70 !shadow-[0_1px_2px_rgb(16_24_40/0.04)]" spotlightColor="#4f6bed" intensity={0.5} borderGlow={0.5}>
         <div className="flex items-center justify-between">
           <p className="text-[13px] text-zinc-400">{label}</p>
           <span className={`flex h-7 w-7 items-center justify-center rounded-md bg-white/[0.04] ${tone}`}><Icon size={15} /></span>
@@ -22,6 +24,69 @@ function Stat({ label, value, icon: Icon, tone, caption, i = 0 }) {
         {caption && <p className="mt-1 text-xs text-zinc-500">{caption}</p>}
       </SpotlightCard>
     </div>
+  )
+}
+
+
+function Ring({ done, total }) {
+  const pct = total ? done / total : 0
+  const r = 26, c = 2 * Math.PI * r
+  return (
+    <div className="relative h-16 w-16 shrink-0">
+      <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90">
+        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" className="stroke-zinc-800" />
+        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-brand-500 transition-[stroke-dashoffset] duration-1000"
+          strokeDasharray={c} strokeDashoffset={c * (1 - pct)} />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-[13px] font-semibold tabular-nums text-zinc-100">{Math.round(pct * 100)}%</span>
+    </div>
+  )
+}
+
+/** Today for me: my sessions, workshops and issues due, plus how my week is going. */
+function YourDay() {
+  const { me, tasks, sessions, students, trainings, issueKey } = useStore()
+  const openIssue = useOpenIssue()
+  const t0 = today(), mon = mondayOf(t0)
+  const studentName = (id) => students.find((x) => x.id === id)?.name ?? 'Student'
+  const items = [
+    ...sessions.filter((s) => s.trainerId === me && s.date === t0 && s.status !== 'Cancelled')
+      .map((s) => ({ id: s.id, time: s.start, title: `Session · ${studentName(s.studentId)}`, meta: s.location, done: s.status === 'Completed', to: `/students/${s.studentId}` })),
+    ...trainings.filter((t) => t.trainerId === me && t.date === t0 && t.status !== 'Cancelled')
+      .map((t) => ({ id: t.id, time: t.time, title: t.title, meta: t.location, done: t.status === 'Delivered', to: '/training' })),
+    ...tasks.filter((t) => t.assigneeId === me && t.due === t0 && t.type !== 'Epic')
+      .map((t) => ({ id: t.id, time: '', title: t.title, meta: `${issueKey(t)} · due today`, done: t.status === 'Done', issue: t.id })),
+  ].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'))
+  const week = tasks.filter((t) => t.assigneeId === me && t.type !== 'Epic' && ((t.due >= mon && t.due <= t0) || (t.status === 'Done' && (t.updatedAt || '').slice(0, 10) >= mon)))
+  const weekDone = week.filter((t) => t.status === 'Done').length
+  return (
+    <section className="anim-item panel p-5">
+      <div className="mb-4 flex items-center gap-4">
+        <Ring done={weekDone} total={week.length} />
+        <div>
+          <h2 className="text-sm font-semibold tracking-tight text-zinc-200">Your day</h2>
+          <p className="mt-0.5 text-xs text-zinc-500">{week.length ? `${weekDone} of ${week.length} of this week's issues done` : 'No issues due this week yet'}</p>
+        </div>
+      </div>
+      {items.length === 0 ? (
+        <p className="flex items-center gap-2 rounded-lg bg-white/[0.03] px-3 py-3 text-sm text-zinc-500"><Sparkles size={15} className="text-amber-400" /> Nothing scheduled for you today.</p>
+      ) : (
+        <ol className="relative space-y-1 before:absolute before:bottom-2 before:left-[52px] before:top-2 before:w-px before:bg-zinc-700/70">
+          {items.map((it) => {
+            const body = (<>
+              <span className="w-10 shrink-0 pt-0.5 text-right text-xs tabular-nums text-zinc-500">{it.time || '—'}</span>
+              <span className="relative z-10 mt-0.5 bg-zinc-900">{it.done ? <CheckCircle2 size={15} className="text-emerald-400" /> : it.issue ? <Circle size={15} className="text-zinc-500" /> : <CalendarCheck size={15} className="text-sky-400" />}</span>
+              <span className="min-w-0 flex-1">
+                <span className={`block truncate text-sm ${it.done ? 'text-zinc-500 line-through' : 'text-zinc-200'}`}>{it.title}</span>
+                {it.meta && <span className="block truncate text-xs text-zinc-500">{it.meta}</span>}
+              </span>
+            </>)
+            const cls = '-mx-2 flex w-[calc(100%+1rem)] items-start gap-3 rounded-lg px-2 py-1.5 text-left transition hover:bg-white/[0.04]'
+            return <li key={it.id}>{it.issue ? <button className={cls} onClick={() => openIssue(it.issue)}>{body}</button> : <Link className={cls} to={it.to}>{body}</Link>}</li>
+          })}
+        </ol>
+      )}
+    </section>
   )
 }
 
@@ -65,7 +130,8 @@ export default function Dashboard() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <section className="anim-item panel p-5 lg:col-span-2">
+        <div className="space-y-6 lg:col-span-2">
+        <section className="anim-item panel p-5">
           <h2 className="mb-4 text-sm font-semibold tracking-tight text-zinc-200">Due in the next 7 days</h2>
           {dueSoon.length === 0 ? <EmptyState text="Nothing due this week." /> : (
             <ul>
@@ -88,23 +154,6 @@ export default function Dashboard() {
         </section>
 
         <section className="anim-item panel p-5">
-          <h2 className="mb-4 text-sm font-semibold tracking-tight text-zinc-200">Upcoming training</h2>
-          {upcomingTraining.length === 0 ? <EmptyState text="No sessions scheduled." /> : (
-            <ul className="space-y-3">
-              {upcomingTraining.slice(0, 5).map((s) => (
-                <li key={s.id} className="rounded-lg border border-white/[0.05] bg-white/[0.02] p-3 transition hover:border-white/10">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-medium">{s.title}</p>
-                    <Badge value={s.status} />
-                  </div>
-                  <p className="mt-1 text-xs text-zinc-500">{fmtDate(s.date)} · {s.time} · {s.location} · {memberName(s.trainerId)}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="anim-item panel p-5 lg:col-span-2">
           <h2 className="mb-4 text-sm font-semibold tracking-tight text-zinc-200">Team workload</h2>
           <div className="space-y-3">
             {load.map((m) => {
@@ -133,6 +182,26 @@ export default function Dashboard() {
           </div>
         </section>
 
+        </div>
+        <div className="space-y-6">
+          <YourDay />
+        <section className="anim-item panel p-5">
+          <h2 className="mb-4 text-sm font-semibold tracking-tight text-zinc-200">Upcoming training</h2>
+          {upcomingTraining.length === 0 ? <EmptyState text="No sessions scheduled." /> : (
+            <ul className="space-y-3">
+              {upcomingTraining.slice(0, 5).map((s) => (
+                <li key={s.id} className="rounded-lg border border-white/[0.05] bg-white/[0.02] p-3 transition hover:border-white/10">
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-medium">{s.title}</p>
+                    <Badge value={s.status} />
+                  </div>
+                  <p className="mt-1 text-xs text-zinc-500">{fmtDate(s.date)} · {s.time} · {s.location} · {memberName(s.trainerId)}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
         <section className="anim-item panel p-5">
           <h2 className="mb-4 text-sm font-semibold tracking-tight text-zinc-200">Content pipeline</h2>
           <div className="space-y-2">
@@ -147,6 +216,7 @@ export default function Dashboard() {
             })}
           </div>
         </section>
+        </div>
       </div>
     </>
   )

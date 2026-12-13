@@ -1,3 +1,4 @@
+import { celebrate } from '../data/celebrate'
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Pencil, Plus, Columns3, List, GanttChart } from 'lucide-react'
@@ -96,7 +97,7 @@ export default function ProjectDetail() {
           columns={TASK_STATUSES}
           items={filtered.filter((t) => t.type !== 'Epic' && t.type !== 'Subtask')}
           groupBy="status"
-          onMove={(taskId, status) => update('tasks', taskId, { status })}
+          onMove={(taskId, status) => { if (status === 'Done' && tasks.find((x) => x.id === taskId)?.status !== 'Done') celebrate(); update('tasks', taskId, { status }) }}
           onAdd={canAdd ? (status) => openCreate({ projectId: id, status }) : undefined}
           renderCard={(t) => {
             const due = dueLabel(t.due, t.status === 'Done')

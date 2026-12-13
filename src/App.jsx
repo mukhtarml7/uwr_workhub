@@ -1,6 +1,6 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { ChevronRight, ListChecks, GanttChart, Plus, Search, Rocket, LogOut, X, Loader2, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, Bot, CalendarClock, School, CalendarCheck, BarChart3 } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronRight, ListChecks, GanttChart, Plus, Search, Rocket, LogOut, X, Loader2, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, Bot, CalendarClock, School, CalendarCheck, BarChart3, Sun, Moon, Monitor, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Avatar } from './components/ui'
 import Dashboard from './pages/Dashboard'
 import Projects from './pages/Projects'
@@ -24,6 +24,10 @@ import CreateIssue, { openCreate } from './components/CreateIssue'
 import CommandPalette from './components/CommandPalette'
 import { useStore } from './data/store'
 import { logout } from './components/AuthGate'
+import Inbox from './components/Inbox'
+import Shortcuts, { openShortcuts } from './components/Shortcuts'
+import { getThemeChoice, setTheme } from './data/theme'
+import { today } from './data/dates'
 
 const SECTIONS = [
   { title: '', items: [
@@ -59,21 +63,49 @@ const titleFor = (pathname, projects) => {
   return [hit?.label ?? 'WorkHub']
 }
 
-function UserMenu() {
-  const { me, memberName, live } = useStore()
+const ROLE_LABEL = { admin: 'Admin', ops: 'Ops admin', trainer: 'Trainer', member: 'Member' }
+const THEMES = [['light', Sun, 'Light'], ['dark', Moon, 'Dark'], ['system', Monitor, 'Auto']]
+
+function ThemeSwitch() {
+  const [choice, setChoice] = useState(getThemeChoice)
+  useEffect(() => {
+    const on = () => setChoice(getThemeChoice())
+    window.addEventListener('wh-theme', on)
+    return () => window.removeEventListener('wh-theme', on)
+  }, [])
+  return (
+    <div className="flex rounded-lg bg-white/[0.05] p-0.5">
+      {THEMES.map(([k, Icon, label]) => (
+        <button key={k} title={label} onClick={() => setTheme(k)}
+          className={`flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md text-xs transition ${choice === k ? 'bg-zinc-900 font-medium text-zinc-100 shadow-[0_1px_2px_rgb(0_0_0/0.08)]' : 'text-zinc-500 hover:text-zinc-300'}`}>
+          <Icon size={13} /> {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function UserMenu({ compact = false, up = false }) {
+  const { me, memberName, live, myAccess } = useStore()
   const [open, setOpen] = useState(false)
   const name = me ? memberName(me) : 'You'
   return (
     <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 rounded-lg p-1 pr-2 text-sm text-zinc-300 transition hover:bg-white/[0.06]">
-        <Avatar name={name} size="h-7 w-7" />
-        <span className="hidden max-w-28 truncate lg:block">{name}</span>
+      <button onClick={() => setOpen((o) => !o)} className={`flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left text-sm text-zinc-300 transition hover:bg-white/[0.06] ${compact ? 'justify-center' : ''}`}>
+        <Avatar name={name} size="h-8 w-8" />
+        {!compact && <span className="min-w-0 flex-1 leading-tight">
+          <span className="block truncate text-[13px] font-medium text-zinc-100">{name}</span>
+          <span className="block text-[11px] text-zinc-500">{ROLE_LABEL[myAccess] ?? 'Member'}</span>
+        </span>}
+        {!compact && <ChevronsUpDown size={14} className="text-zinc-500" />}
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="anim-pop panel absolute right-0 top-11 z-50 w-56 p-1.5">
+          <div className={`anim-pop panel absolute z-50 w-60 p-1.5 shadow-xl ${up ? 'bottom-12 left-0' : 'right-0 top-11'}`}>
             <p className="px-2.5 py-2 text-xs text-zinc-500">{live ? 'Live workspace, shared with the team' : 'Demo data, saved in this browser'}</p>
+            <div className="px-1.5 pb-1.5"><ThemeSwitch /></div>
+            <button onClick={() => { setOpen(false); openShortcuts() }} className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-sm text-zinc-300 hover:bg-white/[0.06]"><Keyboard size={15} /> Keyboard shortcuts <kbd className="ml-auto rounded border border-zinc-700 px-1.5 font-sans text-[10px] text-zinc-500">?</kbd></button>
             {live && <button onClick={logout} className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-sm text-zinc-300 hover:bg-white/[0.06]"><LogOut size={15} /> Log out</button>}
           </div>
         </>
@@ -83,59 +115,84 @@ function UserMenu() {
 }
 
 export default function App() {
-  const { loading, error, clearError, projects, myAccess } = useStore()
+  const { loading, error, clearError, projects, myAccess, me, tasks, sessions } = useStore()
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('wh-nav') === 'mini')
   const allowed = (n) => !n.roles || n.roles.includes(myAccess)
   const { pathname } = useLocation()
   if (pathname === '/mission') return loading ? null : <Mission />
   const [section, page] = titleFor(pathname, projects)
   const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform)
+  const t0 = today()
+  const counts = {
+    '/issues': tasks.filter((t) => t.assigneeId === me && t.status !== 'Done').length,
+    '/sessions': sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date <= t0).length,
+  }
+  const toggleNav = () => setCollapsed((c) => { localStorage.setItem('wh-nav', c ? 'full' : 'mini'); return !c })
   return (
     <div className="flex h-full">
-      <aside className="hidden w-[232px] shrink-0 flex-col border-r border-zinc-700/70 bg-zinc-900 md:flex">
-        <div className="flex h-14 items-center gap-2.5 px-4">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-400 to-brand-600 text-snow shadow-[0_4px_14px_-4px_rgb(99_130_246/0.7)]"><Bot size={17} /></span>
-          <div className="leading-tight">
+      <aside className={`hidden shrink-0 flex-col border-r border-zinc-700/70 bg-zinc-900 transition-[width] duration-200 md:flex ${collapsed ? 'w-[64px]' : 'w-[240px]'}`}>
+        <div className={`flex h-14 items-center gap-2.5 ${collapsed ? 'justify-center px-2' : 'px-4'}`}>
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-brand-400 to-brand-600 text-snow shadow-[0_4px_14px_-4px_rgb(99_130_246/0.7)]"><Bot size={17} /></span>
+          {!collapsed && <div className="min-w-0 flex-1 leading-tight">
             <p className="text-sm font-semibold tracking-tight text-zinc-100">WorkHub</p>
-            <p className="text-[11px] text-zinc-500">Unique World Robotics</p>
-          </div>
+            <p className="truncate text-[11px] text-zinc-500">Unique World Robotics</p>
+          </div>}
+          {!collapsed && <button onClick={toggleNav} title="Collapse sidebar" className="rounded-md p-1 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-200"><PanelLeftClose size={16} /></button>}
         </div>
-        <nav className="flex-1 overflow-y-auto px-3 py-2">
-          {SECTIONS.map((sec) => (
+        {collapsed && <button onClick={toggleNav} title="Expand sidebar" className="mx-auto mb-1 rounded-md p-1.5 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-200"><PanelLeftOpen size={16} /></button>}
+        <nav className={`flex-1 overflow-y-auto py-2 ${collapsed ? 'px-2' : 'px-3'}`}>
+          {SECTIONS.map((sec) => {
+            const items = sec.items.filter(allowed)
+            if (!items.length) return null
+            return (
             <div key={sec.title || 'main'} className="mb-4">
-              {sec.title && <p className="mb-1 px-2.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-zinc-600">{sec.title}</p>}
-              {sec.items.filter(allowed).map(({ to, label, icon: Icon, end }) => (
+              {sec.title && (collapsed
+                ? <div className="mx-2 mb-2 border-t border-zinc-700/70" />
+                : <p className="mb-1 px-2.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-zinc-500">{sec.title}</p>)}
+              {items.map(({ to, label, icon: Icon, end }) => (
                 <NavLink
-                  key={to} to={to} end={end}
+                  key={to} to={to} end={end} title={collapsed ? label : undefined}
                   className={({ isActive }) =>
-                    `group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition duration-150 ${isActive ? 'bg-white/[0.06] font-medium text-zinc-100' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`
+                    `group relative flex h-8 items-center gap-2.5 rounded-md text-[13px] transition duration-150 ${collapsed ? 'justify-center' : 'px-2.5'} ${isActive ? 'bg-brand-500/10 font-medium text-zinc-100' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`
                   }
                 >
                   {({ isActive }) => (<>
-                    <span className={`absolute -left-3 h-4 w-[3px] rounded-r-full bg-brand-500 transition-opacity ${isActive ? 'opacity-100' : 'opacity-0'}`} />
-                    <Icon size={16} className={isActive ? 'text-brand-400' : 'text-zinc-500 group-hover:text-zinc-300'} /> {label}
+                    <Icon size={16} className={isActive ? 'text-brand-500' : 'text-zinc-500 group-hover:text-zinc-300'} />
+                    {!collapsed && <span className="flex-1 truncate">{label}</span>}
+                    {counts[to] > 0 && (collapsed
+                      ? <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-brand-500" />
+                      : <span className={`rounded-full px-1.5 text-[11px] font-medium tabular-nums ${isActive ? 'bg-brand-500 text-snow' : 'bg-white/[0.06] text-zinc-400'}`}>{counts[to]}</span>)}
                   </>)}
                 </NavLink>
               ))}
             </div>
-          ))}
+            )
+          })}
         </nav>
-        <p className="px-5 pb-4 text-[11px] text-zinc-600">v0.9</p>
+        <div className={`border-t border-zinc-700/70 ${collapsed ? 'p-2' : 'p-3'}`}>
+          <UserMenu compact={collapsed} up />
+          {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
+            <span>v1.0</span>
+            <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
+          </div>}
+        </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-zinc-700/70 bg-zinc-900/85 px-4 backdrop-blur lg:px-6">
+        <header className="relative z-30 flex h-14 shrink-0 items-center gap-3 border-b border-zinc-700/70 bg-zinc-900/85 px-4 backdrop-blur lg:px-6">
           <div className="flex min-w-0 items-center gap-2 text-sm">
             <span className={page ? 'text-zinc-500' : 'font-medium text-zinc-200'}>{section}</span>
             {page && <><ChevronRight size={14} className="text-zinc-600" /><span className="truncate font-medium text-zinc-200">{page}</span></>}
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1.5">
             <button onClick={() => window.dispatchEvent(new Event('wh:palette'))}
-              className="hidden h-9 w-72 items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-sm text-zinc-500 transition hover:border-white/15 hover:text-zinc-300 sm:flex">
-              <Search size={15} /> Search issues, projects…
-              <kbd className="ml-auto rounded border border-white/10 px-1.5 font-sans text-[10px] text-zinc-500">{isMac ? '⌘' : 'Ctrl'} K</kbd>
+              className="hidden h-9 w-64 items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-sm text-zinc-500 transition hover:border-white/15 hover:text-zinc-300 sm:flex lg:w-80">
+              <Search size={15} /> Search or jump to…
+              <kbd className="ml-auto rounded border border-zinc-700 px-1.5 font-sans text-[10px] text-zinc-500">{isMac ? '⌘' : 'Ctrl'} K</kbd>
             </button>
-            <button onClick={() => openCreate()} className="btn-primary"><Plus size={16} /> Create</button>
-            <UserMenu />
+            <Inbox />
+            <button onClick={() => openCreate()} className="btn-primary ml-1"><Plus size={16} /> <span className="hidden sm:inline">Create</span></button>
+            <div className="md:hidden"><UserMenu compact /></div>
           </div>
         </header>
         <nav className="flex gap-1 overflow-x-auto border-b border-white/[0.06] p-2 md:hidden">
@@ -175,6 +232,7 @@ export default function App() {
         <IssueDrawer />
         <CreateIssue />
         <CommandPalette />
+        <Shortcuts />
       </div>
     </div>
   )

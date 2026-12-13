@@ -38,7 +38,7 @@ export default function CommandPalette() {
   if (!open) return null
   const go = (r) => { setOpen(false); r?.run() }
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-zinc-100/25 p-4 pt-[12vh] backdrop-blur-[2px]" onMouseDown={() => setOpen(false)}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/30 p-4 pt-[12vh] backdrop-blur-[2px]" onMouseDown={() => setOpen(false)}>
       <div className="panel w-full max-w-xl overflow-hidden bg-zinc-900 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-white/10 px-4">
           <Search size={16} className="text-zinc-500" />

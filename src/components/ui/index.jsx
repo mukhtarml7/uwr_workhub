@@ -48,7 +48,7 @@ export function Modal({ open, title, onClose, children }) {
   if (!open) return null
   // Portal to <body> so page animations (transforms) never clip or offset the overlay.
   return createPortal(
-    <div className="anim-fade fixed inset-0 z-50 flex justify-center overflow-y-auto bg-zinc-100/25 p-4 backdrop-blur-[2px]" onMouseDown={onClose}>
+    <div className="anim-fade fixed inset-0 z-50 flex justify-center overflow-y-auto bg-slate-950/30 p-4 backdrop-blur-[2px]" onMouseDown={onClose}>
       <div className="anim-pop panel my-auto h-fit w-full max-w-lg p-6 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-base font-semibold tracking-tight">{title}</h2>
