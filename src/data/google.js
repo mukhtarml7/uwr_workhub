@@ -12,7 +12,7 @@ export async function connectGoogle() {
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: `${window.location.origin}/integrations`,
+      redirectTo: window.location.origin, // same return address as normal Google login (already allowed in Supabase)
       scopes: GOOGLE_SCOPES,
       queryParams: { access_type: 'offline', prompt: 'consent' },
     },
@@ -31,7 +31,8 @@ export async function captureGoogleToken(session) {
   const { data, error } = await supabase.functions.invoke('wh-google', { body: { job: 'store', refresh_token: token } })
   const result = error ? { error: (await error.context?.json?.().catch(() => null))?.error || error.message } : data
   localStorage.setItem(RESULT, JSON.stringify(result))
-  window.dispatchEvent(new Event('wh-google'))
+  if (window.location.pathname !== '/integrations') window.location.assign('/integrations')
+  else window.dispatchEvent(new Event('wh-google'))
 }
 
 export function takeGoogleResult() {
