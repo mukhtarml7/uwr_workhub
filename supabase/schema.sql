@@ -324,3 +324,149 @@ create trigger wh_tasks_delete_subtasks before delete on public.wh_tasks
   for each row execute function wh_tasks_delete_subtasks();
 revoke execute on function public.wh_tasks_delete_subtasks() from public, anon, authenticated;
 create index if not exists wh_tasks_parent on public.wh_tasks(parent_id);
+
+-- =====================================================================
+-- v4: integrations
+--   * calendar feed tokens (Google Calendar subscribes to a private link)
+--   * attachments on issues: Drive/web links and uploaded files (bucket wh-files)
+--   * contact settings for alerts (phone, email/WhatsApp on or off)
+-- =====================================================================
+alter table public.wh_members add column if not exists phone text not null default '';
+alter table public.wh_members add column if not exists notify_email boolean not null default true;
+alter table public.wh_members add column if not exists notify_whatsapp boolean not null default false;
+
+-- Private calendar links. Nobody reads this table directly: the functions below hand
+-- each person only their own token, and the wh-ical edge function checks it.
+create table if not exists public.wh_calendar_tokens (
+  member_id uuid primary key references public.wh_members(id) on delete cascade,
+  token text not null unique default encode(extensions.gen_random_bytes(18), 'hex'),
+  created_at timestamptz not null default now()
+);
+alter table public.wh_calendar_tokens enable row level security;
+
+create or replace function public.wh_calendar_token(p_reset boolean default false) returns text
+language plpgsql security definer set search_path = public as $$
+declare me uuid := (wh_me()).id; t text;
+begin
+  if me is null then raise exception 'Not a WorkHub member.'; end if;
+  if p_reset then delete from wh_calendar_tokens where member_id = me; end if;
+  insert into wh_calendar_tokens (member_id) values (me) on conflict (member_id) do nothing;
+  select token into t from wh_calendar_tokens where member_id = me;
+  return t;
+end $$;
+revoke execute on function public.wh_calendar_token(boolean) from public, anon;
+grant execute on function public.wh_calendar_token(boolean) to authenticated;
+
+create table if not exists public.wh_attachments (
+  id uuid primary key default gen_random_uuid(),
+  task_id uuid not null references public.wh_tasks(id) on delete cascade,
+  kind text not null default 'link' check (kind in ('link','file')),
+  name text not null check (length(name) between 1 and 300),
+  url text not null default '',
+  path text not null default '',
+  size bigint not null default 0,
+  mime text not null default '',
+  author_id uuid references public.wh_members(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (kind = 'file' or url ~* '^https?://')
+);
+create index if not exists wh_attachments_task on public.wh_attachments(task_id, created_at);
+
+create or replace function public.wh_attachments_before() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then new.author_id := (wh_me()).id; end if;
+  if tg_op = 'UPDATE' then new.author_id := old.author_id; new.task_id := old.task_id; new.path := old.path; end if;
+  return new;
+end $$;
+drop trigger if exists wh_attachments_before on public.wh_attachments;
+create trigger wh_attachments_before before insert or update on public.wh_attachments
+  for each row execute function wh_attachments_before();
+revoke execute on function public.wh_attachments_before() from public, anon, authenticated;
+
+alter table public.wh_attachments enable row level security;
+drop policy if exists wh_attachments_read on public.wh_attachments;
+create policy wh_attachments_read on public.wh_attachments for select to authenticated using (wh_is_member());
+drop policy if exists wh_attachments_add on public.wh_attachments;
+create policy wh_attachments_add on public.wh_attachments for insert to authenticated with check (wh_is_member());
+drop policy if exists wh_attachments_edit on public.wh_attachments;
+create policy wh_attachments_edit on public.wh_attachments for update to authenticated
+  using (author_id = (wh_me()).id or wh_is_admin()) with check (wh_is_member());
+drop policy if exists wh_attachments_delete on public.wh_attachments;
+create policy wh_attachments_delete on public.wh_attachments for delete to authenticated
+  using (author_id = (wh_me()).id or wh_is_admin());
+
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'wh_attachments') then
+    alter publication supabase_realtime add table public.wh_attachments;
+  end if;
+end $$;
+
+-- Private file bucket (50 MB per file). Only WorkHub members can read or upload.
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('wh-files', 'wh-files', false, 52428800)
+on conflict (id) do nothing;
+
+drop policy if exists wh_files_read on storage.objects;
+create policy wh_files_read on storage.objects for select to authenticated
+  using (bucket_id = 'wh-files' and public.wh_is_member());
+drop policy if exists wh_files_add on storage.objects;
+create policy wh_files_add on storage.objects for insert to authenticated
+  with check (bucket_id = 'wh-files' and public.wh_is_member());
+drop policy if exists wh_files_delete on storage.objects;
+create policy wh_files_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'wh-files' and public.wh_is_member()
+         and (owner_id = auth.uid()::text or public.wh_is_admin()));
+
+-- =====================================================================
+-- v5: alerts (email digest + WhatsApp). The wh-notify edge function sends them.
+--   * wh_settings holds a private secret the database uses to call wh-notify (no one can read it via the API)
+--   * pg_cron runs the digest at 07:00 Dubai time, Monday to Friday
+--   * a trigger asks wh-notify to WhatsApp someone when an issue is assigned to them
+-- =====================================================================
+create extension if not exists pg_net;
+create extension if not exists pg_cron;
+
+create table if not exists public.wh_settings (
+  key text primary key,
+  value text not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.wh_settings enable row level security; -- no policies: only the server reads it
+insert into public.wh_settings (key, value) values ('cron_secret', encode(extensions.gen_random_bytes(24), 'hex'))
+on conflict (key) do nothing;
+insert into public.wh_settings (key, value) values ('notify_url', 'https://aeymjfdezcaqthyruxuw.supabase.co/functions/v1/wh-notify')
+on conflict (key) do nothing;
+
+create or replace function public.wh_call_notify(p_body jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare u text; s text;
+begin
+  select value into u from wh_settings where key = 'notify_url';
+  select value into s from wh_settings where key = 'cron_secret';
+  if u is null or s is null then return; end if;
+  perform net.http_post(url := u, body := p_body,
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-wh-cron', s), timeout_milliseconds := 20000);
+end $$;
+revoke execute on function public.wh_call_notify(jsonb) from public, anon, authenticated;
+
+create or replace function public.wh_tasks_notify() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.assignee_id is not null
+     and (tg_op = 'INSERT' or new.assignee_id is distinct from old.assignee_id)
+     and new.assignee_id is distinct from (wh_me()).id
+     and new.status <> 'Done' then
+    perform wh_call_notify(jsonb_build_object('job', 'assigned', 'task_id', new.id));
+  end if;
+  return new;
+end $$;
+revoke execute on function public.wh_tasks_notify() from public, anon, authenticated;
+drop trigger if exists wh_tasks_notify on public.wh_tasks;
+create trigger wh_tasks_notify after insert or update of assignee_id on public.wh_tasks
+  for each row execute function wh_tasks_notify();
+
+-- 03:00 UTC = 07:00 in Dubai.
+select cron.unschedule(jobid) from cron.job where jobname = 'wh-daily-digest';
+select cron.schedule('wh-daily-digest', '0 3 * * 1-5', $$select public.wh_call_notify('{"job":"digest"}'::jsonb)$$);

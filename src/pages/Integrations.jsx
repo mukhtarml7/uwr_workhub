@@ -1,35 +1,75 @@
-import { CalendarDays, FolderOpen, MessageCircle, Hash, Sheet, Mail, Database } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { CalendarDays, FolderOpen, MessageCircle, Hash, Sheet, Mail, Database, ArrowRight, Loader2 } from 'lucide-react'
 import { useStore } from '../data/store'
+import { supabase } from '../data/supabase'
 import { PageHeader } from '../components/ui'
 
-// Roadmap for integrations. Each needs the Supabase backend (or similar) to hold API keys safely.
-const INTEGRATIONS = [
-  { name: 'Supabase', icon: Database, what: 'Shared database, UWR Leave logins and live updates so everyone sees the same data.', status: 'Connected' },
-  { name: 'Google Calendar', icon: CalendarDays, what: 'Training sessions and deadlines appear in trainers’ calendars automatically.', status: 'Planned' },
-  { name: 'Google Drive', icon: FolderOpen, what: 'Attach curriculum files and lesson plans to content items and projects.', status: 'Planned' },
-  { name: 'WhatsApp', icon: MessageCircle, what: 'Reminders to trainers and alerts when a task becomes overdue.', status: 'Planned' },
-  { name: 'Slack', icon: Hash, what: 'Post status changes and a daily digest to a team channel.', status: 'Planned' },
-  { name: 'Google Sheets / CSV', icon: Sheet, what: 'Import existing trackers and export reports.', status: 'Planned' },
-  { name: 'Email digest', icon: Mail, what: 'Weekly summary of due work for each person.', status: 'Planned' },
-]
+const STATUS_CLS = {
+  Connected: 'bg-emerald-500/15 text-emerald-400',
+  'Needs setup': 'bg-amber-500/15 text-amber-400',
+  Later: 'bg-white/5 text-zinc-400',
+}
 
 export default function Integrations() {
-  const { reset, live } = useStore()
+  const { reset, live, members, me } = useStore()
+  const [ch, setCh] = useState(null)
+  const [test, setTest] = useState('')
+  const [testing, setTesting] = useState(false)
+  const isAdmin = members.find((m) => m.id === me)?.access === 'admin'
+
+  useEffect(() => {
+    if (!live) return
+    supabase.functions.invoke('wh-notify', { body: { job: 'status' } }).then(({ data }) => setCh(data || { email: false, whatsapp: false }))
+  }, [live])
+
+  const sendTest = async () => {
+    setTesting(true); setTest('')
+    const { data, error } = await supabase.functions.invoke('wh-notify', { body: { job: 'test' } })
+    setTesting(false)
+    if (error) { setTest(error.message); return }
+    if (data.errors?.length) { setTest(data.errors[0]); return }
+    setTest(data.skipped ? 'Nothing is due for you this week, so there was nothing to send.' : `Sent: ${data.email} email, ${data.whatsapp} WhatsApp.`)
+  }
+
+  const withPhone = members.filter((m) => m.phone).length
+  const cards = [
+    { name: 'Supabase', icon: Database, status: live ? 'Connected' : 'Later', what: 'Shared database, UWR Leave logins and live updates, so everyone sees the same data.' },
+    { name: 'Google Calendar', icon: CalendarDays, status: 'Connected', what: 'Each person gets a private calendar link. Their issues, training sessions and deadlines appear in Google Calendar and stay up to date.', to: '/calendar', cta: 'Get my calendar link' },
+    { name: 'Google Drive & files', icon: FolderOpen, status: 'Connected', what: 'Attach Drive, Docs, Sheets and Slides links, or upload files (up to 50 MB) on any issue. Open an issue and use Attachments.', to: '/issues', cta: 'Open issues' },
+    { name: 'Google Sheets / CSV', icon: Sheet, status: 'Connected', what: 'Import issues from a Google Sheet link or a CSV file, with column matching. Export any filtered list to CSV.', to: '/issues', cta: 'Import or export' },
+    { name: 'Email digest', icon: Mail, status: ch?.email ? 'Connected' : 'Needs setup', what: 'At 7:00 every weekday, each person gets their overdue items, today’s work, the next 7 days and their training sessions.', note: ch && !ch.email ? 'Waiting for the Resend sender address and API key.' : '' },
+    { name: 'WhatsApp alerts', icon: MessageCircle, status: ch?.whatsapp ? 'Connected' : 'Needs setup', what: 'A WhatsApp message when an issue is assigned to someone, and the morning summary. Turn it on per person under Team.', note: `${withPhone} of ${members.length} people have a WhatsApp number.${ch && !ch.whatsapp ? ' Waiting for the WhatsApp account details.' : ''}`, to: '/team', cta: 'Add numbers' },
+    { name: 'Slack', icon: Hash, status: 'Later', what: 'Status changes and a daily digest in a team channel. Not planned for now.' },
+  ]
+
   return (
     <>
-      <PageHeader title="Integrations" subtitle="What will connect to WorkHub. Tell us which ones matter most." />
+      <PageHeader title="Integrations" subtitle="Tools connected to WorkHub, and what each one does." />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {INTEGRATIONS.map(({ name, icon: Icon, what, status }) => (
-          <div key={name} className="anim-item lift panel p-5">
+        {cards.map(({ name, icon: Icon, what, status, note, to, cta }) => (
+          <div key={name} className="anim-item lift panel flex flex-col p-5">
             <div className="flex items-center justify-between">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/5 text-zinc-300"><Icon size={19} /></span>
-              <span className={`rounded-full px-2 py-0.5 text-xs ${status === 'Connected' ? 'bg-brand-500/20 text-brand-400' : 'bg-white/5 text-zinc-400'}`}>{status}</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLS[status]}`}>{live && !ch && (name === 'Email digest' || name === 'WhatsApp alerts') ? '…' : status}</span>
             </div>
             <h3 className="mt-4 font-medium">{name}</h3>
-            <p className="mt-1 text-sm text-zinc-400">{what}</p>
+            <p className="mt-1 flex-1 text-sm text-zinc-400">{what}</p>
+            {note && <p className="mt-2 text-xs text-zinc-500">{note}</p>}
+            {to && <Link to={to} className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-brand-400 hover:underline">{cta} <ArrowRight size={14} /></Link>}
           </div>
         ))}
       </div>
+      {live && isAdmin && (ch?.email || ch?.whatsapp) && (
+        <div className="mt-6 panel flex flex-wrap items-center justify-between gap-3 p-5">
+          <div>
+            <h3 className="font-medium">Send me a test</h3>
+            <p className="mt-1 text-sm text-zinc-400">Sends your own morning summary now, by email and WhatsApp (if you have a number).</p>
+            {test && <p className="mt-2 text-sm text-zinc-300">{test}</p>}
+          </div>
+          <button className="btn-primary" disabled={testing} onClick={sendTest}>{testing && <Loader2 size={15} className="animate-spin" />} Send test</button>
+        </div>
+      )}
       {!live && <div className="mt-10 panel p-5">
         <h3 className="font-medium">Sample data</h3>
         <p className="mt-1 text-sm text-zinc-400">Data is saved in this browser only for now. Reset brings back the sample projects and people.</p>

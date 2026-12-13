@@ -86,7 +86,7 @@ export function RecordForm({ fields, initial, onSubmit, onDelete, submitLabel = 
             <textarea id={f.name} name={f.name} rows={3} defaultValue={initial?.[f.name] ?? ''} className="input" />
           ) : (
             <input
-              id={f.name} name={f.name} type={f.type || 'text'} required={f.required} step={f.step}
+              id={f.name} name={f.name} type={f.type || 'text'} required={f.required} step={f.step} placeholder={f.placeholder}
               defaultValue={initial?.[f.name] ?? ''} className="input"
             />
           )}

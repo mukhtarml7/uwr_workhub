@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { X, Trash2, Link2, MessageSquare, History, Plus, Check } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar } from './ui'
+import Attachments from './Attachments'
 import { TypeIcon, relTime, useOpenIssue, isSub, subtasksOf } from './issues'
 import { ISSUE_TYPES, PRIORITIES, TASK_STATUSES } from '../data/constants'
 
@@ -205,6 +206,8 @@ export default function IssueDrawer() {
               </ul>
             </div>
           )}
+
+          <Attachments issue={issue} />
 
           <div className="mt-6 flex gap-1 border-b border-white/10">
             {[['comments', `Comments (${thread.length})`, MessageSquare], ['history', 'History', History]].map(([k, label, Icon]) => (

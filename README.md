@@ -80,3 +80,11 @@ VITE_DEMO=1 npm run dev   # sample data, nothing saved to Supabase
 2. Google Drive attachments for content and projects
 3. WhatsApp / Slack alerts for due and overdue work
 4. CSV / Google Sheets import and export
+
+## Integrations (v0.5)
+- **Google Calendar:** Calendar → "Add to Google Calendar" gives each person a private feed (edge function `wh-ical`).
+- **Google Drive & files:** Attachments on every issue: Drive/Docs/Sheets links, or uploads to the private `wh-files` bucket.
+- **Google Sheets / CSV:** Issues → Import (Sheet link via edge function `wh-sheet`, or a CSV file) and Export.
+- **Email digest & WhatsApp:** edge function `wh-notify`, run at 07:00 Dubai Mon–Fri by pg_cron, plus a WhatsApp alert on assignment.
+  Switched on by Edge Function secrets: `RESEND_API_KEY` + `WH_EMAIL_FROM`; `WA_TOKEN` + `WA_PHONE_ID` (+ `WA_TEMPLATE`) or `TWILIO_SID` + `TWILIO_TOKEN` + `TWILIO_FROM`.
+Edge function sources are in `supabase/functions/`.

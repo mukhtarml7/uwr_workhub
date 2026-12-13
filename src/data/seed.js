@@ -55,5 +55,8 @@ export function seedData() {
     { id: 'c4', title: 'Starter kit assembly guide', type: 'Kit guide', stage: 'Published', ownerId: 'm5', reviewerId: 'm1', due: day(-10), link: '' },
     { id: 'c5', title: 'Term 1 assessment', type: 'Assessment', stage: 'Approved', ownerId: 'm4', reviewerId: 'm1', due: day(3), link: '' },
   ]
-  return { members, projects, tasks, trainings, content, comments, activity }
+  const attachments = [
+    { id: 'a1', taskId: 't2', kind: 'link', name: 'Lesson plan (Google Doc)', url: 'https://docs.google.com/document/d/example', size: 0, authorId: members[0].id, createdAt: new Date().toISOString() },
+  ]
+  return { members, projects, tasks, trainings, content, comments, attachments, activity }
 }

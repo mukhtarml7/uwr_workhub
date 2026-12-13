@@ -11,7 +11,12 @@ const fields = [
   { name: 'team', label: 'Team', type: 'select', options: TEAMS },
   { name: 'email', label: 'Login email (same as UWR Leave)', type: 'email', required: true },
   { name: 'access', label: 'Access', type: 'select', options: [{ value: 'member', label: 'Member' }, { value: 'admin', label: 'Admin (can manage the team)' }] },
+  { name: 'phone', label: 'WhatsApp number (with country code)', placeholder: '+971 50 123 4567' },
+  { name: 'notifyEmail', label: 'Email digest', type: 'select', options: [{ value: 'true', label: 'On' }, { value: 'false', label: 'Off' }] },
+  { name: 'notifyWhatsapp', label: 'WhatsApp alerts', type: 'select', options: [{ value: 'true', label: 'On' }, { value: 'false', label: 'Off' }] },
 ]
+const toForm = (m) => ({ ...m, notifyEmail: String(m.notifyEmail ?? true), notifyWhatsapp: String(m.notifyWhatsapp ?? false) })
+const fromForm = (d) => ({ ...d, phone: (d.phone || '').replace(/[^\d+]/g, ''), notifyEmail: d.notifyEmail !== 'false', notifyWhatsapp: d.notifyWhatsapp === 'true' })
 
 export default function Team() {
   const { members, tasks, trainings, content, add, update, remove } = useStore()
@@ -52,8 +57,8 @@ export default function Team() {
       <Modal open={!!editing} title={editing === 'new' ? 'Add person' : 'Edit person'} onClose={() => setEditing(null)}>
         <RecordForm
           fields={fields}
-          initial={editing === 'new' ? { team: 'Technical', access: 'member' } : editing}
-          onSubmit={(data) => { if (editing === 'new') add('members', data); else update('members', editing.id, data); setEditing(null) }}
+          initial={editing === 'new' ? { team: 'Technical', access: 'member', notifyEmail: 'true', notifyWhatsapp: 'false' } : editing && toForm(editing)}
+          onSubmit={(raw) => { const data = fromForm(raw); if (editing === 'new') add('members', data); else update('members', editing.id, data); setEditing(null) }}
           onDelete={editing && editing !== 'new' ? () => { remove('members', editing.id); setEditing(null) } : undefined}
         />
       </Modal>

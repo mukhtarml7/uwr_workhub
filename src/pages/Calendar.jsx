@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useStore } from '../data/store'
 import { PageHeader } from '../components/ui'
 import { today } from '../data/dates'
+import CalendarSubscribe from '../components/CalendarSubscribe'
 
 const KIND_STYLE = {
   task: 'bg-brand-500/15 text-brand-400',
@@ -38,6 +39,7 @@ export default function CalendarPage() {
         subtitle="Tasks, training sessions, content deadlines and project due dates."
         action={
           <div className="flex items-center gap-2">
+            <CalendarSubscribe />
             <button className="btn-ghost p-2" onClick={() => shift(-1)} aria-label="Previous month"><ChevronLeft size={16} /></button>
             <span className="w-36 text-center text-sm font-medium">{cursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</span>
             <button className="btn-ghost p-2" onClick={() => shift(1)} aria-label="Next month"><ChevronRight size={16} /></button>

@@ -107,7 +107,7 @@ export default function App() {
             </div>
           ))}
         </nav>
-        <p className="px-5 pb-4 text-[11px] text-zinc-600">v0.4</p>
+        <p className="px-5 pb-4 text-[11px] text-zinc-600">v0.5</p>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">

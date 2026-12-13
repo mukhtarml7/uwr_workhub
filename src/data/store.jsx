@@ -7,7 +7,7 @@ import { supabase, TABLES, toRow, fromRow } from './supabase'
 
 const KEY = 'uwr-workhub-v3'
 const COLLECTIONS = Object.keys(TABLES)
-const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], activity: [] }
+const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], activity: [] }
 const StoreContext = createContext(null)
 
 const loadLocal = () => {
@@ -73,7 +73,7 @@ export function StoreProvider({ children }) {
           next.projects = prev.projects.map((x) => (x.id === record.projectId ? { ...x, seq: record.number } : x))
           next.activity = [...prev.activity, { id: uid(), taskId: record.id, actorId: meRef.current, field: 'created', newValue: record.title, createdAt: record.createdAt }]
         }
-        if (collection === 'comments') record.authorId = meRef.current
+        if (collection === 'comments' || collection === 'attachments') record.authorId = meRef.current
         next[collection] = [...prev[collection], record]
         return next
       })
@@ -112,6 +112,7 @@ export function StoreProvider({ children }) {
       if (collection === 'tasks') {
         next.tasks = next.tasks.filter((t) => !(t.parentId === id && t.type === 'Subtask')).map((t) => (t.parentId === id ? { ...t, parentId: '' } : t))
         next.comments = prev.comments.filter((c) => c.taskId !== id)
+        next.attachments = (prev.attachments || []).filter((a) => a.taskId !== id)
       }
       return next
     })
