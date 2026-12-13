@@ -32,14 +32,13 @@ export default function Integrations() {
     setTest(data.skipped ? 'Nothing is due for you this week, so there was nothing to send.' : `Sent: ${data.email} email, ${data.whatsapp} WhatsApp.`)
   }
 
-  const withPhone = members.filter((m) => m.phone).length
   const cards = [
     { name: 'Supabase', icon: Database, status: live ? 'Connected' : 'Later', what: 'Shared database, UWR Leave logins and live updates, so everyone sees the same data.' },
     { name: 'Google Calendar', icon: CalendarDays, status: 'Connected', what: 'Each person gets a private calendar link. Their issues, training sessions and deadlines appear in Google Calendar and stay up to date.', to: '/calendar', cta: 'Get my calendar link' },
     { name: 'Google Drive & files', icon: FolderOpen, status: 'Connected', what: 'Attach Drive, Docs, Sheets and Slides links, or upload files (up to 50 MB) on any issue. Open an issue and use Attachments.', to: '/issues', cta: 'Open issues' },
     { name: 'Google Sheets / CSV', icon: Sheet, status: 'Connected', what: 'Import issues from a Google Sheet link or a CSV file, with column matching. Export any filtered list to CSV.', to: '/issues', cta: 'Import or export' },
-    { name: 'Email digest', icon: Mail, status: ch?.email ? 'Connected' : 'Needs setup', what: 'At 7:00 every weekday, each person gets their overdue items, today’s work, the next 7 days and their training sessions.', note: ch && !ch.email ? 'Waiting for the Resend sender address and API key.' : '' },
-    { name: 'WhatsApp alerts', icon: MessageCircle, status: ch?.whatsapp ? 'Connected' : 'Needs setup', what: 'A WhatsApp message when an issue is assigned to someone, and the morning summary. Turn it on per person under Team.', note: `${withPhone} of ${members.length} people have a WhatsApp number.${ch && !ch.whatsapp ? ' Waiting for the WhatsApp account details.' : ''}`, to: '/team', cta: 'Add numbers' },
+    { name: 'Email digest', icon: Mail, status: ch?.email ? 'Connected' : 'Later', what: 'A 7:00 weekday summary of overdue work, sessions and feedback to log. Built and scheduled; switched off for now.' },
+    { name: 'WhatsApp alerts', icon: MessageCircle, status: ch?.whatsapp ? 'Connected' : 'Later', what: 'Alerts on assignment and the morning summary. Built; switched off for now.' },
     { name: 'Slack', icon: Hash, status: 'Later', what: 'Status changes and a daily digest in a team channel. Not planned for now.' },
   ]
 
