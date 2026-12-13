@@ -5,12 +5,19 @@ import { Avatar, Modal, PageHeader, RecordForm } from '../components/ui'
 import { TEAMS } from '../data/constants'
 import { daysFromToday } from '../data/dates'
 
+export const ACCESS_LABEL = { member: 'Member', trainer: 'Trainer', ops: 'Ops admin', admin: 'Admin' }
+const ACCESS_OPTIONS = [
+  { value: 'member', label: 'Member (works on issues)' },
+  { value: 'trainer', label: 'Trainer (availability, sessions, student feedback)' },
+  { value: 'ops', label: 'Ops admin (projects, scheduling, students)' },
+  { value: 'admin', label: 'Admin (everything, manages the team)' },
+]
 const fields = [
   { name: 'name', label: 'Name', required: true },
   { name: 'role', label: 'Job title' },
   { name: 'team', label: 'Team', type: 'select', options: TEAMS },
   { name: 'email', label: 'Login email (same as UWR Leave)', type: 'email', required: true },
-  { name: 'access', label: 'Access', type: 'select', options: [{ value: 'member', label: 'Member' }, { value: 'admin', label: 'Admin (can manage the team)' }] },
+  { name: 'access', label: 'Access', type: 'select', options: ACCESS_OPTIONS },
   { name: 'phone', label: 'WhatsApp number (with country code)', placeholder: '+971 50 123 4567' },
   { name: 'notifyEmail', label: 'Email digest', type: 'select', options: [{ value: 'true', label: 'On' }, { value: 'false', label: 'Off' }] },
   { name: 'notifyWhatsapp', label: 'WhatsApp alerts', type: 'select', options: [{ value: 'true', label: 'On' }, { value: 'false', label: 'Off' }] },
@@ -42,7 +49,7 @@ export default function Team() {
                 <button key={m.id} onClick={() => setEditing(m)} className="anim-item lift panel flex items-center gap-4 p-4 text-left">
                   <Avatar name={m.name} size="h-11 w-11" />
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium">{m.name}{m.access === 'admin' && <span className="ml-2 rounded-full bg-brand-500/15 px-1.5 py-0.5 text-[10px] text-brand-400">Admin</span>}</p>
+                    <p className="font-medium">{m.name}{m.access && m.access !== 'member' && <span className="ml-2 rounded-full bg-brand-500/15 px-1.5 py-0.5 text-[10px] text-brand-400">{ACCESS_LABEL[m.access]}</span>}</p>
                     <p className="truncate text-xs text-zinc-500">{m.role}</p>
                     <p className="mt-2 text-xs text-zinc-400">
                       {open.length} tasks{overdue > 0 && <span className="text-rose-400"> ({overdue} overdue)</span>} · {sessions} sessions · {items} content

@@ -13,10 +13,10 @@ import { projectFields } from './projectFields'
 
 const VIEWS = [['board', 'Board', Columns3], ['list', 'List', List], ['timeline', 'Timeline', GanttChart]]
 
-export function issueTimelineGroups(issues, { by, memberName, issueKey, tasks }) {
+export function issueTimelineGroups(issues, { by, memberName, issueKey, tasks, canAddIssue = () => true }) {
   const subProgress = (id) => { const k = tasks.filter((x) => x.parentId === id && x.type === 'Subtask'); return k.length ? k.filter((x) => x.status === 'Done').length / k.length : null }
   const toItem = (t, depth = 0) => ({
-    onAdd: t.type !== 'Epic' && !isSub(t) ? () => openCreate({ projectId: t.projectId, type: 'Subtask', parentId: t.id, assigneeId: t.assigneeId || '' }) : undefined,
+    onAdd: t.type !== 'Epic' && !isSub(t) && canAddIssue(t.projectId, t.id, 'Subtask') ? () => openCreate({ projectId: t.projectId, type: 'Subtask', parentId: t.id, assigneeId: t.assigneeId || '' }) : undefined,
     id: t.id, label: `${issueKey(t)} ${t.title}`, start: t.start || '', end: t.due || '', depth,
     color: TYPE_STYLE[t.type]?.color || '#2f8cff', done: t.status === 'Done',
     progress: t.type === 'Epic' ? (() => { const k = tasks.filter((x) => x.parentId === t.id && !isSub(x)); return k.length ? k.filter((x) => x.status === 'Done').length / k.length : 0 })() : t.status === 'Done' ? 1 : subProgress(t.id) ?? (t.status === 'Review' ? 0.75 : t.status === 'In progress' ? 0.4 : 0),
@@ -51,7 +51,7 @@ export default function ProjectDetail() {
   const [params, setParams] = useSearchParams()
   const view = params.get('view') || 'board'
   const store = useStore()
-  const { projects, tasks, members, update, remove, memberName, issueKey } = store
+  const { projects, tasks, members, update, remove, memberName, issueKey, canAddIssue, isOps, me } = store
   const openIssue = useOpenIssue()
   const [editing, setEditing] = useState(false)
   const [groupBy, setGroupBy] = useState('epic')
@@ -61,6 +61,7 @@ export default function ProjectDetail() {
   if (!project) return <p className="text-zinc-400">Project not found. <Link className="text-brand-400" to="/projects">Back to projects</Link></p>
 
   const done = projectTasks.filter((t) => t.status === 'Done').length
+  const canAdd = canAddIssue(id, '', 'Task')
   const setView = (v) => { const n = new URLSearchParams(params); n.set('view', v); setParams(n) }
 
   return (
@@ -71,8 +72,8 @@ export default function ProjectDetail() {
         action={
           <div className="flex items-center gap-2">
             <Badge value={project.status} />
-            <button className="btn-ghost" onClick={() => setEditing(true)}><Pencil size={15} /> Edit</button>
-            <button className="btn-primary" onClick={() => openCreate({ projectId: id })}><Plus size={16} /> Create issue</button>
+            {(isOps || project.ownerId === me) && <button className="btn-ghost" onClick={() => setEditing(true)}><Pencil size={15} /> Edit</button>}
+            {canAdd && <button className="btn-primary" onClick={() => openCreate({ projectId: id })}><Plus size={16} /> Create issue</button>}
           </div>
         }
       />
@@ -96,7 +97,7 @@ export default function ProjectDetail() {
           items={filtered.filter((t) => t.type !== 'Epic' && t.type !== 'Subtask')}
           groupBy="status"
           onMove={(taskId, status) => update('tasks', taskId, { status })}
-          onAdd={(status) => openCreate({ projectId: id, status })}
+          onAdd={canAdd ? (status) => openCreate({ projectId: id, status }) : undefined}
           renderCard={(t) => {
             const due = dueLabel(t.due, t.status === 'Done')
             const epic = t.parentId && tasks.find((x) => x.id === t.parentId)
@@ -126,7 +127,7 @@ export default function ProjectDetail() {
       {view === 'list' && <IssueList issues={filtered} />}
       {view === 'timeline' && (
         <Timeline
-          groups={issueTimelineGroups(filtered, { by: groupBy, memberName, issueKey, tasks })}
+          groups={issueTimelineGroups(filtered, { by: groupBy, memberName, issueKey, tasks, canAddIssue })}
           onChange={timelineChange(update)}
           onOpen={(item) => openIssue(item.id)}
         />
@@ -137,7 +138,7 @@ export default function ProjectDetail() {
           fields={projectFields(members)}
           initial={project}
           onSubmit={(data) => { update('projects', id, data); setEditing(false) }}
-          onDelete={() => { if (window.confirm(`Delete ${project.name} and all its issues?`)) { remove('projects', id); navigate('/projects') } }}
+          onDelete={isOps ? () => { if (window.confirm(`Delete ${project.name} and all its issues?`)) { remove('projects', id); navigate('/projects') } } : undefined}
         />
       </Modal>
     </>

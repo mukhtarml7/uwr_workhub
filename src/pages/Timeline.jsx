@@ -10,7 +10,7 @@ import { TEAMS } from '../data/constants'
 const TEAM_COLOR = { Operations: '#f59e0b', Technical: '#2f8cff' }
 
 export default function PortfolioTimeline() {
-  const { projects, tasks, update, memberName, issueKey } = useStore()
+  const { projects, tasks, update, memberName, issueKey, canAddIssue } = useStore()
   const [open, setOpen] = useState({})
   const [team, setTeam] = useState('All')
   const [hideDone, setHideDone] = useState(true)
@@ -31,7 +31,7 @@ export default function PortfolioTimeline() {
         done: p.status === 'Completed', expandable: true, expanded: !!open[p.id], avatar: <Avatar name={memberName(p.ownerId)} size="h-5 w-5" />,
       }
       if (!open[p.id]) return [row]
-      const kids = issueTimelineGroups(tasks.filter((t) => t.projectId === p.id), { by: 'epic', memberName, issueKey, tasks })
+      const kids = issueTimelineGroups(tasks.filter((t) => t.projectId === p.id), { by: 'epic', memberName, issueKey, tasks, canAddIssue })
         .flatMap((g) => g.items).map((i) => ({ ...i, depth: (i.depth || 0) + 1 }))
       return [row, ...kids]
     }),

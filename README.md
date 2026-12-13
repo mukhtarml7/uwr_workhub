@@ -88,3 +88,8 @@ VITE_DEMO=1 npm run dev   # sample data, nothing saved to Supabase
 - **Email digest & WhatsApp:** edge function `wh-notify`, run at 07:00 Dubai Mon–Fri by pg_cron, plus a WhatsApp alert on assignment.
   Switched on by Edge Function secrets: `RESEND_API_KEY` + `WH_EMAIL_FROM`; `WA_TOKEN` + `WA_PHONE_ID` (+ `WA_TEMPLATE`) or `TWILIO_SID` + `TWILIO_TOKEN` + `TWILIO_FROM`.
 Edge function sources are in `supabase/functions/`.
+
+## Roles and availability (v0.6)
+- Access levels: Member, Trainer, Ops admin, Admin (set under Team).
+- Only the project lead, ops admins and admins add issues to a project; whoever is assigned an issue can add its subtasks. Everyone can comment and update.
+- Availability: trainers paint their free time each week (copy last week, save). Ops admins see the team week and "who is free" for any slot.

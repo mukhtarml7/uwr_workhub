@@ -5,9 +5,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { seedData } from './seed'
 import { supabase, TABLES, toRow, fromRow } from './supabase'
 
-const KEY = 'uwr-workhub-v3'
+const KEY = 'uwr-workhub-v4'
 const COLLECTIONS = Object.keys(TABLES)
-const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], activity: [] }
+const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], activity: [] }
 const StoreContext = createContext(null)
 
 const loadLocal = () => {
@@ -121,6 +121,26 @@ export function StoreProvider({ children }) {
     if (e) { setError(e.message); fetchCollection(collection) }
   }, [fetchCollection])
 
+  // Remove some rows and add others in one go (used for a trainer's week of availability).
+  const bulk = useCallback(async (collection, removeIds, items) => {
+    const recs = items.map((it) => ({ ...it, id: uid(), createdAt: new Date().toISOString() }))
+    if (!live) {
+      setDb((prev) => ({ ...prev, [collection]: [...prev[collection].filter((r) => !removeIds.includes(r.id)), ...recs] }))
+      return true
+    }
+    const t = TABLES[collection].table
+    if (removeIds.length) {
+      const { error: e } = await supabase.from(t).delete().in('id', removeIds)
+      if (e) { setError(e.message); return false }
+    }
+    if (items.length) {
+      const { error: e } = await supabase.from(t).insert(items.map((it) => toRow(collection, it)))
+      if (e) { setError(e.message); fetchCollection(collection); return false }
+    }
+    await fetchCollection(collection)
+    return true
+  }, [fetchCollection])
+
   const reset = useCallback(() => { if (!live) setDb(seedData()) }, [])
 
   const me = useMemo(() => {
@@ -130,6 +150,18 @@ export function StoreProvider({ children }) {
   }, [db.members, userId, userEmail])
   const meRef = useRef(me)
   useEffect(() => { meRef.current = me }, [me])
+
+  const myAccess = db.members.find((m) => m.id === me)?.access || (live ? 'member' : 'admin')
+  const isOps = myAccess === 'admin' || myAccess === 'ops'
+  // Mirrors wh_can_add_issue in the database: the project lead, ops admins and admins add issues;
+  // whoever is assigned an issue can add subtasks to it.
+  const canAddIssue = useCallback((projectId, parentId, type) => {
+    if (isOps) return true
+    const p = db.projects.find((x) => x.id === projectId)
+    if (p && (!p.ownerId || p.ownerId === me)) return true
+    if (type === 'Subtask') return db.tasks.some((t) => t.id === parentId && t.assigneeId === me)
+    return false
+  }, [isOps, db.projects, db.tasks, me])
 
   const issueKey = useCallback((t) => {
     const p = db.projects.find((x) => x.id === t?.projectId)
@@ -142,8 +174,8 @@ export function StoreProvider({ children }) {
   )
 
   const value = useMemo(
-    () => ({ ...db, add, update, remove, reset, memberName, issueKey, me, live, loading, error, clearError: () => setError('') }),
-    [db, add, update, remove, reset, memberName, issueKey, me, loading, error],
+    () => ({ ...db, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, canAddIssue, live, loading, error, clearError: () => setError('') }),
+    [db, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, canAddIssue, loading, error],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

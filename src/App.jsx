@@ -1,5 +1,5 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { ChevronRight, ListChecks, GanttChart, Plus, Search, Rocket, LogOut, X, Loader2, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, Bot } from 'lucide-react'
+import { ChevronRight, ListChecks, GanttChart, Plus, Search, Rocket, LogOut, X, Loader2, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, Bot, CalendarClock } from 'lucide-react'
 import { useState } from 'react'
 import { Avatar } from './components/ui'
 import Dashboard from './pages/Dashboard'
@@ -9,6 +9,7 @@ import Training from './pages/Training'
 import Content from './pages/Content'
 import Team from './pages/Team'
 import CalendarPage from './pages/Calendar'
+import Availability from './pages/Availability'
 import Integrations from './pages/Integrations'
 import Mission from './pages/Mission'
 import Issues from './pages/Issues'
@@ -30,6 +31,7 @@ const SECTIONS = [
     { to: '/training', label: 'Training', icon: GraduationCap },
     { to: '/content', label: 'Content', icon: FileText },
     { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+    { to: '/availability', label: 'Availability', icon: CalendarClock },
   ] },
   { title: 'Organisation', items: [
     { to: '/team', label: 'Team', icon: Users },
@@ -107,7 +109,7 @@ export default function App() {
             </div>
           ))}
         </nav>
-        <p className="px-5 pb-4 text-[11px] text-zinc-600">v0.5</p>
+        <p className="px-5 pb-4 text-[11px] text-zinc-600">v0.6</p>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -148,6 +150,7 @@ export default function App() {
             <Route path="/training" element={<Training />} />
             <Route path="/content" element={<Content />} />
             <Route path="/calendar" element={<CalendarPage />} />
+            <Route path="/availability" element={<Availability />} />
             <Route path="/team" element={<Team />} />
             <Route path="/integrations" element={<Integrations />} />
           </Routes>

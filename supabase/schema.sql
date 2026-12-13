@@ -470,3 +470,80 @@ create trigger wh_tasks_notify after insert or update of assignee_id on public.w
 -- 03:00 UTC = 07:00 in Dubai.
 select cron.unschedule(jobid) from cron.job where jobname = 'wh-daily-digest';
 select cron.schedule('wh-daily-digest', '0 3 * * 1-5', $$select public.wh_call_notify('{"job":"digest"}'::jsonb)$$);
+
+-- =====================================================================
+-- v6: roles, project leads, trainer availability
+--   access: member | trainer | ops (operations admin) | admin
+--   A project's lead (owner_id) adds its issues; admins and ops admins can too.
+--   The assignee of an issue can add subtasks to it. Everyone can comment and update.
+-- =====================================================================
+alter table public.wh_members drop constraint if exists wh_members_access_check;
+alter table public.wh_members add constraint wh_members_access_check check (access in ('member','trainer','ops','admin'));
+
+create or replace function public.wh_is_ops() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((wh_me()).access in ('ops','admin'), false)
+$$;
+revoke execute on function public.wh_is_ops() from public, anon;
+grant execute on function public.wh_is_ops() to authenticated;
+
+create or replace function public.wh_can_add_issue(p_project uuid, p_parent uuid, p_type text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select wh_is_member() and (
+    wh_is_ops()
+    or exists (select 1 from wh_projects p where p.id = p_project and (p.owner_id is null or p.owner_id = (wh_me()).id))
+    or (p_type = 'Subtask' and exists (select 1 from wh_tasks t where t.id = p_parent and t.assignee_id = (wh_me()).id))
+  )
+$$;
+revoke execute on function public.wh_can_add_issue(uuid, uuid, text) from public, anon;
+grant execute on function public.wh_can_add_issue(uuid, uuid, text) to authenticated;
+
+-- Projects: ops admins and admins create and delete; the lead can edit their project.
+drop policy if exists wh_projects_all on public.wh_projects;
+drop policy if exists wh_projects_read on public.wh_projects;
+create policy wh_projects_read on public.wh_projects for select to authenticated using (wh_is_member());
+drop policy if exists wh_projects_add on public.wh_projects;
+create policy wh_projects_add on public.wh_projects for insert to authenticated with check (wh_is_ops());
+drop policy if exists wh_projects_edit on public.wh_projects;
+create policy wh_projects_edit on public.wh_projects for update to authenticated
+  using (wh_is_ops() or owner_id = (wh_me()).id) with check (wh_is_member());
+drop policy if exists wh_projects_delete on public.wh_projects;
+create policy wh_projects_delete on public.wh_projects for delete to authenticated using (wh_is_ops());
+
+-- Issues: read and update for every member; add per wh_can_add_issue; delete by ops, the lead or the reporter.
+drop policy if exists wh_tasks_all on public.wh_tasks;
+drop policy if exists wh_tasks_read on public.wh_tasks;
+create policy wh_tasks_read on public.wh_tasks for select to authenticated using (wh_is_member());
+drop policy if exists wh_tasks_add on public.wh_tasks;
+create policy wh_tasks_add on public.wh_tasks for insert to authenticated with check (wh_can_add_issue(project_id, parent_id, type));
+drop policy if exists wh_tasks_edit on public.wh_tasks;
+create policy wh_tasks_edit on public.wh_tasks for update to authenticated using (wh_is_member()) with check (wh_is_member());
+drop policy if exists wh_tasks_delete on public.wh_tasks;
+create policy wh_tasks_delete on public.wh_tasks for delete to authenticated using (
+  wh_is_ops() or reporter_id = (wh_me()).id
+  or exists (select 1 from wh_projects p where p.id = project_id and p.owner_id = (wh_me()).id));
+
+-- Weekly availability: one row per free time range. week_start is the Monday; day 0 = Monday.
+create table if not exists public.wh_availability (
+  id uuid primary key default gen_random_uuid(),
+  member_id uuid not null references public.wh_members(id) on delete cascade,
+  week_start date not null check (extract(isodow from week_start) = 1),
+  day smallint not null check (day between 0 and 6),
+  start_time time not null,
+  end_time time not null check (end_time > start_time),
+  note text not null default '',
+  created_at timestamptz not null default now()
+);
+create index if not exists wh_availability_week on public.wh_availability(week_start, member_id);
+alter table public.wh_availability enable row level security;
+drop policy if exists wh_availability_read on public.wh_availability;
+create policy wh_availability_read on public.wh_availability for select to authenticated using (wh_is_member());
+drop policy if exists wh_availability_write on public.wh_availability;
+create policy wh_availability_write on public.wh_availability for all to authenticated
+  using (member_id = (wh_me()).id or wh_is_ops()) with check (member_id = (wh_me()).id or wh_is_ops());
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'wh_availability') then
+    alter publication supabase_realtime add table public.wh_availability;
+  end if;
+end $$;

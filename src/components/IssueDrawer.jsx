@@ -45,7 +45,7 @@ export default function IssueDrawer() {
   const [params] = useSearchParams()
   const id = params.get('issue')
   const close = useOpenIssue()
-  const { tasks, projects, members, comments, activity, update, remove, add, memberName, issueKey, me } = useStore()
+  const { tasks, projects, members, comments, activity, update, remove, add, memberName, issueKey, me, canAddIssue, isOps } = useStore()
   const [tab, setTab] = useState('comments')
   const [draft, setDraft] = useState('')
   const [subDraft, setSubDraft] = useState('')
@@ -109,7 +109,7 @@ export default function IssueDrawer() {
           </div>
           <div className="flex items-center gap-1">
             <button title="Copy link" onClick={() => navigator.clipboard?.writeText(window.location.href)} className="btn-ghost p-2"><Link2 size={16} /></button>
-            <button title="Delete issue" onClick={() => { if (window.confirm(`Delete ${issueKey(issue)}? This can't be undone.`)) { remove('tasks', issue.id); close(null) } }} className="btn-ghost p-2 text-rose-400"><Trash2 size={16} /></button>
+            {(isOps || issue.reporterId === me || project?.ownerId === me) && <button title="Delete issue" onClick={() => { if (window.confirm(`Delete ${issueKey(issue)}? This can't be undone.`)) { remove('tasks', issue.id); close(null) } }} className="btn-ghost p-2 text-rose-400"><Trash2 size={16} /></button>}
             <button onClick={() => close(null)} className="btn-ghost p-2" aria-label="Close"><X size={18} /></button>
           </div>
         </header>
@@ -175,12 +175,12 @@ export default function IssueDrawer() {
                     </select>
                   </li>
                 ))}
-                <li className="flex items-center gap-2 px-3 py-1.5">
+                {canAddIssue(issue.projectId, issue.id, 'Subtask') && <li className="flex items-center gap-2 px-3 py-1.5">
                   <Plus size={14} className="text-zinc-500" />
                   <input value={subDraft} onChange={(e) => setSubDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') addSub() }}
                     placeholder="Add a subtask and press Enter" className="h-7 flex-1 bg-transparent text-sm outline-none placeholder:text-zinc-500" />
                   {subDraft.trim() && <button onClick={addSub} className="text-xs font-medium text-brand-400">Add</button>}
-                </li>
+                </li>}
               </ul>
             </div>
           )}

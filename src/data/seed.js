@@ -8,8 +8,9 @@ const day = (offset) => {
 export function seedData() {
   const members = [
     { id: 'm1', name: 'Mukhtar', role: 'Head of Technical & Operations', team: 'Operations', email: '', access: 'admin' },
-    { id: 'm2', name: 'Ayesha K.', role: 'Operations Coordinator', team: 'Operations', email: '' },
-    { id: 'm3', name: 'Rahul S.', role: 'Robotics Trainer', team: 'Technical', email: '' },
+    { id: 'm2', name: 'Ayesha K.', role: 'Operations Coordinator', team: 'Operations', email: '', access: 'ops' },
+    { id: 'm3', name: 'Rahul S.', role: 'Robotics Trainer', team: 'Technical', email: '', access: 'trainer' },
+    { id: 'm6', name: 'Sara M.', role: 'Coding Trainer', team: 'Technical', email: '', access: 'trainer' },
     { id: 'm4', name: 'Fatima Z.', role: 'Curriculum Developer', team: 'Technical', email: '' },
     { id: 'm5', name: 'Omar H.', role: 'Hardware Engineer', team: 'Technical', email: '' },
   ]
@@ -58,5 +59,11 @@ export function seedData() {
   const attachments = [
     { id: 'a1', taskId: 't2', kind: 'link', name: 'Lesson plan (Google Doc)', url: 'https://docs.google.com/document/d/example', size: 0, authorId: members[0].id, createdAt: new Date().toISOString() },
   ]
-  return { members, projects, tasks, trainings, content, comments, attachments, activity }
+  const monday = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })()
+  const slot = (id, memberId, dayNo, start, end) => ({ id, memberId, weekStart: monday, day: dayNo, start, end, note: '' })
+  const availability = [
+    slot('v1', 'm3', 0, '09:00', '13:00'), slot('v2', 'm3', 1, '14:00', '18:00'), slot('v3', 'm3', 3, '09:00', '17:00'), slot('v4', 'm3', 5, '10:00', '14:00'),
+    slot('v5', 'm6', 0, '10:00', '12:00'), slot('v6', 'm6', 2, '09:00', '15:00'), slot('v7', 'm6', 3, '13:00', '19:00'),
+  ]
+  return { availability, members, projects, tasks, trainings, content, comments, attachments, activity }
 }

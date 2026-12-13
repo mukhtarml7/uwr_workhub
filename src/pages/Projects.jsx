@@ -8,7 +8,7 @@ import { projectFields } from './projectFields'
 import { dueLabel } from '../data/dates'
 
 export default function Projects() {
-  const { projects, tasks, members, add, memberName } = useStore()
+  const { projects, tasks, members, add, memberName, isOps } = useStore()
   const [open, setOpen] = useState(false)
   const [team, setTeam] = useState('All')
   const navigate = useNavigate()
@@ -19,7 +19,7 @@ export default function Projects() {
       <PageHeader
         title="Projects"
         subtitle="Client installations, camps and internal initiatives."
-        action={<button className="btn-primary" onClick={() => setOpen(true)}><Plus size={16} /> New project</button>}
+        action={isOps && <button className="btn-primary" onClick={() => setOpen(true)}><Plus size={16} /> New project</button>}
       />
       <div className="mb-4 flex gap-2">
         {['All', ...TEAMS].map((t) => (
