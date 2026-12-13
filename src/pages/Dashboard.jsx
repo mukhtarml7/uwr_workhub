@@ -1,11 +1,14 @@
 import { Link } from 'react-router-dom'
-import { AlertTriangle, CheckCircle2, FolderKanban, GraduationCap, FileText, CalendarCheck, Circle, Sparkles } from 'lucide-react'
+import Aurora from '../components/reactbits/Aurora'
+import BlurText from '../components/reactbits/BlurText'
+import { openCreate } from '../components/CreateIssue'
+import { AlertTriangle, CheckCircle2, FolderKanban, GraduationCap, FileText, CalendarCheck, Circle, Sparkles, Plus, Search, Users } from 'lucide-react'
 import { useIsDark } from '../data/theme'
 import SpotlightCard from '../components/reactbits/SpotlightCard'
 import CountUp from '../components/reactbits/CountUp'
 import { useStore } from '../data/store'
 import { daysFromToday, dueLabel, fmtDate, today, mondayOf } from '../data/dates'
-import { Avatar, Badge, PageHeader, EmptyState } from '../components/ui'
+import { Avatar, Badge, EmptyState } from '../components/ui'
 import { CONTENT_STAGES } from '../data/constants'
 import { useOpenIssue } from '../components/issues'
 
@@ -92,10 +95,44 @@ function YourDay() {
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
 
+function Hero({ firstName, dark, stats }) {
+  const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+  return (
+    <section className="hero theme-dark anim-item relative mb-6 overflow-hidden rounded-3xl">
+      <div className="pointer-events-none absolute inset-0 opacity-80">
+        <Aurora colorStops={['#4f46e5', '#a855f7', '#06b6d4']} amplitude={1.0} blend={0.55} speed={0.5} lightMode={!dark} />
+      </div>
+      <div className="hero-veil pointer-events-none absolute inset-0" />
+      <div className="relative z-10 flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white/90 ring-1 ring-white/20 backdrop-blur"><Sparkles size={12} /> {date}</p>
+          <BlurText key={firstName} text={`${greeting()}, ${firstName}`} delay={90} animateBy="words" direction="top" className="text-3xl font-bold tracking-tight text-white sm:text-4xl" />
+          <p className="mt-2 max-w-xl text-sm text-white/80">Here is what needs attention across Operations and Technical today.</p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <button onClick={() => openCreate()} className="hero-btn hero-btn-solid"><Plus size={15} /> New issue</button>
+            <Link to="/sessions" className="hero-btn"><CalendarCheck size={15} /> Sessions</Link>
+            <Link to="/students" className="hero-btn"><Users size={15} /> Students</Link>
+            <button onClick={() => window.dispatchEvent(new Event('wh:palette'))} className="hero-btn"><Search size={15} /> Search</button>
+          </div>
+        </div>
+        <div className="flex gap-3">
+          {stats.map((s) => (
+            <div key={s.l} className="min-w-24 rounded-2xl bg-white/12 px-4 py-3 text-white ring-1 ring-white/20 backdrop-blur-md">
+              <p className={`text-2xl font-bold tabular-nums ${s.warn ? 'text-rose-200' : ''}`}><CountUp to={s.n} duration={1.2} /></p>
+              <p className="text-xs text-white/75">{s.l}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export default function Dashboard() {
   const { projects, tasks, trainings, content, members, memberName, me } = useStore()
   const openIssue = useOpenIssue()
   const firstName = me ? memberName(me).split(' ')[0] : 'team'
+  const dark = useIsDark()
   const dueToday = openTasks0(tasks).filter((t) => daysFromToday(t.due) === 0).length
 
   const openTasks = tasks.filter((t) => t.status !== 'Done' && t.type !== 'Epic')
@@ -119,7 +156,11 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader title={`${greeting()}, ${firstName}`} subtitle={`${new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} · Here is what needs attention across Operations and Technical.`} />
+      <Hero firstName={firstName} dark={dark} stats={[
+        { n: openTasks.length, l: 'open issues' },
+        { n: overdue.length, l: 'overdue', warn: overdue.length > 0 },
+        { n: upcomingTraining.length, l: 'sessions ahead' },
+      ]} />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <Stat i={0} label="Active projects" value={projects.filter((p) => p.status === 'Active').length} icon={FolderKanban} tone="text-brand-400" caption={`${projects.length} in total`} />

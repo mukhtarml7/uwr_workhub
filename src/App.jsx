@@ -1,6 +1,7 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { ChevronRight, ListChecks, GanttChart, Plus, Search, Rocket, LogOut, X, Loader2, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, Bot, CalendarClock, School, CalendarCheck, BarChart3, Sun, Moon, Monitor, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { ChevronRight, Plus, Search, LogOut, X, Loader2, Bot, Sun, Moon, Monitor, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import ClickSpark from './components/reactbits/ClickSpark'
 import { Avatar } from './components/ui'
 import Dashboard from './pages/Dashboard'
 import Projects from './pages/Projects'
@@ -29,28 +30,7 @@ import Shortcuts, { openShortcuts } from './components/Shortcuts'
 import { getThemeChoice, setTheme } from './data/theme'
 import { today } from './data/dates'
 
-const SECTIONS = [
-  { title: '', items: [
-    { to: '/', label: 'Home', icon: LayoutDashboard, end: true },
-    { to: '/issues', label: 'Issues', icon: ListChecks },
-    { to: '/timeline', label: 'Timeline', icon: GanttChart },
-    { to: '/projects', label: 'Projects', icon: FolderKanban },
-  ] },
-  { title: 'Delivery', items: [
-    { to: '/training', label: 'Training', icon: GraduationCap },
-    { to: '/content', label: 'Content', icon: FileText },
-    { to: '/calendar', label: 'Calendar', icon: CalendarDays },
-    { to: '/training-dashboard', label: 'Training dashboard', icon: BarChart3, roles: ['trainer', 'ops', 'admin'] },
-    { to: '/students', label: 'Students', icon: School, roles: ['trainer', 'ops', 'admin'] },
-    { to: '/sessions', label: 'Sessions', icon: CalendarCheck, roles: ['trainer', 'ops', 'admin'] },
-    { to: '/availability', label: 'Availability', icon: CalendarClock },
-  ] },
-  { title: 'Organisation', items: [
-    { to: '/team', label: 'Team', icon: Users },
-    { to: '/integrations', label: 'Integrations', icon: Plug },
-    { to: '/mission', label: 'Mission Control', icon: Rocket },
-  ] },
-]
+import { SECTIONS } from './data/nav'
 const NAV = SECTIONS.flatMap((s) => s.items)
 
 const titleFor = (pathname, projects) => {
@@ -129,10 +109,12 @@ export default function App() {
   }
   const toggleNav = () => setCollapsed((c) => { localStorage.setItem('wh-nav', c ? 'full' : 'mini'); return !c })
   return (
+    <ClickSpark sparkColor={['#6366f1', '#a855f7', '#22d3ee']} sparkCount={9} sparkRadius={22} sparkSize={9} duration={420}>
     <div className="flex h-full">
-      <aside className={`hidden shrink-0 flex-col border-r border-zinc-700/70 bg-zinc-900 transition-[width] duration-200 md:flex ${collapsed ? 'w-[64px]' : 'w-[240px]'}`}>
-        <div className={`flex h-14 items-center gap-2.5 ${collapsed ? 'justify-center px-2' : 'px-4'}`}>
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-brand-400 to-brand-600 text-snow shadow-[0_4px_14px_-4px_rgb(99_130_246/0.7)]"><Bot size={17} /></span>
+      <aside className={`sidebar theme-dark relative hidden shrink-0 flex-col transition-[width] duration-200 md:flex ${collapsed ? 'w-[68px]' : 'w-[248px]'}`}>
+        <div className="sidebar-glow pointer-events-none absolute inset-x-0 top-0 h-48" />
+        <div className={`relative flex h-16 items-center gap-2.5 ${collapsed ? 'justify-center px-2' : 'px-4'}`}>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-400 via-brand-500 to-violet-600 text-[#fff] shadow-[0_6px_18px_-6px_rgb(99_102_241/0.9),inset_0_1px_0_rgb(255_255_255/0.3)]"><Bot size={18} /></span>
           {!collapsed && <div className="min-w-0 flex-1 leading-tight">
             <p className="text-sm font-semibold tracking-tight text-zinc-100">WorkHub</p>
             <p className="truncate text-[11px] text-zinc-500">Unique World Robotics</p>
@@ -140,7 +122,7 @@ export default function App() {
           {!collapsed && <button onClick={toggleNav} title="Collapse sidebar" className="rounded-md p-1 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-200"><PanelLeftClose size={16} /></button>}
         </div>
         {collapsed && <button onClick={toggleNav} title="Expand sidebar" className="mx-auto mb-1 rounded-md p-1.5 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-200"><PanelLeftOpen size={16} /></button>}
-        <nav className={`flex-1 overflow-y-auto py-2 ${collapsed ? 'px-2' : 'px-3'}`}>
+        <nav className={`relative flex-1 overflow-y-auto py-2 ${collapsed ? 'px-2' : 'px-3'}`}>
           {SECTIONS.map((sec) => {
             const items = sec.items.filter(allowed)
             if (!items.length) return null
@@ -153,11 +135,11 @@ export default function App() {
                 <NavLink
                   key={to} to={to} end={end} title={collapsed ? label : undefined}
                   className={({ isActive }) =>
-                    `group relative flex h-8 items-center gap-2.5 rounded-md text-[13px] transition duration-150 ${collapsed ? 'justify-center' : 'px-2.5'} ${isActive ? 'bg-brand-500/10 font-medium text-zinc-100' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`
+                    `group relative flex h-9 items-center gap-2.5 rounded-lg text-[13px] transition duration-150 ${collapsed ? 'justify-center' : 'px-2.5'} ${isActive ? 'bg-gradient-to-r from-brand-500/25 to-brand-500/5 font-medium text-zinc-100 shadow-[inset_0_0_0_1px_rgb(129_140_248/0.25)]' : 'text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100'}`
                   }
                 >
                   {({ isActive }) => (<>
-                    <Icon size={16} className={isActive ? 'text-brand-500' : 'text-zinc-500 group-hover:text-zinc-300'} />
+                    <Icon size={17} className={isActive ? 'text-brand-400' : 'text-zinc-500 transition group-hover:text-zinc-300'} />
                     {!collapsed && <span className="flex-1 truncate">{label}</span>}
                     {counts[to] > 0 && (collapsed
                       ? <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-brand-500" />
@@ -169,17 +151,17 @@ export default function App() {
             )
           })}
         </nav>
-        <div className={`border-t border-zinc-700/70 ${collapsed ? 'p-2' : 'p-3'}`}>
+        <div className={`relative border-t border-white/[0.06] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v1.0</span>
+            <span>v1.1</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="relative z-30 flex h-14 shrink-0 items-center gap-3 border-b border-zinc-700/70 bg-zinc-900/85 px-4 backdrop-blur lg:px-6">
+        <header className="relative z-30 flex h-16 shrink-0 items-center gap-3 border-b border-zinc-700/60 bg-zinc-900/80 px-4 backdrop-blur-md lg:px-7">
           <div className="flex min-w-0 items-center gap-2 text-sm">
             <span className={page ? 'text-zinc-500' : 'font-medium text-zinc-200'}>{section}</span>
             {page && <><ChevronRight size={14} className="text-zinc-600" /><span className="truncate font-medium text-zinc-200">{page}</span></>}
@@ -200,7 +182,7 @@ export default function App() {
             <NavLink key={to} to={to} end={end} className={({ isActive }) => `whitespace-nowrap rounded-md px-3 py-1.5 text-sm ${isActive ? 'bg-white/[0.06] text-zinc-100' : 'text-zinc-400'}`}>{label}</NavLink>
           ))}
         </nav>
-        <main className="flex-1 overflow-y-auto">
+        <main className="app-bg flex-1 overflow-y-auto">
           <div key={pathname} className="anim-page mx-auto w-full max-w-[1600px] p-5 lg:p-8">
           {error && (
             <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
@@ -235,5 +217,6 @@ export default function App() {
         <Shortcuts />
       </div>
     </div>
+    </ClickSpark>
   )
 }

@@ -116,6 +116,12 @@ Edge function sources are in `supabase/functions/`.
 - **Sync now / Sync everyone** backfills upcoming sessions and missing folders.
 - Edge function `wh-google` (database triggers call it with the cron secret). Secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 
+## v1.1 (look and trainers)
+- Bolder design: always-dark gradient sidebar, gradient page icons, Aurora hero on Home with BlurText greeting and quick actions, split-screen login with Google first.
+- More ReactBits: ClickSpark (click sparks app-wide), BlurText, Aurora on Home and Login, plus SpotlightCard, CountUp, GradientText, ShinyText.
+- A person can be member/ops/admin and also a trainer (Team, edit person, "Also takes training sessions?").
+- Trainers get a Google Calendar invite when a session is booked (email), update/cancel emails, and reminders 1 day (email) and 1 hour (popup) before. Works once the person booking has connected Google. Inbox also shows "New session".
+
 ## v1.0: polish and quality-of-life
 
 - **Dark mode**: Light, Dark or Auto (follows the computer). In the user menu (bottom of the sidebar), or press Shift+D.

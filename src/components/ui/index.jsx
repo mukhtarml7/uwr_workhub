@@ -1,6 +1,8 @@
 import { X } from 'lucide-react'
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
+import { useLocation } from 'react-router-dom'
+import { pageMeta } from '../../data/nav'
 import { STATUS_STYLE, PRIORITY_STYLE } from '../../data/constants'
 
 export const Badge = ({ value, kind = 'status' }) => {
@@ -28,15 +30,26 @@ export const Avatar = ({ name = '?', size = 'h-7 w-7' }) => {
   )
 }
 
-export const PageHeader = ({ title, subtitle, action }) => (
-  <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-    <div className="min-w-0">
-      <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-zinc-100">{title}</h1>
-      {subtitle && <p className="mt-1 text-[13px] text-zinc-500">{subtitle}</p>}
+export const PageHeader = ({ title, subtitle, action, icon }) => {
+  const meta = pageMeta(useLocation().pathname)
+  const Icon = icon ?? meta?.icon
+  return (
+    <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+      <div className="flex min-w-0 items-center gap-3.5">
+        {Icon && (
+          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${meta?.tone ?? 'from-indigo-500 to-violet-500'} text-snow shadow-[0_8px_20px_-8px_rgb(79_70_229/0.6),inset_0_1px_0_rgb(255_255_255/0.25)]`}>
+            <Icon size={20} strokeWidth={2.1} />
+          </span>
+        )}
+        <div className="min-w-0">
+          <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.025em] text-zinc-100">{title}</h1>
+          {subtitle && <p className="mt-0.5 text-[13px] text-zinc-500">{subtitle}</p>}
+        </div>
+      </div>
+      {action}
     </div>
-    {action}
-  </div>
-)
+  )
+}
 
 export function Modal({ open, title, onClose, children }) {
   useEffect(() => {
