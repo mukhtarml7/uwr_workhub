@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Plus, ChevronLeft, ChevronRight, Send, Check, MessageSquareText } from 'lucide-react'
 import { useStore } from '../data/store'
+import { TabList, Tab } from '@astryxdesign/core/TabList'
+import { Badge as AxBadge } from '@astryxdesign/core/Badge'
 import { Badge, Modal, RecordForm, EmptyState, Avatar } from './ui'
 import { ACTION_STATUSES } from '../data/constants'
 import { fmtDate, addDaysIso, today } from '../data/dates'
@@ -17,14 +19,13 @@ export function useTab(tabs) {
 
 export function Tabs({ tabs, tab, setTab }) {
   return (
-    <div className="mb-6 flex gap-1 overflow-x-auto rounded-xl border border-zinc-700/70 bg-zinc-900 p-1">
-      {tabs.map(({ key, label, icon: Icon, count }) => (
-        <button key={key} onClick={() => setTab(key)}
-          className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition ${tab === key ? 'bg-gradient-to-r from-indigo-500 to-violet-500 font-medium text-snow shadow' : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-200'}`}>
-          {Icon && <Icon size={15} />}{label}
-          {count ? <span className={`rounded-full px-1.5 text-[10px] font-semibold ${tab === key ? 'bg-white/25' : 'bg-rose-500/15 text-rose-400'}`}>{count}</span> : null}
-        </button>
-      ))}
+    <div className="mb-6">
+      <TabList value={tab} onChange={setTab} hasDivider edge="outsetStart">
+        {tabs.map(({ key, label, icon: Icon, count }) => (
+          <Tab key={key} value={key} label={label} icon={Icon ? <Icon size={15} /> : undefined}
+            endContent={count ? <AxBadge label={String(count)} variant="error" /> : undefined} />
+        ))}
+      </TabList>
     </div>
   )
 }
@@ -97,8 +98,8 @@ export function MonthNav({ month, setMonth }) {
   )
 }
 
-const Bar = ({ pct, tone = 'from-indigo-500 to-violet-500' }) => (
-  <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-800"><div className={`h-full rounded-full bg-gradient-to-r ${tone}`} style={{ width: `${Math.max(0, Math.min(100, pct ?? 0))}%` }} /></div>
+const Bar = ({ pct, tone = 'bg-brand-500' }) => (
+  <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-800"><div className={`h-full rounded-full ${tone}`} style={{ width: `${Math.max(0, Math.min(100, pct ?? 0))}%` }} /></div>
 )
 
 /** Monthly targets per program. Sales sets focus and enrolment targets; Marketing sets the conversion rate. */
@@ -112,7 +113,7 @@ export function TargetsTable({ mode, month, setMonth }) {
       <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
         <div>
           <h2 className="text-sm font-semibold text-zinc-200">Monthly targets</h2>
-          <p className="text-xs text-zinc-500">{mode === 'sales' ? 'Agree 2–3 focus programs and a target for each with Mukhtar on the 1st. Numbers count from the lead log.' : 'Enquiry target = enrolment target ÷ conversion rate. Start at 30% until you have real numbers.'}</p>
+          <p className="text-xs text-zinc-500">{mode === 'sales' ? 'Agree 2 or 3 focus programs and a target for each with Mukhtar on the 1st. Numbers count from the lead log.' : 'Enquiry target = enrolment target ÷ conversion rate. Start at 30% until you have real numbers.'}</p>
         </div>
         <MonthNav month={month} setMonth={setMonth} />
       </div>
@@ -126,12 +127,12 @@ export function TargetsTable({ mode, month, setMonth }) {
           </tr></thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.program.id + month} className={`border-t border-zinc-800 ${r.focus ? 'bg-indigo-500/[0.04]' : ''}`}>
+              <tr key={r.program.id + month} className={`border-t border-zinc-800 ${r.focus ? 'bg-brand-500/[0.04]' : ''}`}>
                 <td className="py-2.5 pl-5 font-medium text-zinc-200">{r.program.name}</td>
                 <td className="px-3">
                   {mode === 'sales'
-                    ? <button onClick={() => save(r, { focus: !r.focus })} className={`rounded-full px-2 py-0.5 text-xs font-medium ${r.focus ? 'bg-indigo-500/15 text-indigo-400' : 'bg-zinc-800 text-zinc-500'}`}>{r.focus ? 'Focus' : 'No'}</button>
-                    : r.focus ? <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-xs font-medium text-indigo-400">Focus</span> : <span className="text-xs text-zinc-500">No</span>}
+                    ? <button onClick={() => save(r, { focus: !r.focus })} className={`rounded-full px-2 py-0.5 text-xs font-medium ${r.focus ? 'bg-brand-500/15 text-brand-400' : 'bg-zinc-800 text-zinc-500'}`}>{r.focus ? 'Focus' : 'No'}</button>
+                    : r.focus ? <span className="rounded-full bg-brand-500/15 px-2 py-0.5 text-xs font-medium text-brand-400">Focus</span> : <span className="text-xs text-zinc-500">No</span>}
                 </td>
                 <td className="px-3">
                   {mode === 'sales'
@@ -142,7 +143,7 @@ export function TargetsTable({ mode, month, setMonth }) {
                   <td className="px-3 tabular-nums">{r.enquiries}</td>
                   <td className="px-3 font-semibold tabular-nums text-zinc-100">{r.enrolled}</td>
                   <td className="px-3 tabular-nums">{r.lost}</td>
-                  <td className="px-3">{r.pct == null ? <span className="text-xs text-zinc-500">Set a target</span> : <div className="flex items-center gap-2"><Bar pct={r.pct} tone={r.pct >= 100 ? 'from-emerald-500 to-teal-500' : 'from-indigo-500 to-violet-500'} /><span className="w-10 text-right text-xs font-semibold tabular-nums">{r.pct}%</span></div>}</td>
+                  <td className="px-3">{r.pct == null ? <span className="text-xs text-zinc-500">Set a target</span> : <div className="flex items-center gap-2"><Bar pct={r.pct} tone={r.pct >= 100 ? 'bg-emerald-500' : 'bg-brand-500'} /><span className="w-10 text-right text-xs font-semibold tabular-nums">{r.pct}%</span></div>}</td>
                   <td className="pr-5 pl-3 text-xs text-zinc-400">{r.mainReason || '–'}</td>
                 </> : <>
                   <td className="px-3"><div className="flex items-center gap-1"><input type="number" min="1" max="100" defaultValue={Math.round(r.rate * 100)} onBlur={(e) => { const v = Math.min(100, Math.max(1, Number(e.target.value) || 30)) / 100; if (v !== r.rate) save(r, { conversionRate: v }) }} className="input h-8 w-16" /><span className="text-xs text-zinc-500">%</span></div></td>
@@ -222,7 +223,7 @@ export function WeeklyReportPanel({ team, numbersFor, numberLabels, questions })
         </div>
         <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {numberLabels.map(([k, label, fmt]) => (
-            <div key={k} className="rounded-xl bg-zinc-800/60 p-3"><p className="text-lg font-semibold tabular-nums text-zinc-100">{fmt ? fmt(nums[k]) : nums[k] ?? 0}</p><p className="text-[11px] text-zinc-500">{label}</p></div>
+            <div key={k} className="rounded-lg bg-zinc-800/60 p-3"><p className="text-lg font-semibold tabular-nums text-zinc-100">{fmt ? fmt(nums[k]) : nums[k] ?? 0}</p><p className="text-[11px] text-zinc-500">{label}</p></div>
           ))}
         </div>
         <div className="space-y-3">
@@ -234,7 +235,7 @@ export function WeeklyReportPanel({ team, numbersFor, numberLabels, questions })
             <p className="text-xs text-zinc-500">{report?.submittedAt ? `Sent by ${memberName(report.submittedBy)}, ${new Date(report.submittedAt).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Not sent yet'}</p>
             <button onClick={submit} className="btn-primary"><Send size={15} /> {report?.submittedAt ? 'Update report' : 'Send to Mukhtar'}</button>
           </div>
-          {report?.reviewNote && <div className="rounded-xl border border-brand-500/30 bg-brand-500/10 p-3 text-sm text-zinc-200"><p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-brand-400"><MessageSquareText size={13} /> Review</p>{report.reviewNote}</div>}
+          {report?.reviewNote && <div className="rounded-lg border border-brand-500/30 bg-brand-500/10 p-3 text-sm text-zinc-200"><p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-brand-400"><MessageSquareText size={13} /> Review</p>{report.reviewNote}</div>}
           {isOps && report?.submittedAt && (
             <div className="flex gap-2 border-t border-zinc-800 pt-3">
               <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Decision or note for the team" className="input" />

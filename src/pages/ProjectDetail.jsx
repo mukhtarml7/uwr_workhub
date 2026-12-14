@@ -69,7 +69,7 @@ export default function ProjectDetail() {
     <>
       <PageHeader
         title={<span className="flex items-center gap-3">{project.name}<span className="rounded-md bg-white/5 px-2 py-0.5 font-mono text-sm text-zinc-400">{project.key}</span></span>}
-        subtitle={`${project.client} · ${project.team} · Lead ${memberName(project.ownerId)} · ${fmtDate(project.start)} to ${fmtDate(project.due)} · ${done}/${projectTasks.length} done`}
+        subtitle={`${project.client}, ${project.team}, Lead ${memberName(project.ownerId)}, ${fmtDate(project.start)} to ${fmtDate(project.due)}, ${done}/${projectTasks.length} done`}
         action={
           <div className="flex items-center gap-2">
             <Badge value={project.status} />

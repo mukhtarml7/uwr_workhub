@@ -14,26 +14,26 @@ const friendly = (m) =>
 function Shell({ children }) {
   return (
     <div className="flex min-h-full bg-zinc-950">
-      <div className="login-art theme-dark relative hidden flex-1 overflow-hidden lg:block">
-        <div className="pointer-events-none absolute inset-0 opacity-90">
-          <Aurora colorStops={['#4f46e5', '#a855f7', '#06b6d4']} amplitude={1.1} blend={0.6} speed={0.5} />
+      <div className="board theme-dark relative hidden flex-1 overflow-hidden lg:block">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 opacity-60">
+          <Aurora colorStops={['#5a1f17', '#d9563f', '#e9a15b']} amplitude={0.9} blend={0.7} speed={0.4} />
         </div>
-        <div className="relative z-10 flex h-full flex-col justify-between p-12 text-white">
+        <div className="relative z-10 flex h-full flex-col justify-between p-12">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 backdrop-blur"><Bot size={22} /></span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-md bg-brand-500 text-on-brand"><Bot size={22} /></span>
             <span className="font-semibold">UWR WorkHub</span>
           </div>
           <div>
-            <BlurText text="Plan it. Teach it. Ship it." delay={120} animateBy="words" direction="top" className="text-5xl font-bold leading-tight tracking-tight" />
-            <p className="mt-4 max-w-md text-white/75">Projects, training sessions, students and content for the Unique World Robotics team, in one place.</p>
+            <BlurText text="Plan it. Teach it. Ship it." delay={120} animateBy="words" direction="top" className="text-5xl font-semibold leading-[1.05] tracking-tight" />
+            <p className="mt-4 max-w-md text-board-muted">Projects, training sessions, students and content for the Unique World Robotics team, in one place.</p>
           </div>
-          <p className="text-xs text-white/50">Unique World Robotics</p>
+          <p className="text-xs text-board-muted">Unique World Robotics</p>
         </div>
       </div>
       <div className="flex w-full items-center justify-center p-6 lg:w-[480px] lg:shrink-0">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white"><Bot size={22} /></span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-md bg-brand-500 text-on-brand"><Bot size={22} /></span>
             <div><p className="font-semibold">UWR WorkHub</p><p className="text-xs text-zinc-500">Unique World Robotics</p></div>
           </div>
           {children}
@@ -60,9 +60,9 @@ function Login() {
   }
   return (
     <Shell>
-      <h1 className="text-2xl font-bold tracking-tight text-zinc-100">Welcome back</h1>
+      <h1 className="page-title">Welcome back</h1>
       <p className="mt-1 mb-6 text-sm text-zinc-400">Log in with your UWR Google account or your UWR Leave login.</p>
-      <button onClick={google} className="btn w-full justify-center gap-2 border border-zinc-700 bg-zinc-900 py-2.5 font-semibold text-zinc-100 shadow-sm hover:bg-zinc-800">
+      <button onClick={google} className="btn h-11 w-full justify-center gap-2 bg-zinc-900 font-medium text-zinc-100 shadow-[var(--shadow-stock)] hover:bg-zinc-800">
         <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
         Continue with Google
       </button>
@@ -70,7 +70,7 @@ function Login() {
       <form onSubmit={submit} className="space-y-3">
         <div><label className="label" htmlFor="email">Email</label><input id="email" name="email" type="email" required className="input" autoComplete="email" /></div>
         <div><label className="label" htmlFor="password">Password</label><input id="password" name="password" type="password" required className="input" autoComplete="current-password" /></div>
-        <button disabled={busy} className="btn-primary w-full justify-center py-2.5">{busy ? <Loader2 size={16} className="animate-spin" /> : 'Log in'}</button>
+        <button disabled={busy} className="btn-primary h-11 w-full justify-center">{busy ? <Loader2 size={16} className="animate-spin" /> : 'Log in'}</button>
       </form>
       {msg && <p className="mt-3 text-sm text-rose-400">{msg}</p>}
     </Shell>

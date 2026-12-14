@@ -15,7 +15,7 @@ export const scoreTone = (pct) => (pct == null ? 'text-zinc-500' : pct >= 80 ? '
 
 // Sequential scale (one hue, light to dark) for the heatmap cells.
 export const heatCell = (pct) =>
-  pct == null ? 'bg-zinc-800' : pct >= 90 ? 'bg-indigo-500' : pct >= 70 ? 'bg-indigo-500/75' : pct >= 50 ? 'bg-indigo-500/50' : pct >= 25 ? 'bg-indigo-500/30' : 'bg-indigo-500/15'
+  pct == null ? 'bg-zinc-800' : pct >= 90 ? 'bg-brand-500' : pct >= 70 ? 'bg-brand-500/75' : pct >= 50 ? 'bg-brand-500/50' : pct >= 25 ? 'bg-brand-500/30' : 'bg-brand-500/15'
 
 /** The `n` days ending on `end`, oldest first. */
 export const lastDays = (end, n) => Array.from({ length: n }, (_, i) => addDaysIso(end, i - n + 1))

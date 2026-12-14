@@ -90,7 +90,7 @@ export function FilterBar({ filter, setFilter, showProject = false, extra }) {
       {showProject && (
         <select value={filter.projectId} onChange={(e) => set('projectId', e.target.value)} className={`${sel} max-w-52`}>
           <option value="">All projects</option>
-          {projects.map((p) => <option key={p.id} value={p.id}>{p.key} · {p.name}</option>)}
+          {projects.map((p) => <option key={p.id} value={p.id}>{p.key} {p.name}</option>)}
         </select>
       )}
       <select value={filter.type} onChange={(e) => set('type', e.target.value)} className={sel}><option value="">Any type</option>{ISSUE_TYPES.map((t) => <option key={t}>{t}</option>)}</select>
@@ -134,7 +134,7 @@ export function IssueList({ issues, showProject = false }) {
     })
     return out
   }, [issues, sort, store])
-  if (!issues.length) return <div className="rounded-xl border border-dashed border-white/10 p-8 text-center text-sm text-zinc-500">No issues match.</div>
+  if (!issues.length) return <div className="rounded-lg border border-dashed border-white/10 p-8 text-center text-sm text-zinc-500">No issues match.</div>
   return (
     <div className="panel overflow-x-auto">
       <table className="w-full text-sm">

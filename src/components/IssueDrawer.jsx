@@ -99,7 +99,7 @@ export default function IssueDrawer() {
   return (
     <>
       <div className="anim-fade fixed inset-0 z-30 bg-slate-950/25" onClick={() => close(null)} />
-      <aside className="anim-drawer fixed inset-y-0 right-0 z-40 flex w-full max-w-2xl flex-col border-l border-zinc-700/70 bg-zinc-900 shadow-[-24px_0_48px_-16px_rgb(16_24_40/0.18)]">
+      <aside className="anim-drawer fixed inset-y-0 right-0 z-40 flex w-full max-w-2xl flex-col border-l border-zinc-700/70 bg-zinc-900 shadow-[var(--shadow-drawer)]">
         <header className="flex items-center justify-between border-b border-white/10 px-5 py-3">
           <div className="flex items-center gap-2 text-sm text-zinc-400">
             <TypeIcon type={issue.type} size={16} />
@@ -136,7 +136,7 @@ export default function IssueDrawer() {
             {isSub(issue) && (
               <Row label="Parent">
                 <select value={issue.parentId || ''} onChange={(e) => set({ parentId: e.target.value })} className={sel}>
-                  {parentOptions.map((t) => <option key={t.id} value={t.id}>{issueKey(t)} · {t.title}</option>)}
+                  {parentOptions.map((t) => <option key={t.id} value={t.id}>{issueKey(t)} {t.title}</option>)}
                 </select>
               </Row>
             )}
@@ -144,22 +144,22 @@ export default function IssueDrawer() {
               <Row label="Epic">
                 <select value={issue.parentId || ''} onChange={(e) => set({ parentId: e.target.value })} className={sel}>
                   <option value="">None</option>
-                  {epics.map((e) => <option key={e.id} value={e.id}>{issueKey(e)} · {e.title}</option>)}
+                  {epics.map((e) => <option key={e.id} value={e.id}>{issueKey(e)} {e.title}</option>)}
                 </select>
               </Row>
             )}
           </div>
 
-          <h3 className="mb-1 mt-6 text-xs font-semibold uppercase tracking-wider text-zinc-500">Description</h3>
+          <h3 className="mb-1 mt-6 text-xs font-medium text-zinc-500">Description</h3>
           <Editable multiline value={issue.description} onSave={(description) => set({ description })} placeholder="Add details, steps, links…" />
 
           {issue.type !== 'Epic' && !isSub(issue) && (
             <div className="mt-6">
               <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Subtasks</h3>
+                <h3 className="text-xs font-medium text-zinc-500">Subtasks</h3>
                 {subs.length > 0 && <span className="text-xs text-zinc-500">{subsDone}/{subs.length} done</span>}
               </div>
-              {subs.length > 0 && <div className="mb-2 h-1 overflow-hidden rounded-full bg-white/[0.06]"><div className="h-full rounded-full bg-emerald-400 transition-[width] duration-500" style={{ width: `${(subsDone / subs.length) * 100}%` }} /></div>}
+              {subs.length > 0 && <div className="mb-2 h-1 overflow-hidden rounded-full bg-white/[0.06]"><div className="h-full rounded-full bg-emerald-400" style={{ width: `${(subsDone / subs.length) * 100}%` }} /></div>}
               <ul className="divide-y divide-white/[0.05] rounded-lg border border-white/[0.08]">
                 {subs.map((c) => (
                   <li key={c.id} className="group flex items-center gap-2 px-3 py-2">
@@ -189,11 +189,11 @@ export default function IssueDrawer() {
           {issue.type === 'Epic' && (
             <div className="mt-6">
               <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Issues in this epic</h3>
+                <h3 className="text-xs font-medium text-zinc-500">Issues in this epic</h3>
                 <span className="text-xs text-zinc-500">{doneKids}/{children.length} done</span>
               </div>
-              <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-white/5"><div className="h-full bg-violet-500" style={{ width: `${children.length ? (doneKids / children.length) * 100 : 0}%` }} /></div>
-              <ul className="divide-y divide-white/5 rounded-xl border border-white/10">
+              <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-white/5"><div className="h-full bg-brand-500" style={{ width: `${children.length ? (doneKids / children.length) * 100 : 0}%` }} /></div>
+              <ul className="divide-y divide-white/5 rounded-lg border border-white/10">
                 {children.map((c) => (
                   <li key={c.id}>
                     <button onClick={() => close(c.id)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/5">
@@ -222,7 +222,7 @@ export default function IssueDrawer() {
                 <div key={c.id} className="flex gap-3">
                   <Avatar name={memberName(c.authorId)} />
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs text-zinc-500"><span className="font-medium text-zinc-300">{memberName(c.authorId)}</span> · {relTime(c.createdAt)}
+                    <p className="text-xs text-zinc-500"><span className="font-medium text-zinc-300">{memberName(c.authorId)}</span>, {relTime(c.createdAt)}
                       {c.authorId === me && <button onClick={() => remove('comments', c.id)} className="ml-2 text-zinc-600 hover:text-rose-400">Delete</button>}
                     </p>
                     <p className="mt-1 whitespace-pre-wrap text-sm text-zinc-200">{c.body}</p>
@@ -243,7 +243,7 @@ export default function IssueDrawer() {
               {history.map((a) => (
                 <li key={a.id} className="flex items-start gap-3 text-sm">
                   <Avatar name={memberName(a.actorId)} size="h-6 w-6" />
-                  <p className="text-zinc-400"><span className="text-zinc-200">{memberName(a.actorId)}</span> {describe(a, memberName, tasks)} <span className="text-xs text-zinc-600">· {relTime(a.createdAt)}</span></p>
+                  <p className="text-zinc-400"><span className="text-zinc-200">{memberName(a.actorId)}</span> {describe(a, memberName, tasks)} <span className="text-xs text-zinc-600">{relTime(a.createdAt)}</span></p>
                 </li>
               ))}
               {!history.length && <li className="text-sm text-zinc-500">No changes recorded yet.</li>}

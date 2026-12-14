@@ -39,9 +39,9 @@ export default function Projects() {
                   <h3 className="font-medium"><span className="mr-2 font-mono text-xs text-zinc-500">{p.key}</span>{p.name}</h3>
                   <Badge value={p.status} />
                 </div>
-                <p className="mt-1 text-xs text-zinc-500">{p.client} · {p.team}</p>
+                <p className="mt-1 text-xs text-zinc-500">{p.client}, {p.team}</p>
                 <div className="mt-4 h-1 overflow-hidden rounded-full bg-white/[0.06]">
-                  <div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-brand-400 transition-[width] duration-700" style={{ width: `${pct}%` }} />
+                  <div className="h-full rounded-full bg-brand-500" style={{ width: `${pct}%` }} />
                 </div>
                 <div className="mt-3 flex items-center justify-between text-xs text-zinc-400">
                   <span className="flex items-center gap-2"><Avatar name={memberName(p.ownerId)} size="h-6 w-6" /> {done}/{pt.length} tasks</span>

@@ -1,10 +1,7 @@
 import { Link } from 'react-router-dom'
-import Aurora from '../components/reactbits/Aurora'
 import BlurText from '../components/reactbits/BlurText'
 import { openCreate } from '../components/CreateIssue'
 import { AlertTriangle, CheckCircle2, FolderKanban, GraduationCap, FileText, CalendarCheck, Circle, Sparkles, Plus, Search, Users, NotebookPen } from 'lucide-react'
-import { useIsDark } from '../data/theme'
-import SpotlightCard from '../components/reactbits/SpotlightCard'
 import CountUp from '../components/reactbits/CountUp'
 import { useStore } from '../data/store'
 import { daysFromToday, dueLabel, fmtDate, today, mondayOf } from '../data/dates'
@@ -14,18 +11,14 @@ import { useOpenIssue } from '../components/issues'
 
 const openTasks0 = (tasks) => tasks.filter((t) => t.status !== 'Done' && t.type !== 'Epic')
 
-function Stat({ label, value, icon: Icon, tone, caption, i = 0 }) {
-  const dark = useIsDark()
+function Stat({ label, value, caption, i = 0 }) {
   return (
-    <div className="anim-item" style={{ animationDelay: `${i * 50}ms` }}>
-      <SpotlightCard theme={dark ? 'dark' : 'light'} className="!rounded-xl !bg-zinc-900 !p-5 border border-zinc-700/70 !shadow-[0_1px_2px_rgb(16_24_40/0.04)]" spotlightColor="#4f6bed" intensity={0.5} borderGlow={0.5}>
-        <div className="flex items-center justify-between">
-          <p className="text-[13px] text-zinc-400">{label}</p>
-          <span className={`flex h-7 w-7 items-center justify-center rounded-md bg-white/[0.04] ${tone}`}><Icon size={15} /></span>
-        </div>
-        <CountUp to={value} duration={1} className="mt-3 block text-[28px] font-semibold tracking-tight text-zinc-100" />
+    <div className="anim-item" style={{ animationDelay: `${i * 40}ms` }}>
+      <div className="panel lift h-full p-5">
+        <p className="text-[13px] text-zinc-500">{label}</p>
+        <CountUp to={value} duration={0.9} className="num mt-2 block text-[28px] font-medium text-zinc-100" />
         {caption && <p className="mt-1 text-xs text-zinc-500">{caption}</p>}
-      </SpotlightCard>
+      </div>
     </div>
   )
 }
@@ -36,7 +29,7 @@ function Ring({ done, total }) {
   const r = 26, c = 2 * Math.PI * r
   return (
     <div className="relative h-16 w-16 shrink-0">
-      <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90">
+      <svg aria-hidden="true" viewBox="0 0 64 64" className="h-16 w-16 -rotate-90">
         <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" className="stroke-zinc-800" />
         <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-brand-500 transition-[stroke-dashoffset] duration-1000"
           strokeDasharray={c} strokeDashoffset={c * (1 - pct)} />
@@ -54,11 +47,11 @@ function YourDay() {
   const studentName = (id) => students.find((x) => x.id === id)?.name ?? 'Student'
   const items = [
     ...sessions.filter((s) => s.trainerId === me && s.date === t0 && s.status !== 'Cancelled')
-      .map((s) => ({ id: s.id, time: s.start, title: `Session · ${studentName(s.studentId)}`, meta: s.location, done: s.status === 'Completed', to: `/students/${s.studentId}` })),
+      .map((s) => ({ id: s.id, time: s.start, title: `Session, ${studentName(s.studentId)}`, meta: s.location, done: s.status === 'Completed', to: `/students/${s.studentId}` })),
     ...trainings.filter((t) => t.trainerId === me && t.date === t0 && t.status !== 'Cancelled')
       .map((t) => ({ id: t.id, time: t.time, title: t.title, meta: t.location, done: t.status === 'Delivered', to: '/training' })),
     ...tasks.filter((t) => t.assigneeId === me && t.due === t0 && t.type !== 'Epic')
-      .map((t) => ({ id: t.id, time: '', title: t.title, meta: `${issueKey(t)} · due today`, done: t.status === 'Done', issue: t.id })),
+      .map((t) => ({ id: t.id, time: '', title: t.title, meta: `${issueKey(t)} due today`, done: t.status === 'Done', issue: t.id })),
   ].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'))
   const week = tasks.filter((t) => t.assigneeId === me && t.type !== 'Epic' && ((t.due >= mon && t.due <= t0) || (t.status === 'Done' && (t.updatedAt || '').slice(0, 10) >= mon)))
   const weekDone = week.filter((t) => t.status === 'Done').length
@@ -95,35 +88,31 @@ function YourDay() {
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
 
-function Hero({ firstName, dark, stats }) {
+function Hero({ firstName, stats }) {
   const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
   return (
-    <section className="hero theme-dark anim-item relative mb-6 overflow-hidden rounded-3xl">
-      <div className="pointer-events-none absolute inset-0 opacity-80">
-        <Aurora colorStops={['#4f46e5', '#a855f7', '#06b6d4']} amplitude={1.0} blend={0.55} speed={0.5} lightMode={!dark} />
-      </div>
-      <div className="hero-veil pointer-events-none absolute inset-0" />
-      <div className="relative z-10 flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-end lg:justify-between">
+    <section className="board theme-dark anim-item mb-6 rounded-lg">
+      <div className="flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white/90 ring-1 ring-white/20 backdrop-blur"><Sparkles size={12} /> {date}</p>
-          <BlurText key={firstName} text={`${greeting()}, ${firstName}`} delay={90} animateBy="words" direction="top" className="text-3xl font-bold tracking-tight text-white sm:text-4xl" />
-          <p className="mt-2 max-w-xl text-sm text-white/80">Here is what needs attention across Operations and Technical today.</p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <button onClick={() => openCreate()} className="hero-btn hero-btn-solid"><Plus size={15} /> New issue</button>
-            <Link to="/daily" className="hero-btn"><NotebookPen size={15} /> Daily report</Link>
-            <Link to="/sessions" className="hero-btn"><CalendarCheck size={15} /> Sessions</Link>
-            <Link to="/students" className="hero-btn"><Users size={15} /> Students</Link>
-            <button onClick={() => window.dispatchEvent(new Event('wh:palette'))} className="hero-btn"><Search size={15} /> Search</button>
+          <p className="mb-2 text-sm text-board-muted">{date}</p>
+          <BlurText key={firstName} text={`${greeting()}, ${firstName}`} delay={70} animateBy="words" direction="top" className="text-3xl font-semibold tracking-tight sm:text-4xl" />
+          <p className="mt-2 max-w-xl text-sm text-board-muted">What needs you today across Operations, Technical and Growth.</p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <button onClick={() => openCreate()} className="board-btn board-btn-primary"><Plus size={15} /> New issue</button>
+            <Link to="/daily" className="board-btn"><NotebookPen size={15} /> Daily report</Link>
+            <Link to="/sessions" className="board-btn"><CalendarCheck size={15} /> Sessions</Link>
+            <Link to="/students" className="board-btn"><Users size={15} /> Students</Link>
+            <button onClick={() => window.dispatchEvent(new Event('wh:palette'))} className="board-btn"><Search size={15} /> Search</button>
           </div>
         </div>
-        <div className="flex gap-3">
+        <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-md bg-white/10">
           {stats.map((s) => (
-            <div key={s.l} className="min-w-24 rounded-2xl bg-white/12 px-4 py-3 text-white ring-1 ring-white/20 backdrop-blur-md">
-              <p className={`text-2xl font-bold tabular-nums ${s.warn ? 'text-rose-200' : ''}`}><CountUp to={s.n} duration={1.2} /></p>
-              <p className="text-xs text-white/75">{s.l}</p>
+            <div key={s.l} className="min-w-28 bg-board px-5 py-4">
+              <dd className={`board-figure text-3xl font-medium ${s.warn ? 'text-brand-500' : ''}`}><CountUp to={s.n} duration={1} /></dd>
+              <dt className="mt-1 text-xs text-board-muted">{s.l}</dt>
             </div>
           ))}
-        </div>
+        </dl>
       </div>
     </section>
   )
@@ -133,7 +122,6 @@ export default function Dashboard() {
   const { projects, tasks, trainings, content, members, memberName, me } = useStore()
   const openIssue = useOpenIssue()
   const firstName = me ? memberName(me).split(' ')[0] : 'team'
-  const dark = useIsDark()
   const dueToday = openTasks0(tasks).filter((t) => daysFromToday(t.due) === 0).length
 
   const openTasks = tasks.filter((t) => t.status !== 'Done' && t.type !== 'Epic')
@@ -157,10 +145,10 @@ export default function Dashboard() {
 
   return (
     <>
-      <Hero firstName={firstName} dark={dark} stats={[
-        { n: openTasks.length, l: 'open issues' },
-        { n: overdue.length, l: 'overdue', warn: overdue.length > 0 },
-        { n: upcomingTraining.length, l: 'sessions ahead' },
+      <Hero firstName={firstName} stats={[
+        { n: dueToday, l: 'Due today' },
+        { n: overdue.length, l: 'Overdue', warn: overdue.length > 0 },
+        { n: inReview.length, l: 'In review' },
       ]} />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
@@ -208,9 +196,9 @@ export default function Dashboard() {
                     <p className="text-[11px] text-zinc-500">{m.team}</p>
                   </div>
                   <div className="flex h-1.5 flex-1 gap-px overflow-hidden rounded-full bg-white/[0.05]">
-                    <div className="bg-brand-500 transition-[width] duration-700" style={{ width: `${(m.tasks / maxLoad) * 100}%` }} title={`${m.tasks} tasks`} />
-                    <div className="bg-violet-500 transition-[width] duration-700" style={{ width: `${(m.sessions / maxLoad) * 100}%` }} title={`${m.sessions} sessions`} />
-                    <div className="bg-amber-500 transition-[width] duration-700" style={{ width: `${(m.content / maxLoad) * 100}%` }} title={`${m.content} content items`} />
+                    <div className="bg-brand-500" style={{ width: `${(m.tasks / maxLoad) * 100}%` }} title={`${m.tasks} tasks`} />
+                    <div className="bg-violet-500" style={{ width: `${(m.sessions / maxLoad) * 100}%` }} title={`${m.sessions} sessions`} />
+                    <div className="bg-amber-500" style={{ width: `${(m.content / maxLoad) * 100}%` }} title={`${m.content} content items`} />
                   </div>
                   <span className="w-6 text-right text-xs text-zinc-400">{total}</span>
                 </div>
@@ -237,7 +225,7 @@ export default function Dashboard() {
                     <p className="text-sm font-medium">{s.title}</p>
                     <Badge value={s.status} />
                   </div>
-                  <p className="mt-1 text-xs text-zinc-500">{fmtDate(s.date)} · {s.time} · {s.location} · {memberName(s.trainerId)}</p>
+                  <p className="mt-1 text-xs text-zinc-500">{fmtDate(s.date)}, {s.time}, {s.location}, {memberName(s.trainerId)}</p>
                 </li>
               ))}
             </ul>

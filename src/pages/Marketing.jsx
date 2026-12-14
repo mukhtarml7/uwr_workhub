@@ -63,8 +63,8 @@ function Overview() {
             <div className="space-y-2.5">{bySource.map((x) => (
               <div key={x.src} className="grid grid-cols-[110px_1fr_90px] items-center gap-3 text-sm">
                 <span className="truncate text-zinc-300">{x.src}</span>
-                <div className="h-5 overflow-hidden rounded bg-zinc-800" title={`${x.enquiries} enquiries, ${x.enrolled} enrolled`}><div className="h-full rounded bg-indigo-500" style={{ width: `${(x.enquiries / maxSrc) * 100}%` }} /></div>
-                <span className="text-right text-xs tabular-nums text-zinc-400">{x.enquiries} · <span className="font-semibold text-emerald-400">{x.enrolled} paid</span></span>
+                <div className="h-5 overflow-hidden rounded bg-zinc-800" title={`${x.enquiries} enquiries, ${x.enrolled} enrolled`}><div className="h-full rounded bg-brand-500" style={{ width: `${(x.enquiries / maxSrc) * 100}%` }} /></div>
+                <span className="text-right text-xs tabular-nums text-zinc-400">{x.enquiries}, <span className="font-semibold text-emerald-400">{x.enrolled} paid</span></span>
               </div>
             ))}</div>
           )}
@@ -74,7 +74,7 @@ function Overview() {
           {focus.length === 0 ? <p className="text-sm text-zinc-500">No focus programs this month. Sales sets them under Targets.</p> : focus.map((r) => (
             <div key={r.program.id} className="mb-3">
               <div className="mb-1 flex justify-between text-sm"><span className="text-zinc-300">{r.program.name}</span><span className="tabular-nums text-zinc-400">{r.enquiries}/{r.enquiryTarget || '?'}{r.enquiryGap ? <span className="ml-1 text-amber-400">({r.enquiryGap} short)</span> : null}</span></div>
-              <div className="h-2 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" style={{ width: `${r.enquiryTarget ? Math.min(100, (r.enquiries / r.enquiryTarget) * 100) : 0}%` }} /></div>
+              <div className="h-2 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-brand-500" style={{ width: `${r.enquiryTarget ? Math.min(100, (r.enquiries / r.enquiryTarget) * 100) : 0}%` }} /></div>
             </div>
           ))}
         </section>
@@ -125,7 +125,7 @@ function ContentCalendar() {
         { name: 'link', label: 'Link (once live)', full: true },
         { name: 'enquiries', label: 'Enquiries generated', type: 'number' },
       ]}
-      rowClass={(r) => (r.date === t0 ? 'bg-indigo-500/[0.05]' : '')}
+      rowClass={(r) => (r.date === t0 ? 'bg-brand-500/[0.05]' : '')}
       columns={[
         { key: 'date', label: 'Date', render: (r) => <span className={r.date === t0 ? 'font-semibold text-brand-400' : ''}>{fmtDate(r.date)}</span> },
         { key: 'topic', label: 'Topic', render: (r) => <span className="font-medium text-zinc-200">{r.topic}</span> },
@@ -195,7 +195,7 @@ function Activities() {
         { name: 'notes', label: 'Notes', type: 'textarea' },
       ]}
       columns={[
-        { key: 'name', label: 'Activity', render: (a) => <div><p className="font-medium text-zinc-200">{a.name}</p><p className="text-xs text-zinc-500">{a.type} · {pName(a.programId)}</p></div> },
+        { key: 'name', label: 'Activity', render: (a) => <div><p className="font-medium text-zinc-200">{a.name}</p><p className="text-xs text-zinc-500">{a.type}, {pName(a.programId)}</p></div> },
         { key: 'dates', label: 'Dates', render: (a) => <span className="text-xs">{a.startDate ? fmtDate(a.startDate) : 'TBC'}{a.endDate ? ` – ${fmtDate(a.endDate)}` : ''}</span> },
         { key: 'ownerId', label: 'Owner', render: (a) => (a.ownerId ? memberName(a.ownerId) : '–') },
         { key: 'before', label: 'Before', render: (a) => <Badge value={a.beforeStatus} /> },
@@ -237,7 +237,7 @@ function Website() {
         <h2 className="text-sm font-semibold text-zinc-200">Monthly health check</h2>
         <p className="mb-3 text-xs text-zinc-500">Run on the 1st, then log it. Every Thursday: remove past items and send a test enquiry.</p>
         <ul className="space-y-2">{HEALTH_CHECK.map((h) => (
-          <li key={h}><label className="flex cursor-pointer items-start gap-2 text-sm text-zinc-300"><input type="checkbox" checked={!!checks[h]} onChange={() => setChecks({ ...checks, [h]: !checks[h] })} className="mt-0.5 accent-indigo-500" />{h}</label></li>
+          <li key={h}><label className="flex cursor-pointer items-start gap-2 text-sm text-zinc-300"><input type="checkbox" checked={!!checks[h]} onChange={() => setChecks({ ...checks, [h]: !checks[h] })} className="mt-0.5 accent-brand-500" />{h}</label></li>
         ))}</ul>
         <p className="mt-3 text-xs text-zinc-500">{Object.values(checks).filter(Boolean).length}/{HEALTH_CHECK.length} checked</p>
       </section>

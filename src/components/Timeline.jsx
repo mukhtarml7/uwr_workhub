@@ -149,12 +149,12 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
                         {s ? (
                           milestone ? (
                             <div onPointerDown={(ev) => begin(ev, item, 'move')} onClick={() => !moved.current && onOpen?.(item)}
-                              className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rotate-45 cursor-grab rounded-sm" style={{ left: x + dayW / 2, background: item.color }} title={`${item.label} · due ${e}`} />
+                              className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rotate-45 cursor-grab rounded-sm" style={{ left: x + dayW / 2, background: item.color }} title={`${item.label}, due ${e}`} />
                           ) : (
                             <div
                               onPointerDown={(ev) => begin(ev, item, 'move')}
                               onClick={() => !moved.current && onOpen?.(item)}
-                              title={`${item.label} · ${s} → ${e}`}
+                              title={`${item.label}, ${s} → ${e}`}
                               className={`absolute top-1/2 flex h-6 -translate-y-1/2 items-center overflow-hidden rounded-md text-[11px] font-medium text-zinc-100 shadow-sm ${onChange && !item.locked ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${live ? 'ring-2 ring-white/60' : ''} ${item.done ? 'opacity-50' : ''}`}
                               style={{ left: x, width: Math.max(w, 6), background: `${item.color}26`, border: `1px solid ${item.color}` }}
                             >
@@ -167,7 +167,7 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
                             </div>
                           )
                         ) : (
-                          <span className="sticky left-2 top-0 flex h-full items-center pl-3 text-[11px] text-zinc-600">No dates · open to schedule</span>
+                          <span className="sticky left-2 top-0 flex h-full items-center pl-3 text-[11px] text-zinc-600">No dates, open to schedule</span>
                         )}
                         {live && <span className="absolute -top-0.5 z-20 rounded bg-zinc-800 px-1.5 text-[10px] text-zinc-200" style={{ left: x }}>{s} → {e}</span>}
                       </div>

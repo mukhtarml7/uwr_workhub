@@ -35,3 +35,14 @@ export function useIsDark() {
   }, [])
   return dark
 }
+
+// React hook: the stored choice ('light' | 'dark' | 'system'), for the Astryx <Theme mode>.
+export function useThemeChoice() {
+  const [choice, setChoice] = useState(getThemeChoice)
+  useEffect(() => {
+    const on = () => setChoice(getThemeChoice())
+    window.addEventListener('wh-theme', on)
+    return () => window.removeEventListener('wh-theme', on)
+  }, [])
+  return choice
+}

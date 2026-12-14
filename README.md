@@ -5,8 +5,10 @@ Work management for the Operations and Technical teams at Unique World Robotics:
 ## Stack
 
 - React 19 + Vite
-- Tailwind CSS v4
-- [ReactBits](https://reactbits.dev) components in `src/components/reactbits/` (CountUp, SpotlightCard, ShinyText)
+- [Astryx](https://www.npmjs.com/package/@astryxdesign/core) design system: the `coral` theme in `src/theme/coralTheme.js` owns every colour, font and radius (light and dark); badges, avatars, dialogs, tabs and segmented controls are Astryx components
+- Tailwind CSS v4, its colour names mapped onto the Astryx tokens in `src/index.css`
+- Design direction (v2.0): Hallmark "Coral": warm paper, an ink sidebar, one coral signal for the primary action and current place. General Sans + Geist Mono
+- [ReactBits](https://reactbits.dev) components in `src/components/reactbits/` (CountUp, BlurText, Aurora, ClickSpark)
 - lucide-react icons, react-router
 
 ## Modules

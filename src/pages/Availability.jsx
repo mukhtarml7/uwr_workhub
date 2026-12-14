@@ -135,7 +135,7 @@ function TeamWeek({ week, onEdit }) {
       <div className="panel overflow-x-auto">
         <table className="w-full min-w-[760px] text-sm">
           <thead><tr className="border-b border-white/[0.06] text-left text-xs text-zinc-500">
-            <th className="px-4 py-2.5 font-medium">Trainer · {submitted}/{people.length} submitted</th>
+            <th className="px-4 py-2.5 font-medium">Trainer ({submitted}/{people.length} sent) submitted</th>
             {DAY_NAMES.map((d, i) => <th key={d} className="px-2 py-2.5 font-medium">{d} <span className="font-normal">{Number(addDaysIso(week, i).slice(8))}</span></th>)}
             <th className="px-3 py-2.5 text-right font-medium">Hours</th>
           </tr></thead>

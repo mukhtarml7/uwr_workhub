@@ -40,12 +40,12 @@ function Courses() {
         {courses.map((c) => (
           <button key={c.id} disabled={!isOps} onClick={() => setEditing(c)} className="anim-item lift panel p-5 text-left">
             <div className="flex items-start justify-between gap-2"><h3 className="font-medium">{c.name}</h3>{c.level && <span className="rounded bg-white/5 px-1.5 py-0.5 text-[11px] text-zinc-400">{c.level}</span>}</div>
-            <p className="mt-1 text-sm text-zinc-400">{c.sessionsPlanned} sessions · {enrolments.filter((e) => e.courseId === c.id && e.status === 'Active').length} active students</p>
+            <p className="mt-1 text-sm text-zinc-400">{c.sessionsPlanned} sessions, {enrolments.filter((e) => e.courseId === c.id && e.status === 'Active').length} active students</p>
             <div className="mt-3 flex flex-wrap gap-1">{c.skills.map((s) => <span key={s} className="rounded bg-brand-500/10 px-1.5 py-0.5 text-[11px] text-brand-400">{s}</span>)}</div>
           </button>
         ))}
       </div>
-      {!courses.length && <EmptyState text={isOps ? 'No courses yet. Add your first course, such as "Robotics Level 1 · 12 sessions".' : 'No courses yet.'} />}
+      {!courses.length && <EmptyState text={isOps ? 'No courses yet. Add your first course, such as "Robotics Level 1, 12 sessions".' : 'No courses yet.'} />}
       <Modal open={!!editing} title={editing === 'new' ? 'New course' : 'Edit course'} onClose={() => setEditing(null)}>
         <RecordForm fields={courseFields}
           initial={editing === 'new' ? { sessionsPlanned: 12, skills: 'Building, Coding, Problem solving, Teamwork, Creativity' } : editing && { ...editing, skills: editing.skills.join(', ') }}
@@ -79,7 +79,7 @@ export default function Students() {
   return (
     <>
       <PageHeader title="Students"
-        subtitle={isOps ? `${students.filter((s) => s.status === 'Active').length} active students · ${courses.length} courses` : 'Students you teach. Only admins, ops admins and each student’s own trainer can see student records.'}
+        subtitle={isOps ? `${students.filter((s) => s.status === 'Active').length} active students, ${courses.length} courses` : 'Students you teach. Only admins, ops admins and each student’s own trainer can see student records.'}
         action={isOps && tab === 'students' && <button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> Add student</button>} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="flex gap-1 rounded-lg bg-white/[0.04] p-1 text-sm">
@@ -102,7 +102,7 @@ export default function Students() {
             <tbody>
               {rows.map(({ s, progress, next }) => (
                 <tr key={s.id} className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.02]">
-                  <td className="px-4 py-2.5"><Link to={`/students/${s.id}`} className="flex items-center gap-2.5 hover:text-brand-400"><Avatar name={s.name} size="h-7 w-7" /><span><span className="block font-medium">{s.name}</span><span className="block text-xs text-zinc-500">{[s.school, s.grade, s.className].filter(Boolean).join(' · ')}</span></span></Link></td>
+                  <td className="px-4 py-2.5"><Link to={`/students/${s.id}`} className="flex items-center gap-2.5 hover:text-brand-400"><Avatar name={s.name} size="h-7 w-7" /><span><span className="block font-medium">{s.name}</span><span className="block text-xs text-zinc-500">{[s.school, s.grade, s.className].filter(Boolean).join(', ')}</span></span></Link></td>
                   <td className="px-3 py-2.5">
                     {progress.map(({ e, done, planned, pct }) => (
                       <div key={e.id} className="mb-1 last:mb-0">

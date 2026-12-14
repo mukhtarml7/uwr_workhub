@@ -57,8 +57,8 @@ function LeadRow({ l, programName, onOpen }) {
   return (
     <li className="flex flex-wrap items-center gap-3 py-3">
       <button onClick={onOpen} className="min-w-0 flex-1 text-left">
-        <p className="truncate text-sm font-medium text-zinc-200">{l.parentName}{l.studentName && <span className="text-zinc-500"> · {l.studentName}{l.grade && `, ${l.grade}`}</span>}</p>
-        <p className="truncate text-xs text-zinc-500">{programName} · {l.source} · {l.status === 'New' ? `enquired ${fmtDate(l.enquiryDate)}` : `follow-up ${fmtDate(l.nextFollowUp)}`}{late && <span className="ml-1 font-medium text-rose-400">late</span>}</p>
+        <p className="truncate text-sm font-medium text-zinc-200">{l.parentName}{l.studentName && <span className="text-zinc-500">, {l.studentName}{l.grade && `, ${l.grade}`}</span>}</p>
+        <p className="truncate text-xs text-zinc-500">{programName}, {l.source}, {l.status === 'New' ? `enquired ${fmtDate(l.enquiryDate)}` : `follow-up ${fmtDate(l.nextFollowUp)}`}{late && <span className="ml-1 font-medium text-rose-400">late</span>}</p>
       </button>
       <Badge value={l.status} />
       <div className="flex items-center gap-1">
@@ -90,7 +90,7 @@ function Today({ openLead }) {
         <Stat label="Enrolled (paid)" value={s.enrolled} hint={s.conversion == null ? 'No decisions yet' : `${Math.round(s.conversion * 100)}% of decided leads`} icon={CheckCircle2} tone="text-emerald-400" />
         <Stat label="Fees collected" value={aed(s.collected)} hint="Paid this month" icon={Banknote} tone="text-emerald-400" />
         <Stat label="Not contacted in 24h" value={fresh.length} hint="First call within 24 hours" icon={Clock} tone="text-rose-400" warn={fresh.length > 0} />
-        <Stat label="Fees unpaid" value={aed(owed.reduce((n, l) => n + (Number(l.fee) || 0), 0))} hint={`${owed.length} families · ${owed.filter((l) => unpaidDays(l) > 14).length} past 14 days`} icon={AlertTriangle} tone="text-amber-400" warn={owed.some((l) => unpaidDays(l) > 14)} />
+        <Stat label="Fees unpaid" value={aed(owed.reduce((n, l) => n + (Number(l.fee) || 0), 0))} hint={`${owed.length} families, ${owed.filter((l) => unpaidDays(l) > 14).length} past 14 days`} icon={AlertTriangle} tone="text-amber-400" warn={owed.some((l) => unpaidDays(l) > 14)} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -104,10 +104,10 @@ function Today({ openLead }) {
         <div className="space-y-6">
           <section className="anim-item panel p-5">
             <h2 className="mb-3 text-sm font-semibold text-zinc-200">Focus programs, {new Date().toLocaleDateString(undefined, { month: 'long' })}</h2>
-            {focus.length === 0 ? <p className="text-sm text-zinc-500">No focus programs set. Pick 2–3 under Targets.</p> : focus.map((r) => (
+            {focus.length === 0 ? <p className="text-sm text-zinc-500">No focus programs set. Pick 2 or 3 under Targets.</p> : focus.map((r) => (
               <div key={r.program.id} className="mb-3">
                 <div className="mb-1 flex justify-between text-sm"><span className="text-zinc-300">{r.program.name}</span><span className="tabular-nums text-zinc-400">{r.enrolled}/{r.target || '?'}</span></div>
-                <div className="h-2 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" style={{ width: `${Math.min(100, r.pct ?? 0)}%` }} /></div>
+                <div className="h-2 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-brand-500" style={{ width: `${Math.min(100, r.pct ?? 0)}%` }} /></div>
               </div>
             ))}
           </section>
@@ -118,7 +118,7 @@ function Today({ openLead }) {
               <ul className="space-y-2">{owed.map((l) => { const d = unpaidDays(l); return (
                 <li key={l.id}><button onClick={() => openLead(l)} className="flex w-full items-center justify-between text-left text-sm">
                   <span className="truncate text-zinc-300">{l.parentName}</span>
-                  <span className={`shrink-0 text-xs font-medium ${d > 14 ? 'text-rose-400' : d > 7 ? 'text-amber-400' : 'text-zinc-500'}`}>{aed(l.fee)} · {d}d{d > 14 ? ' · escalate' : d > 7 ? ' · call' : ''}</span>
+                  <span className={`shrink-0 text-xs font-medium ${d > 14 ? 'text-rose-400' : d > 7 ? 'text-amber-400' : 'text-zinc-500'}`}>{aed(l.fee)}, {d}d{d > 14 ? ', escalate' : d > 7 ? ', call' : ''}</span>
                 </button></li>) })}</ul>
             )}
           </section>
@@ -146,13 +146,13 @@ function Pipeline({ openLead }) {
         const items = leads.filter((l) => l.status === c && (c !== 'Paid' || (l.closedDate || '') >= since))
         return (
           <div key={c} className="w-64 shrink-0">
-            <div className="mb-2 flex items-center justify-between px-1"><Badge value={c} /><span className="text-xs tabular-nums text-zinc-500">{items.length}{c === 'Paid' && ' · 60 days'}</span></div>
+            <div className="mb-2 flex items-center justify-between px-1"><Badge value={c} /><span className="text-xs tabular-nums text-zinc-500">{items.length}{c === 'Paid' && ', 60 days'}</span></div>
             <div className="space-y-2">
               {items.map((l) => (
                 <div key={l.id} className="anim-item panel p-3">
                   <button onClick={() => openLead(l)} className="block w-full text-left">
                     <p className="truncate text-sm font-medium text-zinc-200">{l.parentName}</p>
-                    <p className="truncate text-xs text-zinc-500">{l.studentName} · {pName(l.programId)}</p>
+                    <p className="truncate text-xs text-zinc-500">{l.studentName}, {pName(l.programId)}</p>
                   </button>
                   <div className="mt-2 flex items-center justify-between gap-2">
                     <span className={`text-[11px] ${l.nextFollowUp && l.nextFollowUp < today() ? 'text-rose-400' : 'text-zinc-500'}`}>{l.nextFollowUp ? `Next ${fmtDate(l.nextFollowUp)}` : l.fee ? aed(l.fee) : l.source}</span>
@@ -162,7 +162,7 @@ function Pipeline({ openLead }) {
                   </div>
                 </div>
               ))}
-              {!items.length && <div className="rounded-xl border border-dashed border-zinc-800 p-4 text-center text-xs text-zinc-600">Empty</div>}
+              {!items.length && <div className="rounded-lg border border-dashed border-zinc-800 p-4 text-center text-xs text-zinc-600">Empty</div>}
             </div>
           </div>
         )
@@ -197,7 +197,7 @@ function LeadLog() {
       empty="No enquiries match."
       columns={[
         { key: 'enquiryDate', label: 'Enquiry', render: (l) => fmtDate(l.enquiryDate) },
-        { key: 'parentName', label: 'Parent / student', render: (l) => <div><p className="font-medium text-zinc-200">{l.parentName}</p><p className="text-xs text-zinc-500">{l.studentName}{l.grade && ` · ${l.grade}`}</p></div> },
+        { key: 'parentName', label: 'Parent / student', render: (l) => <div><p className="font-medium text-zinc-200">{l.parentName}</p><p className="text-xs text-zinc-500">{l.studentName}{l.grade && `, ${l.grade}`}</p></div> },
         { key: 'programId', label: 'Program', render: (l) => <span className="text-xs">{pName(l.programId)}</span> },
         { key: 'source', label: 'Source' },
         { key: 'ownerId', label: 'Owner', render: (l) => (l.ownerId ? <Avatar name={memberName(l.ownerId)} size="h-6 w-6" /> : '–') },

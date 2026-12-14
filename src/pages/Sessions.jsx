@@ -51,12 +51,12 @@ export default function Sessions() {
           {isOps && <option value="">All trainers</option>}
           {[...new Set([me, ...trainerIds])].filter(Boolean).map((t) => <option key={t} value={t}>{memberName(t)}{t === me ? ' (me)' : ''}</option>)}
         </select>
-        <span className="text-sm text-zinc-500">{inWeek.length} sessions this week · {inWeek.filter((x) => x.status === 'Completed').length} completed</span>
+        <span className="text-sm text-zinc-500">{inWeek.length} sessions this week, {inWeek.filter((x) => x.status === 'Completed').length} completed</span>
       </div>
       {overdue.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] px-4 py-3 text-sm text-amber-400">
           <AlertCircle size={16} /> {overdue.length} earlier session{overdue.length === 1 ? '' : 's'} still need feedback:
-          {overdue.slice(0, 6).map((x) => <button key={x.id} onClick={() => setFeedback(x)} className="rounded bg-amber-500/15 px-2 py-0.5 text-xs font-medium hover:bg-amber-500/25">{name(x.studentId)} · {fmtDate(x.date)}</button>)}
+          {overdue.slice(0, 6).map((x) => <button key={x.id} onClick={() => setFeedback(x)} className="rounded bg-amber-500/15 px-2 py-0.5 text-xs font-medium hover:bg-amber-500/25">{name(x.studentId)}, {fmtDate(x.date)}</button>)}
         </div>
       )}
       <div className="grid gap-3 md:grid-cols-4 xl:grid-cols-7">
@@ -64,7 +64,7 @@ export default function Sessions() {
           const date = addDaysIso(week, i)
           const items = inWeek.filter((x) => x.date === date).sort((a, b) => a.start.localeCompare(b.start))
           return (
-            <div key={d} className={`min-h-40 rounded-xl border p-2 ${date === t0 ? 'border-brand-500/40 bg-brand-500/[0.04]' : 'border-white/[0.06] bg-white/[0.015]'}`}>
+            <div key={d} className={`min-h-40 rounded-lg border p-2 ${date === t0 ? 'border-brand-500/40 bg-brand-500/[0.04]' : 'border-white/[0.06] bg-white/[0.015]'}`}>
               <p className="mb-2 px-1 text-xs font-medium text-zinc-400">{d} <span className={date === t0 ? 'text-brand-400' : 'text-zinc-500'}>{fmtDate(date)}</span></p>
               <div className="space-y-2">{items.map((x) => <Card key={x.id} x={x} />)}</div>
               {!items.length && <p className="px-1 text-[11px] text-zinc-600">—</p>}

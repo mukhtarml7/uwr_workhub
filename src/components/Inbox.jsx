@@ -22,10 +22,10 @@ export function useInbox() {
     const mine = tasks.filter((t) => t.assigneeId === me && t.status !== 'Done')
     const studentName = (id) => students.find((s) => s.id === id)?.name ?? 'Student'
     const needs = [
-      ...mine.filter((t) => t.due && t.due < t0).map((t) => ({ id: 'o' + t.id, icon: AlertTriangle, tone: 'text-rose-400', title: t.title, meta: `${issueKey(t)} · overdue since ${fmtDate(t.due)}`, issue: t.id })),
-      ...mine.filter((t) => t.due === t0 || t.due === t1).map((t) => ({ id: 'd' + t.id, icon: Clock, tone: 'text-amber-400', title: t.title, meta: `${issueKey(t)} · due ${t.due === t0 ? 'today' : 'tomorrow'}`, issue: t.id })),
+      ...mine.filter((t) => t.due && t.due < t0).map((t) => ({ id: 'o' + t.id, icon: AlertTriangle, tone: 'text-rose-400', title: t.title, meta: `${issueKey(t)} overdue since ${fmtDate(t.due)}`, issue: t.id })),
+      ...mine.filter((t) => t.due === t0 || t.due === t1).map((t) => ({ id: 'd' + t.id, icon: Clock, tone: 'text-amber-400', title: t.title, meta: `${issueKey(t)} due ${t.due === t0 ? 'today' : 'tomorrow'}`, issue: t.id })),
       ...sessions.filter((s) => s.trainerId === me && s.date === t0 && s.status === 'Scheduled').sort((a, b) => a.start.localeCompare(b.start))
-        .map((s) => ({ id: 's' + s.id, icon: CalendarCheck, tone: 'text-sky-400', title: `${studentName(s.studentId)} at ${s.start}`, meta: `Session today${s.location ? ` · ${s.location}` : ''}`, to: `/students/${s.studentId}` })),
+        .map((s) => ({ id: 's' + s.id, icon: CalendarCheck, tone: 'text-sky-400', title: `${studentName(s.studentId)} at ${s.start}`, meta: `Session today${s.location ? `, ${s.location}` : ''}`, to: `/students/${s.studentId}` })),
       ...sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date < t0)
         .map((s) => ({ id: 'f' + s.id, icon: MessageSquareText, tone: 'text-violet-400', title: `Log feedback for ${studentName(s.studentId)}`, meta: `Session on ${fmtDate(s.date)}`, to: `/students/${s.studentId}` })),
     ]
@@ -45,7 +45,7 @@ export function useInbox() {
       if (fresh.length) needs.push({ id: 'fresh' + t0 + fresh.length, icon: AlertTriangle, tone: 'text-rose-400', title: `${fresh.length} enquir${fresh.length > 1 ? 'ies' : 'y'} not contacted in 24 hours`, meta: 'First call within 24 hours', to: '/sales' })
     }
     if (isOps) {
-      leads.filter((l) => l.status === 'Enrolled - unpaid' && l.unpaidSince && l.unpaidSince < addDaysIso(t0, -14)).forEach((l) => needs.push({ id: 'fee' + l.id, icon: Banknote, tone: 'text-amber-400', title: `Unpaid fee: ${l.parentName}`, meta: `Over 14 days${l.fee ? ` · AED ${l.fee}` : ''} · escalated to you`, to: '/sales' }))
+      leads.filter((l) => l.status === 'Enrolled - unpaid' && l.unpaidSince && l.unpaidSince < addDaysIso(t0, -14)).forEach((l) => needs.push({ id: 'fee' + l.id, icon: Banknote, tone: 'text-amber-400', title: `Unpaid fee: ${l.parentName}`, meta: `Over 14 days${l.fee ? `, AED ${l.fee}` : ''}, escalated to you`, to: '/sales' }))
       campaigns.filter((c) => !c.approved && (!c.endDate || c.endDate >= t0)).forEach((c) => needs.push({ id: 'cmp' + c.id, icon: Megaphone, tone: 'text-pink-400', title: `Approve campaign: ${c.name}`, meta: c.startDate ? `Starts ${fmtDate(c.startDate)}` : 'Brief waiting', to: '/marketing?tab=campaigns' }))
       teamReports.filter((r) => r.submittedAt && !r.reviewedAt).forEach((r) => needs.push({ id: 'rep' + r.id, icon: FileText, tone: 'text-brand-400', title: `Review ${r.team} weekly report`, meta: `Week of ${fmtDate(r.weekStart)}`, to: r.team === 'Sales' ? '/sales?tab=report' : '/marketing?tab=report' }))
     }
@@ -66,10 +66,10 @@ export function useInbox() {
         title: `${memberName(a.actorId)} changed ${a.field === 'assigneeId' ? 'the assignee' : a.field} on ${byId[a.taskId]?.title ?? 'an issue'}`, meta: a.newValue ? `→ ${a.newValue}` : '', issue: a.taskId })),
       ...sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date >= t0 && recent(s)).map((s) => ({
         id: 'n' + s.id, icon: CalendarCheck, tone: 'text-sky-400', at: s.createdAt,
-        title: `New session: ${studentName(s.studentId)}`, meta: `${fmtDate(s.date)} · ${s.start}–${s.end}${s.location ? ` · ${s.location}` : ''}`, to: `/students/${s.studentId}` })),
+        title: `New session: ${studentName(s.studentId)}`, meta: `${fmtDate(s.date)}, ${s.start}–${s.end}${s.location ? `, ${s.location}` : ''}`, to: `/students/${s.studentId}` })),
       ...(isOps ? dailyReports.filter((r) => r.memberId !== me && r.submittedAt && recent({ createdAt: r.submittedAt })) : []).map((r) => {
         const done = r.items.filter((i) => i.done).length
-        return { id: 'dr' + r.id + r.submittedAt, icon: NotebookPen, tone: 'text-violet-400', at: r.submittedAt, title: `${memberName(r.memberId)} sent their daily report`, meta: `${fmtDate(r.date)} · ${done}/${r.items.length} to-dos done${r.items.length ? ` (${Math.round((done / r.items.length) * 100)}%)` : ''}`, to: '/daily?view=team' }
+        return { id: 'dr' + r.id + r.submittedAt, icon: NotebookPen, tone: 'text-violet-400', at: r.submittedAt, title: `${memberName(r.memberId)} sent their daily report`, meta: `${fmtDate(r.date)}, ${done}/${r.items.length} to-dos done${r.items.length ? ` (${Math.round((done / r.items.length) * 100)}%)` : ''}`, to: '/daily?view=team' }
       }),
       ...(isOps ? teamReports.filter((r) => r.submittedAt && recent({ createdAt: r.submittedAt })) : []).map((r) => ({
         id: 'trs' + r.id + r.submittedAt, icon: FileText, tone: 'text-brand-400', at: r.submittedAt, title: `${r.team} sent their weekly report`, meta: `Week of ${fmtDate(r.weekStart)}`, to: r.team === 'Sales' ? '/sales?tab=report' : '/marketing?tab=report' })),
@@ -131,12 +131,12 @@ export default function Inbox() {
           <div className="anim-pop panel absolute right-0 top-11 z-50 flex max-h-[70vh] w-[380px] flex-col overflow-hidden shadow-xl">
             <div className="flex items-center justify-between border-b border-zinc-700/70 px-4 py-3">
               <p className="text-sm font-semibold">Inbox</p>
-              <span className="text-xs text-zinc-500">{needs.length} need you · {fresh} new</span>
+              <span className="text-xs text-zinc-500">{needs.length} need you, {fresh} new</span>
             </div>
             <div className="overflow-y-auto p-1.5">
-              {needs.length > 0 && <p className="px-3 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-zinc-500">Needs you</p>}
+              {needs.length > 0 && <p className="px-3 pb-1 pt-2 text-xs font-medium text-zinc-500">Needs you</p>}
               {needs.map((n) => <Row key={n.id} item={n} go={go} />)}
-              {updates.length > 0 && <p className="px-3 pb-1 pt-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-zinc-500">Updates for you</p>}
+              {updates.length > 0 && <p className="px-3 pb-1 pt-3 text-xs font-medium text-zinc-500">Updates for you</p>}
               {updates.map((u) => <Row key={u.id} item={u} unread={u.at > seen} go={go} />)}
               {!needs.length && !updates.length && (
                 <div className="flex flex-col items-center gap-2 px-6 py-10 text-center text-sm text-zinc-500">

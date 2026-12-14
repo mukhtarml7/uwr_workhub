@@ -52,7 +52,7 @@ export default function CreateIssue() {
     <Modal open title="Create issue" onClose={() => setForm(null)}>
       {!projects.length ? <p className="text-sm text-zinc-400">Create a project first.</p> : (
         <form onSubmit={submit} className="grid grid-cols-2 gap-3">
-          <div className="col-span-2 sm:col-span-1"><label className="label">Project</label><select value={form.projectId} onChange={set('projectId')} className="input">{projects.map((p) => <option key={p.id} value={p.id}>{p.key} · {p.name}</option>)}</select></div>
+          <div className="col-span-2 sm:col-span-1"><label className="label">Project</label><select value={form.projectId} onChange={set('projectId')} className="input">{projects.map((p) => <option key={p.id} value={p.id}>{p.key} {p.name}</option>)}</select></div>
           <div className="col-span-2 sm:col-span-1"><label className="label">Type</label><select value={form.type} onChange={set('type')} className="input">{ISSUE_TYPES.map((t) => <option key={t}>{t}</option>)}</select></div>
           <div className="col-span-2"><label className="label">Summary</label><input autoFocus required value={form.title} onChange={set('title')} className="input" placeholder="What needs to be done?" /></div>
           <div className="col-span-2"><label className="label">Description</label><textarea rows={3} value={form.description} onChange={set('description')} className="input" /></div>
@@ -60,9 +60,9 @@ export default function CreateIssue() {
           <div><label className="label">Priority</label><select value={form.priority} onChange={set('priority')} className="input">{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</select></div>
           <div><label className="label">Status</label><select value={form.status} onChange={set('status')} className="input">{TASK_STATUSES.map((p) => <option key={p}>{p}</option>)}</select></div>
           {form.type === 'Subtask' ? (
-            <div><label className="label">Parent issue</label><select required value={form.parentId} onChange={set('parentId')} className="input"><option value="">Choose…</option>{parents.map((t) => <option key={t.id} value={t.id}>{issueKey(t)} · {t.title}</option>)}</select></div>
+            <div><label className="label">Parent issue</label><select required value={form.parentId} onChange={set('parentId')} className="input"><option value="">Choose…</option>{parents.map((t) => <option key={t.id} value={t.id}>{issueKey(t)} {t.title}</option>)}</select></div>
           ) : (
-            <div><label className="label">Epic</label><select value={form.parentId} onChange={set('parentId')} disabled={form.type === 'Epic'} className="input"><option value="">None</option>{epics.map((t) => <option key={t.id} value={t.id}>{issueKey(t)} · {t.title}</option>)}</select></div>
+            <div><label className="label">Epic</label><select value={form.parentId} onChange={set('parentId')} disabled={form.type === 'Epic'} className="input"><option value="">None</option>{epics.map((t) => <option key={t.id} value={t.id}>{issueKey(t)} {t.title}</option>)}</select></div>
           )}
           <div><label className="label">Start date</label><input type="date" value={form.start} onChange={set('start')} className="input" /></div>
           <div><label className="label">Due date</label><input type="date" value={form.due} onChange={set('due')} className="input" /></div>

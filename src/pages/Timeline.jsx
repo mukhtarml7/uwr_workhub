@@ -26,7 +26,7 @@ export default function PortfolioTimeline() {
     items: shown.flatMap((p) => {
       const pt = tasks.filter((t) => t.projectId === p.id && t.type !== 'Epic' && t.type !== 'Subtask')
       const row = {
-        id: 'p:' + p.id, project: p, label: `${p.key} · ${p.name}`, start: p.start || '', end: p.due || '',
+        id: 'p:' + p.id, project: p, label: `${p.key} ${p.name}`, start: p.start || '', end: p.due || '',
         color: TEAM_COLOR[p.team] || '#2f8cff', progress: pt.length ? pt.filter((t) => t.status === 'Done').length / pt.length : 0,
         done: p.status === 'Completed', expandable: true, expanded: !!open[p.id], avatar: <Avatar name={memberName(p.ownerId)} size="h-5 w-5" />,
       }

@@ -8,7 +8,7 @@ import { ATTENDANCE, RATING_WORDS, SLOT_BADGE, trainerSlotStatus, isTrainer } fr
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const enrolmentLabel = (e, { students, courses }) =>
-  `${students.find((s) => s.id === e.studentId)?.name ?? 'Student'} · ${courses.find((c) => c.id === e.courseId)?.name ?? 'Course'}`
+  `${students.find((s) => s.id === e.studentId)?.name ?? 'Student'}, ${courses.find((c) => c.id === e.courseId)?.name ?? 'Course'}`
 
 export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: initialDate }) {
   const { enrolments, students, courses, members, availability, sessions, add } = useStore()
@@ -82,7 +82,7 @@ function Dots({ value, onChange }) {
     <div className="flex items-center gap-1">
       {[1, 2, 3, 4, 5].map((n) => (
         <button key={n} type="button" onClick={() => onChange(value === n ? 0 : n)} title={RATING_WORDS[n]}
-          className={`h-6 w-6 rounded-full text-[11px] font-semibold transition ${n <= value ? 'bg-brand-500 text-snow' : 'bg-white/[0.06] text-zinc-500 hover:bg-white/10'}`}>{n}</button>
+          className={`h-6 w-6 rounded-full text-[11px] font-semibold transition ${n <= value ? 'bg-brand-500 text-on-brand' : 'bg-white/[0.06] text-zinc-500 hover:bg-white/10'}`}>{n}</button>
       ))}
       <span className="ml-2 w-24 text-xs text-zinc-500">{RATING_WORDS[value] || ''}</span>
     </div>
@@ -101,9 +101,9 @@ export function SessionFeedback({ session, onClose }) {
     onClose()
   }
   return (
-    <Modal open title={`Session feedback · ${students.find((s) => s.id === session.studentId)?.name ?? ''}`} onClose={onClose}>
+    <Modal open title={`Session feedback, ${students.find((s) => s.id === session.studentId)?.name ?? ''}`} onClose={onClose}>
       <div className="space-y-3">
-        <p className="text-xs text-zinc-500">{course?.name} · {fmtDate(session.date)} {session.start}–{session.end} · {memberName(session.trainerId)}</p>
+        <p className="text-xs text-zinc-500">{course?.name}, {fmtDate(session.date)} {session.start}–{session.end}, {memberName(session.trainerId)}</p>
         <div><label className="label">Attendance</label>
           <div className="flex gap-1">{ATTENDANCE.map((a) => <button key={a} type="button" onClick={() => setF({ ...f, attendance: a })} className={`rounded-md px-3 py-1.5 text-sm ${f.attendance === a ? (a === 'Absent' ? 'bg-rose-500/15 font-medium text-rose-400' : 'bg-emerald-500/15 font-medium text-emerald-400') : 'bg-white/[0.04] text-zinc-400'}`}>{a}</button>)}</div>
         </div>

@@ -58,7 +58,7 @@ export default function CommandPalette() {
                 {r.kind === 'issue' ? <TypeIcon type={r.t.type} /> : r.kind === 'project' ? <FolderKanban size={14} className="text-zinc-500" /> : <CornerDownLeft size={14} className="text-zinc-500" />}
                 {r.sub && <span className="font-mono text-xs text-zinc-500">{r.sub}</span>}
                 <span className="flex-1 truncate">{r.label}</span>
-                <span className="text-[10px] uppercase text-zinc-600">{r.kind}</span>
+                <span className="text-[10px] text-zinc-600">{r.kind}</span>
               </button>
             </li>
           ))}

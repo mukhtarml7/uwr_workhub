@@ -1,3 +1,4 @@
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
 // Daily plan and report: everyone plans their to-dos, ticks them off and sends a short report.
 // Managers (admin, ops admin) get a team view with completion, blockers and a 14-day trend.
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -17,10 +18,9 @@ function Ring({ pct, size = 84 }) {
   const r = (size - 10) / 2, c = 2 * Math.PI * r, v = pct ?? 0
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
+      <svg aria-hidden="true" width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth="8" className="stroke-zinc-800" />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth="8" strokeLinecap="round" stroke="url(#dr-grad)" strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} style={{ transition: 'stroke-dashoffset .6s ease' }} />
-        <defs><linearGradient id="dr-grad" x1="0" x2="1"><stop offset="0" stopColor="#6366f1" /><stop offset="1" stopColor="#a855f7" /></linearGradient></defs>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-brand-500" strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} style={{ transition: 'stroke-dashoffset .4s ease-out' }} />
       </svg>
       <span className="absolute inset-0 flex items-center justify-center text-lg font-bold tabular-nums text-zinc-100">{pct == null ? '–' : `${pct}%`}</span>
     </div>
@@ -149,7 +149,7 @@ function MyDay({ date, setDate }) {
               <button onClick={submit} className="btn-primary"><Send size={15} /> {report?.submittedAt ? 'Update report' : 'Send report'}</button>
             </div>
             {report?.managerNote && (
-              <div className="rounded-xl border border-brand-500/30 bg-brand-500/10 p-3 text-sm text-zinc-200">
+              <div className="rounded-lg border border-brand-500/30 bg-brand-500/10 p-3 text-sm text-zinc-200">
                 <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-brand-400"><MessageSquareText size={13} /> Manager's note</p>{report.managerNote}
               </div>
             )}
@@ -167,8 +167,8 @@ function MyDay({ date, setDate }) {
             </div>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2 text-center">
-            <div className="rounded-xl bg-zinc-800/60 p-3"><p className="text-xl font-semibold tabular-nums text-zinc-100">{facts.held}<span className="text-sm text-zinc-500">/{facts.sessions.length}</span></p><p className="text-[11px] text-zinc-500">Sessions held</p></div>
-            <div className="rounded-xl bg-zinc-800/60 p-3"><p className="text-xl font-semibold tabular-nums text-zinc-100">{facts.closedIssues.length}</p><p className="text-[11px] text-zinc-500">Issues finished</p></div>
+            <div className="rounded-lg bg-zinc-800/60 p-3"><p className="text-xl font-semibold tabular-nums text-zinc-100">{facts.held}<span className="text-sm text-zinc-500">/{facts.sessions.length}</span></p><p className="text-[11px] text-zinc-500">Sessions held</p></div>
+            <div className="rounded-lg bg-zinc-800/60 p-3"><p className="text-xl font-semibold tabular-nums text-zinc-100">{facts.closedIssues.length}</p><p className="text-[11px] text-zinc-500">Issues finished</p></div>
           </div>
         </section>
 
@@ -224,7 +224,7 @@ function TeamRow({ m, report, date }) {
         <td className="px-2 text-sm tabular-nums text-zinc-300">{s.planned ? `${s.done}/${s.planned}` : '–'}</td>
         <td className="w-40 px-2">
           {s.pct == null ? <span className="text-xs text-zinc-500">–</span> : (
-            <div className="flex items-center gap-2"><div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" style={{ width: `${s.pct}%` }} /></div><span className={`w-9 text-right text-xs font-semibold tabular-nums ${scoreTone(s.pct)}`}>{s.pct}%</span></div>
+            <div className="flex items-center gap-2"><div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-brand-500" style={{ width: `${s.pct}%` }} /></div><span className={`w-9 text-right text-xs font-semibold tabular-nums ${scoreTone(s.pct)}`}>{s.pct}%</span></div>
           )}
         </td>
         <td className="px-2 text-sm tabular-nums text-zinc-300">{facts.sessions.length ? `${facts.held}/${facts.sessions.length}` : '–'}</td>
@@ -323,8 +323,8 @@ function TeamView({ date, setDate }) {
           <div className="flex h-40 items-end gap-1.5">
             {trend.map((t) => (
               <div key={t.d} className="group relative flex h-full flex-1 flex-col justify-end">
-                <div className={`rounded-t ${t.d === date ? 'bg-violet-500' : 'bg-indigo-400'} transition group-hover:bg-violet-500`} style={{ height: `${Math.max(t.pct ?? 0, 2)}%` }} />
-                <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-zinc-100 px-2 py-1 text-[11px] text-zinc-900 shadow group-hover:block">{fmtDate(t.d)}: {t.pct == null ? 'no plans' : `${t.pct}%`} · {t.sent} sent</span>
+                <div className={`rounded-t ${t.d === date ? 'bg-brand-500' : 'bg-zinc-600'} transition group-hover:bg-brand-500`} style={{ height: `${Math.max(t.pct ?? 0, 2)}%` }} />
+                <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-zinc-100 px-2 py-1 text-[11px] text-zinc-900 shadow group-hover:block">{fmtDate(t.d)}: {t.pct == null ? 'no plans' : `${t.pct}%`}, {t.sent} sent</span>
               </div>
             ))}
           </div>
@@ -344,10 +344,10 @@ export default function Daily() {
     <>
       <PageHeader title="Daily report" subtitle="Plan the day, tick off to-dos, send a short report. Managers see the whole team."
         action={isOps && (
-          <div className="flex rounded-xl border border-zinc-700 bg-zinc-900 p-1 text-sm">
-            <button onClick={() => setParams({})} className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${view === 'me' ? 'bg-gradient-to-r from-indigo-500 to-violet-500 font-medium text-snow' : 'text-zinc-400'}`}><CalendarCheck size={15} /> My day</button>
-            <button onClick={() => setParams({ view: 'team' })} className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${view === 'team' ? 'bg-gradient-to-r from-indigo-500 to-violet-500 font-medium text-snow' : 'text-zinc-400'}`}><Users size={15} /> Team</button>
-          </div>
+          <SegmentedControl label="Whose day" value={view} onChange={(v) => setParams(v === 'team' ? { view: 'team' } : {})}>
+            <SegmentedControlItem value="me" label="My day" icon={<CalendarCheck size={15} />} />
+            <SegmentedControlItem value="team" label="Team" icon={<Users size={15} />} />
+          </SegmentedControl>
         )} />
       {view === 'team' ? <TeamView date={date} setDate={setDate} /> : <MyDay date={date} setDate={setDate} />}
       {!isOps && <p className="mt-6 text-xs text-zinc-500">Your manager can see your plan and report.</p>}

@@ -59,7 +59,7 @@ export default function Integrations() {
         {cards.map(({ name, icon: Icon, what, status, note, to, cta }) => (
           <div key={name} className="anim-item lift panel flex flex-col p-5">
             <div className="flex items-center justify-between">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/5 text-zinc-300"><Icon size={19} /></span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/5 text-zinc-300"><Icon size={19} /></span>
               <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLS[status]}`}>{live && !ch && (name === 'Email digest' || name === 'WhatsApp for trainers') ? '…' : status}</span>
             </div>
             <h3 className="mt-4 font-medium">{name}</h3>

@@ -79,7 +79,7 @@ export default function Attachments({ issue }) {
   return (
     <div className="mt-6">
       <div className="mb-2 flex items-center justify-between">
-        <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500"><Paperclip size={12} /> Attachments{list.length > 0 && ` (${list.length})`}</h3>
+        <h3 className="flex items-center gap-1.5 text-xs font-medium text-zinc-500"><Paperclip size={12} /> Attachments{list.length > 0 && ` (${list.length})`}</h3>
         <div className="flex gap-1">
           <button onClick={() => setAdding((v) => !v)} className="btn-ghost h-7 px-2 text-xs"><Link2 size={13} /> Add link</button>
           {live && <button onClick={() => fileRef.current?.click()} disabled={!!busy} className="btn-ghost h-7 px-2 text-xs">{busy ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />} Upload</button>}
@@ -106,7 +106,7 @@ export default function Attachments({ issue }) {
               <button onClick={() => open(a)} className="min-w-0 flex-1 text-left">
                 <p className="truncate text-sm text-zinc-200 hover:text-brand-400">{a.name}</p>
                 <p className="truncate text-[11px] text-zinc-500">
-                  {a.kind === 'file' ? size(a.size) : linkKind(a.url) || 'Link'} · {memberName(a.authorId)} · {relTime(a.createdAt)}
+                  {a.kind === 'file' ? size(a.size) : linkKind(a.url) || 'Link'}, {memberName(a.authorId)}, {relTime(a.createdAt)}
                 </p>
               </button>
               {(a.authorId === me || !live) && (

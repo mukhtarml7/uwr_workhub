@@ -40,7 +40,7 @@ function Countdown({ to }) {
       {parts.map(([v, u]) => (
         <div key={u} className="min-w-16 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-center">
           <p className="font-mono text-3xl font-semibold tabular-nums">{String(v).padStart(2, '0')}</p>
-          <p className="text-[10px] uppercase tracking-widest text-zinc-500">{u}</p>
+          <p className="text-[10px]st text-zinc-500">{u}</p>
         </div>
       ))}
     </div>
@@ -53,7 +53,7 @@ const Glass = ({ className = '', children }) => (
 
 const Title = ({ children, right }) => (
   <div className="mb-4 flex items-center justify-between">
-    <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-400">{children}</h2>
+    <h2 className="text-xs font-semibold text-zinc-400">{children}</h2>
     {right}
   </div>
 )
@@ -62,7 +62,7 @@ function Kpi({ label, value, tone, alert }) {
   return (
     <Glass className={`relative overflow-hidden !p-5 ${alert ? 'ring-1 ring-rose-500/60' : ''}`}>
       {alert && <span className="absolute right-4 top-4 h-3 w-3 animate-ping rounded-full bg-rose-500" />}
-      <p className="text-xs uppercase tracking-[0.18em] text-zinc-400">{label}</p>
+      <p className="text-xs text-zinc-400">{label}</p>
       <CountUp to={value} duration={1.6} mode="roll" easing="spring" separator="," className={`mt-2 block text-6xl font-bold ${tone}`} />
     </Glass>
   )
@@ -73,7 +73,7 @@ function Ring({ pct, label, sub }) {
   return (
     <div className="flex items-center gap-3">
       <div className="relative shrink-0">
-      <svg width="92" height="92" viewBox="0 0 92 92" className="-rotate-90">
+      <svg aria-hidden="true" width="92" height="92" viewBox="0 0 92 92" className="-rotate-90">
         <circle cx="46" cy="46" r={r} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="8" />
         <circle cx="46" cy="46" r={r} fill="none" stroke="url(#ringGrad)" strokeWidth="8" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} style={{ transition: 'stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)' }} />
@@ -172,10 +172,10 @@ export default function Mission() {
 
   const active = projects.filter((p) => p.status === 'Active')
   const ticker = [
-    ...overdue.map((t) => `⚠ OVERDUE · ${t.title} · ${memberName(t.assigneeId)}`),
-    ...upcoming.slice(0, 3).map((t) => `🎓 ${t.title} · ${t.location} · ${t.at.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} ${t.time}`),
-    ...content.filter((c) => c.stage === 'Review').map((c) => `📝 Waiting for review · ${c.title}`),
-    `🤖 ${learners} learners reached · ${delivered.length} sessions delivered`,
+    ...overdue.map((t) => `⚠ OVERDUE, ${t.title}, ${memberName(t.assigneeId)}`),
+    ...upcoming.slice(0, 3).map((t) => `🎓 ${t.title}, ${t.location}, ${t.at.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} ${t.time}`),
+    ...content.filter((c) => c.stage === 'Review').map((c) => `📝 Waiting for review, ${c.title}`),
+    `🤖 ${learners} learners reached, ${delivered.length} sessions delivered`,
   ]
 
   return (
@@ -183,19 +183,19 @@ export default function Mission() {
       <div className="pointer-events-none absolute inset-0 opacity-70">
         <Aurora colorStops={['#1a6fe0', '#7c3aed', '#0ea5e9']} amplitude={1.1} blend={0.6} speed={0.6} />
       </div>
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,rgba(0,0,0,0)_0%,rgba(0,0,0,.75)_70%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,transparent_0%,var(--color-board)_75%)]" />
 
       <div className="relative z-10 flex h-full flex-col gap-4 overflow-y-auto p-6 xl:p-8">
         {/* header */}
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <GradientText colors={['#5aa9ff', '#a855f7', '#22d3ee', '#5aa9ff']} animationSpeed={6} className="!mx-0 text-4xl font-black tracking-tight xl:text-5xl">MISSION CONTROL</GradientText>
+              <GradientText colors={['#5aa9ff', '#a855f7', '#22d3ee', '#5aa9ff']} animationSpeed={6} className="!mx-0 text-4xl font-black tracking-tight xl:text-5xl">Mission Control</GradientText>
               <span className="flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">
                 <Radio size={12} className="animate-pulse" /> LIVE
               </span>
             </div>
-            <DecryptedText text="Unique World Robotics · Operations + Technical" animateOn="view" sequential speed={40} className="text-sm text-zinc-300" encryptedClassName="text-sm text-brand-400" />
+            <DecryptedText text="Unique World Robotics, Operations + Technical" animateOn="view" sequential speed={40} className="text-sm text-zinc-300" encryptedClassName="text-sm text-brand-400" />
           </div>
           <div className="flex items-center gap-5">
             <Clock />
@@ -224,7 +224,7 @@ export default function Mission() {
             <div className="overflow-x-auto">
               <table className="w-full border-separate border-spacing-1">
                 <thead>
-                  <tr className="text-[10px] uppercase text-zinc-500">
+                  <tr className="text-[10px] text-zinc-500">
                     <th className="w-40 text-left font-medium" />
                     <th className="font-medium text-rose-400">Late</th>
                     {days.map((d, i) => (
@@ -241,7 +241,7 @@ export default function Mission() {
                       <td><div className={`flex h-8 items-center justify-center rounded-md text-xs font-bold ${late ? 'animate-pulse bg-rose-500/30 text-rose-200' : 'bg-white/[0.03] text-zinc-600'}`}>{late || ''}</div></td>
                       {cells.map((v, i) => (
                         <td key={i}>
-                          <div title={`${v} load`} className={`h-8 rounded-md transition-all duration-700 ${i === 0 ? 'ring-1 ring-brand-400/60' : ''}`} style={{ background: heatColor(Math.min(v, 4)) }} />
+                          <div title={`${v} load`} className={`h-8 rounded-md transition-opacity ${i === 0 ? 'ring-1 ring-brand-400/60' : ''}`} style={{ background: heatColor(Math.min(v, 4)) }} />
                         </td>
                       ))}
                     </tr>
@@ -257,7 +257,7 @@ export default function Mission() {
             {next ? (
               <div className="rounded-2xl border border-violet-400/20 bg-violet-500/10 p-4">
                 <p className="text-lg font-semibold">{next.title}</p>
-                <p className="mb-3 text-sm text-zinc-400">{next.location} · {memberName(next.trainerId)} · {next.participants} learners</p>
+                <p className="mb-3 text-sm text-zinc-400">{next.location}, {memberName(next.trainerId)}, {next.participants} learners</p>
                 <Countdown to={next.at} />
               </div>
             ) : <p className="text-sm text-zinc-500">No sessions scheduled.</p>}
@@ -288,7 +288,7 @@ export default function Mission() {
                 const pt = tasks.filter((t) => t.projectId === p.id)
                 const pct = pt.length ? Math.round((pt.filter((t) => t.status === 'Done').length / pt.length) * 100) : 0
                 const n = daysFromToday(p.due)
-                return <Ring key={p.id} pct={pct} label={p.name} sub={n === null ? p.client : n < 0 ? `${-n}d past due` : `${n} days left · ${p.client}`} />
+                return <Ring key={p.id} pct={pct} label={p.name} sub={n === null ? p.client : n < 0 ? `${-n}d past due` : `${n} days left, ${p.client}`} />
               })}
               {!active.length && <p className="text-sm text-zinc-500">No active projects.</p>}
             </div>
@@ -300,14 +300,14 @@ export default function Mission() {
             <div className="flex h-4 overflow-hidden rounded-full bg-white/5">
               {CONTENT_STAGES.map((s) => {
                 const n = content.filter((c) => c.stage === s).length
-                return n ? <div key={s} className="transition-all duration-700" style={{ flex: n, background: STAGE_COLOR[s] }} title={`${s}: ${n}`} /> : null
+                return n ? <div key={s} className="transition-opacity" style={{ flex: n, background: STAGE_COLOR[s] }} title={`${s}: ${n}`} /> : null
               })}
             </div>
             <div className="mt-4 grid grid-cols-5 gap-2 text-center">
               {CONTENT_STAGES.map((s) => (
                 <div key={s}>
                   <p className="text-2xl font-bold" style={{ color: STAGE_COLOR[s] }}>{content.filter((c) => c.stage === s).length}</p>
-                  <p className="text-[10px] uppercase tracking-wider text-zinc-500">{s}</p>
+                  <p className="text-[10px] text-zinc-500">{s}</p>
                 </div>
               ))}
             </div>
@@ -325,9 +325,9 @@ export default function Mission() {
       {/* celebration */}
       {win && (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
-          <div className="mc-pop rounded-3xl border border-amber-300/40 bg-zinc-950/80 px-10 py-8 text-center shadow-[0_0_80px_rgba(245,158,11,.35)] backdrop-blur-xl">
+          <div className="mc-pop rounded-3xl border border-amber-300/40 bg-zinc-950/80 px-10 py-8 text-center shadow-[0_0_80px_var(--color-amber-400)] backdrop-blur-xl">
             <Trophy size={44} className="mx-auto text-amber-300" />
-            <p className="mt-3 text-sm uppercase tracking-[0.3em] text-amber-300">Mission accomplished</p>
+            <p className="mt-3 text-sm text-amber-300">Mission accomplished</p>
             <p className="mt-2 text-3xl font-bold">{win.name}</p>
             <p className="mt-1 text-lg text-zinc-300">{win.text}</p>
           </div>

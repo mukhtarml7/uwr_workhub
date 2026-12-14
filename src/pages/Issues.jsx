@@ -13,7 +13,7 @@ export default function Issues() {
     <>
       <PageHeader
         title="Issues"
-        subtitle={`${tasks.length} issues across all projects${me ? ` · ${mineOpen} open and assigned to you` : ''}. Press C to create, Ctrl/Cmd+K to search.`}
+        subtitle={`${tasks.length} issues across all projects${me ? `, ${mineOpen} open and assigned to you` : ''}. Press C to create, Ctrl/Cmd+K to search.`}
         action={
           <div className="flex flex-wrap gap-2">
             <ImportButton />

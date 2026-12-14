@@ -34,7 +34,7 @@ export default function Training() {
     <>
       <PageHeader
         title="Training"
-        subtitle={`${delivered.length} sessions delivered · ${hours} hours · ${learners} learners reached`}
+        subtitle={`${delivered.length} sessions delivered, ${hours} hours, ${learners} learners reached`}
         action={<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> Schedule session</button>}
       />
       <div className="mb-4 flex gap-2">
@@ -54,7 +54,7 @@ export default function Training() {
               {list.map((t) => (
                 <tr key={t.id} onClick={() => setEditing(t)} className="cursor-pointer border-b border-white/5 hover:bg-white/[0.03]">
                   <td className="whitespace-nowrap px-4 py-3 text-zinc-300">{fmtDate(t.date)} <span className="text-zinc-500">{t.time}</span></td>
-                  <td className="px-4 py-3">{t.title}<p className="text-xs text-zinc-500">{t.mode} · {t.durationHrs}h</p></td>
+                  <td className="px-4 py-3">{t.title}<p className="text-xs text-zinc-500">{t.mode}, {t.durationHrs}h</p></td>
                   <td className="px-4 py-3 text-zinc-400">{t.location}</td>
                   <td className="px-4 py-3"><span className="flex items-center gap-2"><Avatar name={memberName(t.trainerId)} size="h-6 w-6" />{memberName(t.trainerId)}</span></td>
                   <td className="px-4 py-3 text-zinc-400">{t.participants}</td>

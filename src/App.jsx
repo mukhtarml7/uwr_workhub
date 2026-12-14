@@ -1,6 +1,8 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { ChevronRight, Plus, Search, LogOut, X, Loader2, Bot, Sun, Moon, Monitor, ChevronsUpDown, Keyboard, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Button } from '@astryxdesign/core/Button'
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
 import ClickSpark from './components/reactbits/ClickSpark'
 import { Avatar } from './components/ui'
 import Dashboard from './pages/Dashboard'
@@ -57,14 +59,9 @@ function ThemeSwitch() {
     return () => window.removeEventListener('wh-theme', on)
   }, [])
   return (
-    <div className="flex rounded-lg bg-white/[0.05] p-0.5">
-      {THEMES.map(([k, Icon, label]) => (
-        <button key={k} title={label} onClick={() => setTheme(k)}
-          className={`flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md text-xs transition ${choice === k ? 'bg-zinc-900 font-medium text-zinc-100 shadow-[0_1px_2px_rgb(0_0_0/0.08)]' : 'text-zinc-500 hover:text-zinc-300'}`}>
-          <Icon size={13} /> {label}
-        </button>
-      ))}
-    </div>
+    <SegmentedControl label="Theme" size="sm" layout="fill" value={choice} onChange={setTheme}>
+      {THEMES.map(([k, Icon, label]) => <SegmentedControlItem key={k} value={k} label={label} icon={<Icon size={13} />} />)}
+    </SegmentedControl>
   )
 }
 
@@ -78,7 +75,7 @@ function UserMenu({ compact = false, up = false }) {
         <Avatar name={name} size="h-8 w-8" />
         {!compact && <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate text-[13px] font-medium text-zinc-100">{name}</span>
-          <span className="block text-[11px] text-zinc-500">{amOwner ? 'Owner' : ROLE_LABEL[myAccess] ?? 'Member'}{amTrainer && myAccess !== 'trainer' ? ' · Trainer' : ''}</span>
+          <span className="block text-[11px] text-zinc-500">{amOwner ? 'Owner' : ROLE_LABEL[myAccess] ?? 'Member'}{amTrainer && myAccess !== 'trainer' ? ', also trains' : ''}</span>
         </span>}
         {!compact && <ChevronsUpDown size={14} className="text-zinc-500" />}
       </button>
@@ -113,12 +110,11 @@ export default function App() {
   }
   const toggleNav = () => setCollapsed((c) => { localStorage.setItem('wh-nav', c ? 'full' : 'mini'); return !c })
   return (
-    <ClickSpark sparkColor={['#6366f1', '#a855f7', '#22d3ee']} sparkCount={9} sparkRadius={22} sparkSize={9} duration={420}>
+    <ClickSpark sparkColor={['#d9563f', '#ef8b7b']} sparkCount={8} sparkRadius={18} sparkSize={8} duration={360}>
     <div className="flex h-full">
-      <aside className={`sidebar theme-dark relative hidden shrink-0 flex-col transition-[width] duration-200 md:flex ${collapsed ? 'w-[68px]' : 'w-[248px]'}`}>
-        <div className="sidebar-glow pointer-events-none absolute inset-x-0 top-0 h-48" />
-        <div className={`relative flex h-16 items-center gap-2.5 ${collapsed ? 'justify-center px-2' : 'px-4'}`}>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-400 via-brand-500 to-violet-600 text-[#fff] shadow-[0_6px_18px_-6px_rgb(99_102_241/0.9),inset_0_1px_0_rgb(255_255_255/0.3)]"><Bot size={18} /></span>
+      <aside className={`sidebar theme-dark relative hidden shrink-0 flex-col md:flex ${collapsed ? 'nav-mini w-[68px]' : 'w-[248px]'}`}>
+                <div className={`relative flex h-16 items-center gap-2.5 ${collapsed ? 'justify-center px-2' : 'px-4'}`}>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-brand-500 text-on-brand"><Bot size={18} /></span>
           {!collapsed && <div className="min-w-0 flex-1 leading-tight">
             <p className="text-sm font-semibold tracking-tight text-zinc-100">WorkHub</p>
             <p className="truncate text-[11px] text-zinc-500">Unique World Robotics</p>
@@ -134,20 +130,18 @@ export default function App() {
             <div key={sec.title || 'main'} className="mb-4">
               {sec.title && (collapsed
                 ? <div className="mx-2 mb-2 border-t border-zinc-700/70" />
-                : <p className="mb-1 px-2.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-zinc-500">{sec.title}</p>)}
+                : <p className="mb-1 px-2.5 text-xs text-zinc-500">{sec.title}</p>)}
               {items.map(({ to, label, icon: Icon, end }) => (
                 <NavLink
                   key={to} to={to} end={end} title={collapsed ? label : undefined}
-                  className={({ isActive }) =>
-                    `group relative flex h-9 items-center gap-2.5 rounded-lg text-[13px] transition duration-150 ${collapsed ? 'justify-center' : 'px-2.5'} ${isActive ? 'bg-gradient-to-r from-brand-500/25 to-brand-500/5 font-medium text-zinc-100 shadow-[inset_0_0_0_1px_rgb(129_140_248/0.25)]' : 'text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100'}`
-                  }
+                  className={`nav-item group relative flex h-9 items-center gap-2.5 rounded-md text-[13px] ${collapsed ? 'justify-center' : 'px-2.5'}`}
                 >
                   {({ isActive }) => (<>
-                    <Icon size={17} className={isActive ? 'text-brand-400' : 'text-zinc-500 transition group-hover:text-zinc-300'} />
+                    <Icon size={17} />
                     {!collapsed && <span className="flex-1 truncate">{label}</span>}
                     {counts[to] > 0 && (collapsed
-                      ? <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-brand-500" />
-                      : <span className={`rounded-full px-1.5 text-[11px] font-medium tabular-nums ${isActive ? 'bg-brand-500 text-snow' : 'bg-white/[0.06] text-zinc-400'}`}>{counts[to]}</span>)}
+                      ? <span className="absolute -right-0.5 -top-0.5 rounded-full bg-brand-500 px-1 text-[10px] font-medium tabular-nums text-on-brand">{counts[to]}</span>
+                      : <span className={`rounded-full px-1.5 text-[11px] font-medium tabular-nums ${isActive ? 'bg-brand-500 text-on-brand' : 'bg-white/[0.08] text-zinc-300'}`}>{counts[to]}</span>)}
                   </>)}
                 </NavLink>
               ))}
@@ -155,29 +149,29 @@ export default function App() {
             )
           })}
         </nav>
-        <div className={`relative border-t border-white/[0.06] ${collapsed ? 'p-2' : 'p-3'}`}>
+        <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v1.4</span>
+            <span>v2.0</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="relative z-30 flex h-16 shrink-0 items-center gap-3 border-b border-zinc-700/60 bg-zinc-900/80 px-4 backdrop-blur-md lg:px-7">
+        <header className="relative z-30 flex h-16 shrink-0 items-center gap-3 border-b border-zinc-700 bg-zinc-950 px-4 lg:px-7">
           <div className="flex min-w-0 items-center gap-2 text-sm">
             <span className={page ? 'text-zinc-500' : 'font-medium text-zinc-200'}>{section}</span>
             {page && <><ChevronRight size={14} className="text-zinc-600" /><span className="truncate font-medium text-zinc-200">{page}</span></>}
           </div>
           <div className="ml-auto flex items-center gap-1.5">
             <button onClick={() => window.dispatchEvent(new Event('wh:palette'))}
-              className="hidden h-9 w-64 items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-sm text-zinc-500 transition hover:border-white/15 hover:text-zinc-300 sm:flex lg:w-80">
+              className="hidden h-9 w-64 items-center gap-2 rounded-md bg-zinc-900 px-3 text-sm text-zinc-500 shadow-[var(--shadow-stock)] transition-colors hover:text-zinc-300 sm:flex lg:w-80">
               <Search size={15} /> Search or jump to…
               <kbd className="ml-auto rounded border border-zinc-700 px-1.5 font-sans text-[10px] text-zinc-500">{isMac ? '⌘' : 'Ctrl'} K</kbd>
             </button>
             <Inbox />
-            <button onClick={() => openCreate()} className="btn-primary ml-1"><Plus size={16} /> <span className="hidden sm:inline">Create</span></button>
+            <span className="ml-1"><Button variant="primary" label="Create" icon={<Plus size={16} />} onClick={() => openCreate()} /></span>
             <div className="md:hidden"><UserMenu compact /></div>
           </div>
         </header>
@@ -186,10 +180,10 @@ export default function App() {
             <NavLink key={to} to={to} end={end} className={({ isActive }) => `whitespace-nowrap rounded-md px-3 py-1.5 text-sm ${isActive ? 'bg-white/[0.06] text-zinc-100' : 'text-zinc-400'}`}>{label}</NavLink>
           ))}
         </nav>
-        <main className="app-bg flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto">
           <div key={pathname} className="anim-page mx-auto w-full max-w-[1600px] p-5 lg:p-8">
           {error && (
-            <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+            <div className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
               <span>{error}</span>
               <button onClick={clearError} aria-label="Dismiss"><X size={16} /></button>
             </div>

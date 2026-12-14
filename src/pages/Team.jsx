@@ -60,7 +60,7 @@ export default function Team() {
                     <p className="font-medium">{m.name}{m.isOwner && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-400"><Crown size={10} /> Owner</span>}{m.access && m.access !== 'member' && <span className="ml-2 rounded-full bg-brand-500/15 px-1.5 py-0.5 text-[10px] text-brand-400">{ACCESS_LABEL[m.access]}</span>}{m.isTrainer && m.access !== 'trainer' && <span className="ml-1.5 rounded-full bg-violet-500/15 px-1.5 py-0.5 text-[10px] text-violet-400">Trainer</span>}</p>
                     <p className="truncate text-xs text-zinc-500">{m.role}</p>
                     <p className="mt-2 text-xs text-zinc-400">
-                      {open.length} tasks{overdue > 0 && <span className="text-rose-400"> ({overdue} overdue)</span>} · {sessions} sessions · {items} content
+                      {open.length} tasks{overdue > 0 && <span className="text-rose-400"> ({overdue} overdue)</span>}, {sessions} sessions, {items} content
                     </p>
                   </div>
                 </button>

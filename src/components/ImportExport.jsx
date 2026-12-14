@@ -160,7 +160,7 @@ export function ImportButton() {
             <div>
               <label className="label">Add to project</label>
               <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className="input">
-                {projects.map((p) => <option key={p.id} value={p.id}>{p.key} · {p.name}</option>)}
+                {projects.map((p) => <option key={p.id} value={p.id}>{p.key} {p.name}</option>)}
               </select>
               {map.project != null && <p className="mt-1 text-xs text-zinc-500">Rows with a Project column that matches a project key or name go to that project instead.</p>}
             </div>

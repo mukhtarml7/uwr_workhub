@@ -1,76 +1,38 @@
-import { X } from 'lucide-react'
-import { useEffect } from 'react'
-import { createPortal } from 'react-dom'
-import { useLocation } from 'react-router-dom'
-import { pageMeta } from '../../data/nav'
+import { Badge as AxBadge } from '@astryxdesign/core/Badge'
+import { Avatar as AxAvatar } from '@astryxdesign/core/Avatar'
+import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
 import { STATUS_STYLE, PRIORITY_STYLE } from '../../data/constants'
 
+// Shared primitives, built on Astryx components so every page reads the same tokens.
 export const Badge = ({ value, kind = 'status' }) => {
   const map = kind === 'priority' ? PRIORITY_STYLE : STATUS_STYLE
-  const st = map[value] ?? { cls: 'bg-white/[0.04] text-zinc-300 ring-white/10', dot: '#6c7280' }
-  return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${st.cls}`}>
-      <span className="h-1.5 w-1.5 rounded-full" style={{ background: st.dot }} />
-      {value}
-    </span>
-  )
+  return <AxBadge label={value} variant={map[value]?.variant ?? 'neutral'} />
 }
 
+const AVATAR_SIZES = { 4: 16, 5: 20, 6: 24, 7: 28, 8: 32, 9: 36, 10: 40, 11: 48, 12: 48 }
 export const Avatar = ({ name = '?', size = 'h-7 w-7' }) => {
-  const initials = name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase()
-  const hue = [...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360
-  return (
-    <span
-      title={name}
-      className={`${size} inline-flex shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-snow ring-2 ring-zinc-900`}
-      style={{ background: `linear-gradient(135deg, hsl(${hue} 55% 52%), hsl(${(hue + 30) % 360} 50% 38%))` }}
-    >
-      {initials}
-    </span>
-  )
+  const px = AVATAR_SIZES[Number(/h-(\d+)/.exec(size)?.[1])] ?? 28
+  return <AxAvatar name={name} size={px} />
 }
 
-export const PageHeader = ({ title, subtitle, action, icon }) => {
-  const meta = pageMeta(useLocation().pathname)
-  const Icon = icon ?? meta?.icon
-  return (
-    <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
-      <div className="flex min-w-0 items-center gap-3.5">
-        {Icon && (
-          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${meta?.tone ?? 'from-indigo-500 to-violet-500'} text-snow shadow-[0_8px_20px_-8px_rgb(79_70_229/0.6),inset_0_1px_0_rgb(255_255_255/0.25)]`}>
-            <Icon size={20} strokeWidth={2.1} />
-          </span>
-        )}
-        <div className="min-w-0">
-          <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.025em] text-zinc-100">{title}</h1>
-          {subtitle && <p className="mt-0.5 text-[13px] text-zinc-500">{subtitle}</p>}
-        </div>
-      </div>
-      {action}
+export const PageHeader = ({ title, subtitle, action }) => (
+  <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+    <div className="min-w-0">
+      <h1 className="page-title">{title}</h1>
+      {subtitle && <p className="mt-1 text-sm text-zinc-500">{subtitle}</p>}
     </div>
-  )
-}
+    {action}
+  </div>
+)
 
-export function Modal({ open, title, onClose, children }) {
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+export function Modal({ open, title, onClose, children, width = 520 }) {
   if (!open) return null
-  // Portal to <body> so page animations (transforms) never clip or offset the overlay.
-  return createPortal(
-    <div className="anim-fade fixed inset-0 z-50 flex justify-center overflow-y-auto bg-slate-950/30 p-4 backdrop-blur-[2px]" onMouseDown={onClose}>
-      <div className="anim-pop panel my-auto h-fit w-full max-w-lg p-6 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold tracking-tight">{title}</h2>
-          <button className="btn-ghost p-1" onClick={onClose} aria-label="Close"><X size={18} /></button>
-        </div>
-        {children}
-      </div>
-    </div>
-  , document.body)
+  return (
+    <Dialog isOpen onOpenChange={(o) => { if (!o) onClose() }} width={width} purpose="form" maxHeight="88dvh">
+      <DialogHeader title={title} onOpenChange={(o) => { if (!o) onClose() }} />
+      <div className="px-6 pb-6 pt-1">{children}</div>
+    </Dialog>
+  )
 }
 
 /**
@@ -116,5 +78,5 @@ export function RecordForm({ fields, initial, onSubmit, onDelete, submitLabel = 
 }
 
 export const EmptyState = ({ text }) => (
-  <div className="rounded-xl border border-dashed border-white/[0.08] p-10 text-center text-sm text-zinc-500">{text}</div>
+  <div className="rounded-lg border border-dashed border-zinc-700 p-10 text-center text-sm text-zinc-500">{text}</div>
 )

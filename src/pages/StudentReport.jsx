@@ -45,7 +45,7 @@ function TrendChart({ points }) {
       </svg>
       {hover !== null && (
         <div className="pointer-events-none absolute rounded-md border border-white/10 bg-zinc-900 px-2.5 py-1.5 text-xs shadow-lg" style={{ left: `${(x(hover) / W) * 100}%`, top: 0, transform: 'translateX(-50%)' }}>
-          <p className="font-medium text-zinc-100">{fmtDate(points[hover].date)} · {points[hover].avg}/5</p>
+          <p className="font-medium text-zinc-100">{fmtDate(points[hover].date)}, {points[hover].avg}/5</p>
           {points[hover].topics && <p className="max-w-56 text-zinc-400">{points[hover].topics}</p>}
         </div>
       )}
@@ -112,14 +112,14 @@ export function ReportView({ student, r }) {
       <article className="report panel space-y-7 p-8">
         <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-5">
           <div>
-            <p className="text-xs font-medium uppercase tracking-[0.1em] text-brand-400">Progress report</p>
+            <p className="text-xs font-medium text-brand-400">Progress report</p>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-100">{student.name}</h1>
-            <p className="mt-1 text-sm text-zinc-400">{[student.school, student.grade, student.className].filter(Boolean).join(' · ')}</p>
-            <p className="text-sm text-zinc-400">{r.courseNames.join(', ') || 'No course yet'}{r.trainers.length ? ` · Trainer ${r.trainers.join(', ')}` : ''}</p>
+            <p className="mt-1 text-sm text-zinc-400">{[student.school, student.grade, student.className].filter(Boolean).join(', ')}</p>
+            <p className="text-sm text-zinc-400">{r.courseNames.join(', ') || 'No course yet'}{r.trainers.length ? `, Trainer ${r.trainers.join(', ')}` : ''}</p>
           </div>
           <div className="text-right">
-            <span className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-100"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-500 text-snow"><Bot size={15} /></span>Unique World Robotics</span>
-            <p className="mt-1 text-xs text-zinc-500">{r.period ? `${fmtDate(r.period[0])} – ${fmtDate(r.period[1])}` : ''} · issued {fmtDate(today())}</p>
+            <span className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-100"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-500 text-on-brand"><Bot size={15} /></span>Unique World Robotics</span>
+            <p className="mt-1 text-xs text-zinc-500">{r.period ? `${fmtDate(r.period[0])} – ${fmtDate(r.period[1])}` : ''}, issued {fmtDate(today())}</p>
           </div>
         </div>
 
@@ -131,13 +131,13 @@ export function ReportView({ student, r }) {
         </section>
 
         <section>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-zinc-500">Summary</h2>
+          <h2 className="mb-2 text-sm font-semibold text-zinc-500">Summary</h2>
           <p className="leading-relaxed text-zinc-200">{r.summary}</p>
         </section>
 
         {r.skills.length > 0 && (
           <section>
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-500">Skills</h2>
+            <h2 className="mb-3 text-sm font-semibold text-zinc-500">Skills</h2>
             <div className="space-y-2.5">
               {r.skills.map((s) => (
                 <div key={s.skill} className="grid grid-cols-[140px_1fr_90px] items-center gap-3 text-sm" title={`Started at ${s.start}/5, now ${s.now}/5`}>
@@ -155,24 +155,24 @@ export function ReportView({ student, r }) {
         )}
 
         <section>
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-500">Progress over time</h2>
+          <h2 className="mb-3 text-sm font-semibold text-zinc-500">Progress over time</h2>
           <TrendChart points={r.trend} />
         </section>
 
         {r.comments.length > 0 && (
           <section>
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-500">Trainer comments</h2>
-            <ul className="space-y-2">{r.comments.map((c, i) => <li key={i} className="rounded-lg bg-white/[0.03] px-3 py-2 text-sm"><span className="text-zinc-200">{c.text}</span><span className="ml-2 text-xs text-zinc-500">{c.trainer} · {fmtDate(c.date)}</span></li>)}</ul>
+            <h2 className="mb-3 text-sm font-semibold text-zinc-500">Trainer comments</h2>
+            <ul className="space-y-2">{r.comments.map((c, i) => <li key={i} className="rounded-lg bg-white/[0.03] px-3 py-2 text-sm"><span className="text-zinc-200">{c.text}</span><span className="ml-2 text-xs text-zinc-500">{c.trainer}, {fmtDate(c.date)}</span></li>)}</ul>
           </section>
         )}
 
         {r.topics.length > 0 && (
           <section>
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-zinc-500">Topics covered</h2>
-            <p className="text-sm leading-relaxed text-zinc-300">{r.topics.join(' · ')}</p>
+            <h2 className="mb-2 text-sm font-semibold text-zinc-500">Topics covered</h2>
+            <p className="text-sm leading-relaxed text-zinc-300">{r.topics.join(', ')}</p>
           </section>
         )}
-        {r.homework && <section><h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-zinc-500">Next step at home</h2><p className="text-sm text-zinc-300">{r.homework}</p></section>}
+        {r.homework && <section><h2 className="mb-2 text-sm font-semibold text-zinc-500">Next step at home</h2><p className="text-sm text-zinc-300">{r.homework}</p></section>}
         {!r.done.length && <p className="text-sm text-zinc-500">No completed sessions yet. The report fills in as trainers log feedback.</p>}
       </article>
   )

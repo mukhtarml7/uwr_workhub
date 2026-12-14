@@ -23,7 +23,7 @@ export default function StudentDetail() {
   const t0 = today()
   const trainerOptions = members.filter((m) => isTrainer(m) || m.access === 'ops' || m.access === 'admin').map((m) => ({ value: m.id, label: m.name }))
   const enrolFields = [
-    { name: 'courseId', label: 'Course', type: 'select', options: courses.map((c) => ({ value: c.id, label: `${c.name}${c.level ? ` · ${c.level}` : ''}` })) },
+    { name: 'courseId', label: 'Course', type: 'select', options: courses.map((c) => ({ value: c.id, label: `${c.name}${c.level ? `, ${c.level}` : ''}` })) },
     { name: 'trainerId', label: 'Trainer', type: 'select', options: trainerOptions },
     { name: 'sessionsPlanned', label: 'Sessions planned', type: 'number' },
     { name: 'startDate', label: 'Start date', type: 'date' },
@@ -40,7 +40,7 @@ export default function StudentDetail() {
     <>
       <PageHeader
         title={<span className="flex items-center gap-3"><Avatar name={s.name} size="h-10 w-10" />{s.name}</span>}
-        subtitle={[s.school, s.grade, s.className].filter(Boolean).join(' · ') || 'Student'}
+        subtitle={[s.school, s.grade, s.className].filter(Boolean).join(', ') || 'Student'}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Badge value={s.status} />
@@ -62,17 +62,17 @@ export default function StudentDetail() {
                 return (
                   <div key={e.id} className="rounded-lg border border-white/[0.08] p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div><p className="font-medium">{c?.name}{c?.level && <span className="ml-2 text-xs text-zinc-500">{c.level}</span>}</p><p className="text-xs text-zinc-500">Trainer {memberName(e.trainerId)}{e.startDate && ` · started ${fmtDate(e.startDate)}`}</p></div>
+                      <div><p className="font-medium">{c?.name}{c?.level && <span className="ml-2 text-xs text-zinc-500">{c.level}</span>}</p><p className="text-xs text-zinc-500">Trainer {memberName(e.trainerId)}{e.startDate && `, started ${fmtDate(e.startDate)}`}</p></div>
                       <div className="flex items-center gap-2"><Badge value={e.status} />
                         {isOps && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setEnrol(e)}>Edit</button>}
                         {isOps && e.status === 'Active' && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setBooking(e.id)}>Book</button>}
                       </div>
                     </div>
                     <div className="mt-3 flex items-center gap-3">
-                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.06]"><div className="h-full rounded-full bg-emerald-500 transition-[width] duration-500" style={{ width: `${p.pct}%` }} /></div>
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.06]"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${p.pct}%` }} /></div>
                       <span className="text-sm tabular-nums text-zinc-300">{p.done}/{p.planned} sessions</span>
                     </div>
-                    <p className="mt-1 text-xs text-zinc-500">{p.upcoming} booked ahead{p.missed ? ` · ${p.missed} missed` : ''}</p>
+                    <p className="mt-1 text-xs text-zinc-500">{p.upcoming} booked ahead{p.missed ? `, ${p.missed} missed` : ''}</p>
                   </div>
                 )
               })}
@@ -91,7 +91,7 @@ export default function StudentDetail() {
                   <li key={x.id} className="flex flex-wrap items-start gap-3 py-3">
                     <div className="w-24 shrink-0 text-sm"><p className="font-medium">{fmtDate(x.date)}</p><p className="text-xs text-zinc-500">{x.start}–{x.end}</p></div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2"><Badge value={x.status} />{x.attendance && <span className="text-xs text-zinc-500">{x.attendance}</span>}{avg > 0 && <span className="text-xs text-zinc-500">· avg {avg.toFixed(1)}/5</span>}<span className="text-xs text-zinc-500">· {memberName(x.trainerId)}{x.location && ` · ${x.location}`}</span></div>
+                      <div className="flex flex-wrap items-center gap-2"><Badge value={x.status} />{x.attendance && <span className="text-xs text-zinc-500">{x.attendance}</span>}{avg > 0 && <span className="text-xs text-zinc-500">avg {avg.toFixed(1)}/5</span>}<span className="text-xs text-zinc-500">{memberName(x.trainerId)}{x.location && `, ${x.location}`}</span></div>
                       {x.topics && <p className="mt-1 text-sm text-zinc-300">{x.topics}</p>}
                       {x.feedback && <p className="mt-1 flex gap-1.5 text-sm text-zinc-400"><MessageSquareText size={14} className="mt-0.5 shrink-0" />{x.feedback}</p>}
                     </div>
@@ -109,7 +109,7 @@ export default function StudentDetail() {
 
         <aside className="panel h-fit space-y-3 p-5 text-sm">
           <h2 className="font-medium">Details</h2>
-          {s.school && <p className="flex items-center gap-2 text-zinc-300"><School size={14} className="text-zinc-500" />{s.school}{s.grade && ` · ${s.grade}`}</p>}
+          {s.school && <p className="flex items-center gap-2 text-zinc-300"><School size={14} className="text-zinc-500" />{s.school}{s.grade && `, ${s.grade}`}</p>}
           {s.guardianName && <p className="text-zinc-300"><span className="text-zinc-500">Guardian:</span> {s.guardianName}</p>}
           {s.guardianPhone && <a href={`https://wa.me/${s.guardianPhone.replace(/[^\d]/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-brand-400 hover:underline"><Phone size={14} />{s.guardianPhone}</a>}
           {s.guardianEmail && <a href={`mailto:${s.guardianEmail}`} className="flex items-center gap-2 text-brand-400 hover:underline"><Mail size={14} />{s.guardianEmail}</a>}

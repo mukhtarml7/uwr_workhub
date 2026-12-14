@@ -46,7 +46,7 @@ export default function Content() {
           const due = dueLabel(c.due, c.stage === 'Published')
           return (
             <button className="w-full text-left" onClick={() => setEditing(c)}>
-              <p className="text-[11px] uppercase tracking-wide text-zinc-500">{c.type}</p>
+              <p className="text-[11px] text-zinc-500">{c.type}</p>
               <p className="mt-0.5 text-sm">{c.title}</p>
               <div className="mt-2 flex items-center justify-between">
                 <span className="flex -space-x-1.5">

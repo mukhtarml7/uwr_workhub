@@ -8,7 +8,7 @@ const typing = () => ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeEle
 
 export const openShortcuts = () => window.dispatchEvent(new Event('wh:shortcuts'))
 
-const Key = ({ children }) => <kbd className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-zinc-700 bg-zinc-950 px-1.5 font-sans text-[11px] font-medium text-zinc-300 shadow-[0_1px_0_rgb(0_0_0/0.06)]">{children}</kbd>
+const Key = ({ children }) => <kbd className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-zinc-700 bg-zinc-950 px-1.5 font-sans text-[11px] font-medium text-zinc-300 shadow-[var(--shadow-stock)]">{children}</kbd>
 const Row = ({ keys, label }) => (
     <div className="flex items-center justify-between py-1.5 text-sm"><span className="text-zinc-300">{label}</span><span className="flex gap-1">{keys.map((k) => <Key key={k}>{k}</Key>)}</span></div>
 )
@@ -37,7 +37,7 @@ export default function Shortcuts() {
     <Modal open={open} title="Keyboard shortcuts" onClose={() => setOpen(false)}>
       <div className="grid gap-x-8 sm:grid-cols-2">
         <div>
-          <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-zinc-500">Anywhere</p>
+          <p className="mb-1 text-xs font-medium text-zinc-500">Anywhere</p>
           <Row keys={[mod, 'K']} label="Search and jump" />
           <Row keys={['C']} label="Create an issue" />
           <Row keys={['Shift', 'D']} label="Dark / light mode" />
@@ -45,7 +45,7 @@ export default function Shortcuts() {
           <Row keys={['Esc']} label="Close a panel" />
         </div>
         <div>
-          <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-zinc-500">Go to</p>
+          <p className="mb-1 text-xs font-medium text-zinc-500">Go to</p>
           {Object.entries(GO).map(([k, [, label]]) => <Row key={k} keys={['G', k.toUpperCase()]} label={label} />)}
         </div>
       </div>

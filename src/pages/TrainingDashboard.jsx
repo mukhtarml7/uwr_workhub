@@ -120,8 +120,8 @@ export default function TrainingDashboard() {
           {reporters.map((r) => (
             <div key={r.id} className="grid grid-cols-[160px_1fr_150px] items-center gap-3 text-sm">
               <span className="flex items-center gap-2 truncate"><Avatar name={memberName(r.id)} size="h-6 w-6" />{memberName(r.id)}</span>
-              <div title={`${r.done} of ${r.planned} to-dos done`}><Bar pct={r.pct ?? 0} tone="bg-gradient-to-r from-indigo-500 to-violet-500" /></div>
-              <span className="text-right text-xs tabular-nums text-zinc-400"><span className={`font-semibold ${scoreTone(r.pct)}`}>{r.pct == null ? '–' : `${r.pct}%`}</span> · {r.sent}/{workDays.length} sent{r.blockers ? <span className="ml-1 inline-flex items-center gap-0.5 text-rose-400"><AlertTriangle size={11} />{r.blockers}</span> : null}</span>
+              <div title={`${r.done} of ${r.planned} to-dos done`}><Bar pct={r.pct ?? 0} tone="bg-brand-500" /></div>
+              <span className="text-right text-xs tabular-nums text-zinc-400"><span className={`font-semibold ${scoreTone(r.pct)}`}>{r.pct == null ? '–' : `${r.pct}%`}</span>, {r.sent}/{workDays.length} sent{r.blockers ? <span className="ml-1 inline-flex items-center gap-0.5 text-rose-400"><AlertTriangle size={11} />{r.blockers}</span> : null}</span>
             </div>
           ))}
           {!reporters.length && <p className="text-sm text-zinc-500">No trainers yet.</p>}
@@ -135,7 +135,7 @@ export default function TrainingDashboard() {
             <div key={c.id} className="grid grid-cols-[200px_1fr_120px] items-center gap-3 text-sm">
               <span className="truncate">{c.name}{c.level && <span className="ml-1.5 text-xs text-zinc-500">{c.level}</span>}</span>
               <Bar pct={pct} tone="bg-emerald-500" />
-              <span className="text-right text-xs tabular-nums text-zinc-400">{pct}% · {n} student{n === 1 ? '' : 's'}</span>
+              <span className="text-right text-xs tabular-nums text-zinc-400">{pct}%, {n} student{n === 1 ? '' : 's'}</span>
             </div>
           ))}
           {!courseRows.length && <p className="text-sm text-zinc-500">No active enrolments yet.</p>}
