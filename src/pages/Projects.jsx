@@ -21,7 +21,7 @@ export default function Projects() {
         subtitle="Client installations, camps and internal initiatives."
         action={isOps && <button className="btn-primary" onClick={() => setOpen(true)}><Plus size={16} /> New project</button>}
       />
-      <div className="mb-4 flex gap-2">
+      <div className="mb-4 flex flex-wrap gap-2">
         {['All', ...TEAMS].map((t) => (
           <button key={t} onClick={() => setTeam(t)} className={`rounded-full px-3 py-1 text-sm ${team === t ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>{t}</button>
         ))}

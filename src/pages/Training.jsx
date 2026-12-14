@@ -37,7 +37,7 @@ export default function Training() {
         subtitle={`${delivered.length} sessions delivered, ${hours} hours, ${learners} learners reached`}
         action={<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> Schedule session</button>}
       />
-      <div className="mb-4 flex gap-2">
+      <div className="mb-4 flex flex-wrap gap-2">
         {['Upcoming', 'Past'].map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`rounded-full px-3 py-1 text-sm ${tab === t ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>{t}</button>
         ))}

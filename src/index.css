@@ -74,6 +74,9 @@ body {
 :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .tabular, .num { font-variant-numeric: tabular-nums; font-family: var(--font-family-code); letter-spacing: -0.01em; }
 
+/* Grid and flex children may shrink below their content, so wide tables scroll inside their panel instead of pushing the page sideways. */
+.grid > *, main .flex > .panel { min-width: 0; }
+
 .page-title { font-family: var(--font-family-heading); font-size: 1.75rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; color: var(--color-text-primary); }
 
 @utility input { @apply w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-500 hover:border-zinc-600 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20; transition: border-color var(--duration-fast, 120ms) ease-out, box-shadow var(--duration-fast, 120ms) ease-out; }

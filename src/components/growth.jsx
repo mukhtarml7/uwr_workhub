@@ -20,7 +20,7 @@ export function useTab(tabs) {
 export function Tabs({ tabs, tab, setTab }) {
   return (
     <div className="mb-6">
-      <TabList value={tab} onChange={setTab} hasDivider edge="outsetStart">
+      <TabList value={tab} onChange={setTab} hasDivider>
         {tabs.map(({ key, label, icon: Icon, count }) => (
           <Tab key={key} value={key} label={label} icon={Icon ? <Icon size={15} /> : undefined}
             endContent={count ? <AxBadge label={String(count)} variant="error" /> : undefined} />

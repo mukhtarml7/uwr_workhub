@@ -51,9 +51,9 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
               {active.map((e) => <option key={e.id} value={e.id}>{enrolmentLabel(e, { students, courses })}</option>)}
             </select></div>
           <div><label className="label">Date</label><input type="date" className="input" value={f.date} onChange={set('date')} /></div>
-          <div className="grid grid-cols-2 gap-2">
-            <div><label className="label">Start</label><input type="time" step="900" className="input" value={f.start} onChange={set('start')} /></div>
-            <div><label className="label">Length</label><select className="input" value={f.minutes} onChange={set('minutes')}>{[30, 45, 60, 90, 120, 180].map((m) => <option key={m} value={m}>{m < 60 ? `${m} min` : `${m / 60} h`}</option>)}</select></div>
+          <div className="grid grid-cols-5 gap-2">
+            <div className="col-span-3"><label className="label">Start</label><input type="time" step="900" className="input" value={f.start} onChange={set('start')} /></div>
+            <div className="col-span-2"><label className="label">Length</label><select className="input" value={f.minutes} onChange={set('minutes')}>{[30, 45, 60, 90, 120, 180].map((m) => <option key={m} value={m}>{m < 60 ? `${m} min` : `${m / 60} h`}</option>)}</select></div>
           </div>
           <div className="col-span-2">
             <label className="label">Trainer for {f.start}–{end}</label>

@@ -35,7 +35,7 @@ import Shortcuts, { openShortcuts } from './components/Shortcuts'
 import { getThemeChoice, setTheme } from './data/theme'
 import { today } from './data/dates'
 
-import { SECTIONS } from './data/nav'
+import { SECTIONS, canSee } from './data/nav'
 const NAV = SECTIONS.flatMap((s) => s.items)
 
 const titleFor = (pathname, projects) => {
@@ -97,7 +97,7 @@ function UserMenu({ compact = false, up = false }) {
 export default function App() {
   const { loading, error, clearError, projects, myAccess, amTrainer, inGrowth, me, tasks, sessions, leads } = useStore()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('wh-nav') === 'mini')
-  const allowed = (n) => (n.growth ? inGrowth : !n.roles || n.roles.includes(myAccess) || (amTrainer && n.roles.includes('trainer')))
+  const allowed = (n) => canSee(n, { myAccess, amTrainer, inGrowth })
   const { pathname } = useLocation()
   if (pathname === '/mission') return loading ? null : <Mission />
   const [section, page] = titleFor(pathname, projects)
@@ -152,7 +152,7 @@ export default function App() {
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v2.0</span>
+            <span>v2.0.1</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>

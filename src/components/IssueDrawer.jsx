@@ -164,7 +164,7 @@ export default function IssueDrawer() {
                 {subs.map((c) => (
                   <li key={c.id} className="group flex items-center gap-2 px-3 py-2">
                     <button onClick={() => update('tasks', c.id, { status: c.status === 'Done' ? 'To do' : 'Done' })} aria-label="Toggle done"
-                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition ${c.status === 'Done' ? 'border-emerald-400 bg-emerald-400 text-snow' : 'border-zinc-600 hover:border-brand-500'}`}>
+                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition ${c.status === 'Done' ? 'border-emerald-600 bg-emerald-600 text-snow' : 'border-zinc-600 hover:border-brand-500'}`}>
                       {c.status === 'Done' && <Check size={11} strokeWidth={3} />}
                     </button>
                     <button onClick={() => close(c.id)} className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm">

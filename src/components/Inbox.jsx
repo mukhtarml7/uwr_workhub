@@ -123,7 +123,7 @@ export default function Inbox() {
     <div className="relative">
       <button onClick={toggle} aria-label="Inbox" className="relative flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/[0.06] hover:text-zinc-100">
         <Bell size={18} />
-        {count > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold text-snow ring-2 ring-zinc-900">{count > 9 ? '9+' : count}</span>}
+        {count > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-700 px-1 text-[10px] font-semibold text-snow ring-2 ring-zinc-900">{count > 9 ? '9+' : count}</span>}
       </button>
       {open && (
         <>

@@ -35,3 +35,7 @@ export const pageMeta = (pathname) => {
   const hit = NAV_ITEMS.find((n) => (n.end ? pathname === n.to : pathname === n.to || pathname.startsWith(n.to + '/')))
   return hit ? { icon: hit.icon } : null
 }
+
+/** Whether a nav item is open to this person (the same rule for the sidebar and the search palette). */
+export const canSee = (n, { myAccess, amTrainer, inGrowth }) =>
+  n.growth ? inGrowth : !n.roles || n.roles.includes(myAccess) || (amTrainer && n.roles.includes('trainer'))
