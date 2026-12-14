@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bell, AlertTriangle, CalendarCheck, MessageSquare, MessageSquareText, Clock, CheckCheck, History, NotebookPen, Send, PhoneCall, Banknote, FileText, Megaphone } from 'lucide-react'
+import { Bell, AlertTriangle, CalendarCheck, MessageSquare, MessageSquareText, Clock, CheckCheck, History, NotebookPen, Zap, Send, PhoneCall, Banknote, FileText, Megaphone } from 'lucide-react'
 import { useStore } from '../data/store'
 import { today, addDaysIso, fmtDate, mondayOf } from '../data/dates'
 
@@ -13,9 +13,9 @@ const ago = (iso) => {
   return `${Math.round(m / 1440)}d ago`
 }
 
-/** Everything that needs me, worked out from the data: no extra tables. */
+/** Everything that needs me, worked out from the data, plus alerts sent by automations. */
 export function useInbox() {
-  const { me, tasks, comments, activity, sessions, students, memberName, issueKey, dailyReports = [], isOps, amTrainer, leads = [], teamReports = [], campaigns = [], myTeam } = useStore()
+  const { me, tasks, comments, activity, sessions, students, memberName, issueKey, dailyReports = [], isOps, amTrainer, leads = [], teamReports = [], campaigns = [], myTeam, notifications = [] } = useStore()
   return useMemo(() => {
     if (!me) return { needs: [], updates: [] }
     const t0 = today(), t1 = addDaysIso(t0, 1)
@@ -58,6 +58,10 @@ export function useInbox() {
     const weekAgo = Date.now() - 7 * 864e5
     const recent = (x) => x.createdAt && new Date(x.createdAt).getTime() > weekAgo
     const updates = [
+      ...notifications.filter((n) => n.memberId === me).map((n) => {
+        const issue = /[?&]issue=([^&]+)/.exec(n.link || '')?.[1]
+        return { id: 'nt' + n.id, icon: Zap, tone: 'text-brand-400', at: n.createdAt, title: n.title, meta: n.body, issue, to: issue ? undefined : n.link || undefined }
+      }),
       ...comments.filter((c) => myIssueIds.has(c.taskId) && c.authorId !== me && recent(c)).map((c) => ({
         id: 'c' + c.id, icon: MessageSquare, tone: 'text-brand-400', at: c.createdAt,
         title: `${memberName(c.authorId)} commented on ${byId[c.taskId]?.title ?? 'an issue'}`, meta: c.body.slice(0, 90), issue: c.taskId })),
@@ -77,7 +81,7 @@ export function useInbox() {
         id: 'rv' + r.id + r.reviewedAt, icon: MessageSquareText, tone: 'text-brand-400', at: r.reviewedAt, title: `${memberName(r.reviewerId)} commented on your report`, meta: r.managerNote.slice(0, 90), to: '/daily' })),
     ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30)
     return { needs, updates }
-  }, [me, tasks, comments, activity, sessions, students, memberName, issueKey, dailyReports, isOps, amTrainer, leads, teamReports, campaigns, myTeam])
+  }, [me, tasks, comments, activity, sessions, students, memberName, issueKey, dailyReports, isOps, amTrainer, leads, teamReports, campaigns, myTeam, notifications])
 }
 
 const Row = ({ item, unread, go }) => (

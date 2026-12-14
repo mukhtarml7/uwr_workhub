@@ -220,9 +220,9 @@ export default function IssueDrawer() {
             <div className="mt-4 space-y-4">
               {thread.map((c) => (
                 <div key={c.id} className="flex gap-3">
-                  <Avatar name={memberName(c.authorId)} />
+                  <Avatar name={c.authorId ? memberName(c.authorId) : 'Automation'} />
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs text-zinc-500"><span className="font-medium text-zinc-300">{memberName(c.authorId)}</span>, {relTime(c.createdAt)}
+                    <p className="text-xs text-zinc-500"><span className="font-medium text-zinc-300">{c.authorId ? memberName(c.authorId) : 'Automation'}</span>, {relTime(c.createdAt)}
                       {c.authorId === me && <button onClick={() => remove('comments', c.id)} className="ml-2 text-zinc-600 hover:text-rose-400">Delete</button>}
                     </p>
                     <p className="mt-1 whitespace-pre-wrap text-sm text-zinc-200">{c.body}</p>
@@ -242,8 +242,8 @@ export default function IssueDrawer() {
             <ul className="mt-4 space-y-3">
               {history.map((a) => (
                 <li key={a.id} className="flex items-start gap-3 text-sm">
-                  <Avatar name={memberName(a.actorId)} size="h-6 w-6" />
-                  <p className="text-zinc-400"><span className="text-zinc-200">{memberName(a.actorId)}</span> {describe(a, memberName, tasks)} <span className="text-xs text-zinc-600">{relTime(a.createdAt)}</span></p>
+                  <Avatar name={a.actorId ? memberName(a.actorId) : 'WorkHub'} size="h-6 w-6" />
+                  <p className="text-zinc-400"><span className="text-zinc-200">{a.actorId ? memberName(a.actorId) : 'WorkHub'}</span> {describe(a, memberName, tasks)} <span className="text-xs text-zinc-600">{relTime(a.createdAt)}</span></p>
                 </li>
               ))}
               {!history.length && <li className="text-sm text-zinc-500">No changes recorded yet.</li>}

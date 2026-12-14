@@ -7,13 +7,17 @@ import { supabase, TABLES, toRow, fromRow } from './supabase'
 
 const KEY = 'uwr-workhub-v7'
 const COLLECTIONS = Object.keys(TABLES)
-const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], activity: [], dailyReports: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [] }
+const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], activity: [], dailyReports: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [] }
 const StoreContext = createContext(null)
 
 const loadLocal = () => {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return { ...EMPTY, ...JSON.parse(raw) }
+    if (raw) {
+      const saved = JSON.parse(raw)
+      if (!saved.automations) { const s = seedData(); saved.automations = s.automations; saved.notifications = s.notifications }
+      return { ...EMPTY, ...saved }
+    }
   } catch { /* ignore corrupt data */ }
   return seedData()
 }

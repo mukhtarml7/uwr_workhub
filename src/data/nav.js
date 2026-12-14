@@ -1,4 +1,4 @@
-import { ListChecks, GanttChart, Rocket, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, CalendarClock, School, CalendarCheck, BarChart3, NotebookPen, TrendingUp, Megaphone } from 'lucide-react'
+import { ListChecks, GanttChart, Rocket, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, CalendarClock, School, CalendarCheck, BarChart3, NotebookPen, TrendingUp, Megaphone, Zap } from 'lucide-react'
 
 // Sidebar sections.
 export const SECTIONS = [
@@ -24,6 +24,7 @@ export const SECTIONS = [
   ] },
   { title: 'Organisation', items: [
     { to: '/team', label: 'Team', icon: Users },
+    { to: '/automations', label: 'Automations', icon: Zap, roles: ['ops', 'admin'] },
     { to: '/integrations', label: 'Integrations', icon: Plug },
     { to: '/mission', label: 'Mission Control', icon: Rocket },
   ] },

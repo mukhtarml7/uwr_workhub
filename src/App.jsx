@@ -22,6 +22,7 @@ import Marketing from './pages/Marketing'
 import TrainingDashboard from './pages/TrainingDashboard'
 import StudentReport from './pages/StudentReport'
 import Integrations from './pages/Integrations'
+import Automations from './pages/Automations'
 import Mission from './pages/Mission'
 import Issues from './pages/Issues'
 import PortfolioTimeline from './pages/Timeline'
@@ -95,7 +96,7 @@ function UserMenu({ compact = false, up = false }) {
 }
 
 export default function App() {
-  const { loading, error, clearError, projects, myAccess, amTrainer, inGrowth, me, tasks, sessions, leads } = useStore()
+  const { loading, error, clearError, projects, myAccess, isOps, amTrainer, inGrowth, me, tasks, sessions, leads } = useStore()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('wh-nav') === 'mini')
   const allowed = (n) => canSee(n, { myAccess, amTrainer, inGrowth })
   const { pathname } = useLocation()
@@ -152,7 +153,7 @@ export default function App() {
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v2.0.1</span>
+            <span>v2.1</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
@@ -208,6 +209,7 @@ export default function App() {
             <Route path="/training-dashboard" element={<TrainingDashboard />} />
             <Route path="/team" element={<Team />} />
             <Route path="/integrations" element={<Integrations />} />
+            <Route path="/automations" element={isOps ? <Automations /> : <Dashboard />} />
           </Routes>
           )}
           </div>

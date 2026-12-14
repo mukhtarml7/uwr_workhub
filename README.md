@@ -118,6 +118,12 @@ Edge function sources are in `supabase/functions/`.
 - **Sync now / Sync everyone** backfills upcoming sessions and missing folders.
 - Edge function `wh-google` (database triggers call it with the cron secret). Secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 
+## v2.1 (automations)
+- Automations page (managers only): "When this happens, do that" rules. Seven ready-made rules start switched off: overdue issue, due tomorrow, done closes subtasks, done tells the reporter, quiet lead, session booked, daily report missing.
+- Builder: one trigger (issue created or changes status, overdue, due soon, lead stage, quiet lead, session booked, daily report missing) and one action (Inbox alert, change status, assign, comment, create a follow-up issue, close subtasks).
+- Runs inside the database: triggers for events, a pg_cron job `wh-automations` every 15 minutes for timed rules, each alert sent once. Changes made by a rule never start other rules.
+- Alerts are in-app only and show in the Inbox (table wh_notifications). SQL: supabase/v14_automations.sql (also in schema.sql).
+
 ## v1.4 (WhatsApp for trainers)
 - Trainers get a WhatsApp when a session is booked for them (or handed to them), and a reminder 15 minutes before it starts.
 - wh-notify jobs session_new (trigger wh_sessions_whatsapp) and session_reminders (pg_cron 'wh-session-reminders' every minute; wh_sessions.reminder_sent_at, re-armed when a session moves).

@@ -33,13 +33,15 @@ export const TABLES = {
   websiteLog: { table: 'wh_website_log', fields: { date: 'date', page: 'page', changeType: 'change_type', what: 'what', doneBy: 'done_by', approvedBy: 'approved_by', status: 'status' } },
   teamReports: { table: 'wh_team_reports', fields: { team: 'team', weekStart: 'week_start', numbers: 'numbers', answers: 'answers', submittedBy: 'submitted_by', submittedAt: 'submitted_at', reviewNote: 'review_note', reviewedAt: 'reviewed_at' } },
   teamActions: { table: 'wh_team_actions', fields: { team: 'team', weekOf: 'week_of', action: 'action', ownerId: 'owner_id', due: 'due', status: 'status', notes: 'notes' } },
+  automations: { table: 'wh_automations', fields: { name: 'name', preset: 'preset', trigger: 'trigger', config: 'config', action: 'action', params: 'params', enabled: 'enabled', createdBy: 'created_by', runCount: 'run_count', lastRunAt: 'last_run_at', createdAt: 'created_at' } },
+  notifications: { table: 'wh_notifications', fields: { memberId: 'member_id', title: 'title', body: 'body', link: 'link', automationId: 'automation_id', createdAt: 'created_at' } },
   content: { table: 'wh_content', fields: { title: 'title', type: 'type', stage: 'stage', ownerId: 'owner_id', reviewerId: 'reviewer_id', due: 'due', link: 'link' } },
 }
 
 // Columns where an empty form value must be stored as null (dates, numbers and links to other rows).
 const NULLABLE = /(_id|_date|_at|^due|^start|^date|^estimate|^hours|^fee|^next_follow_up|^unpaid_since|^done_by|^approved_by|^submitted_by)$/
 // Columns the database fills in itself.
-const SERVER_SET = new Set(['number', 'updated_at', 'created_at', 'author_id', 'feedback_at', 'drive_folder_url', 'first_contact_at', 'unpaid_since', 'is_owner'])
+const SERVER_SET = new Set(['number', 'updated_at', 'created_at', 'author_id', 'feedback_at', 'drive_folder_url', 'first_contact_at', 'unpaid_since', 'is_owner', 'preset', 'created_by', 'run_count', 'last_run_at'])
 
 export const toRow = (collection, item) => {
   const row = {}
@@ -77,6 +79,7 @@ export const fromRow = (collection, row) => {
   if (collection === 'activities') { item.enquiries = Number(row.enquiries ?? 0); item.enrolled = Number(row.enrolled ?? 0) }
   if (collection === 'teamReports') { item.numbers = row.numbers ?? {}; item.answers = row.answers ?? {} }
   if (collection === 'programs') { item.active = row.active !== false; item.sort = Number(row.sort ?? 0) }
+  if (collection === 'automations') { item.config = row.config ?? {}; item.params = row.params ?? {}; item.enabled = !!row.enabled; item.runCount = Number(row.run_count ?? 0); item.preset = row.preset ?? '' }
   if (collection === 'attachments') item.size = Number(row.size ?? 0)
   if (collection === 'trainings') {
     item.durationHrs = Number(row.duration_hrs ?? 0)

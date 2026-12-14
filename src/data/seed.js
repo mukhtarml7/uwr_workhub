@@ -1,3 +1,4 @@
+import { PRESETS } from './automations'
 // Sample data so the app is usable on first open. Names are placeholders.
 const day = (offset) => {
   const d = new Date()
@@ -151,5 +152,11 @@ export function seedData() {
     { id: 'ta2', team: 'Sales', weekOf: monday, action: 'Renewal calls for weekend class parents', ownerId: 'm7', due: day(3), status: 'In progress', notes: '' },
     { id: 'ta3', team: 'Marketing', weekOf: monday, action: 'Landing section for F1 in Schools', ownerId: 'm8', due: day(5), status: 'Not started', notes: '' },
   ]
-  return { programs, leads, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, courses, students, enrolments, sessions, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
+  const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString()
+  const automations = PRESETS.map((r, i) => ({ id: `au${i + 1}`, ...r, enabled: ['overdue_notify', 'done_close_subtasks', 'daily_missing'].includes(r.preset), createdBy: '', runCount: [6, 0, 3, 0, 0, 0, 4][i], lastRunAt: [0, 2, 6].includes(i) ? ago(i + 1) : '', createdAt: ago(48) }))
+  const notifications = [
+    { id: 'nt1', memberId: 'm1', title: 'Overdue: Count spares in warehouse', body: 'INV-1, Kit inventory system', link: '/issues?issue=t7', automationId: 'au1', createdAt: ago(1) },
+    { id: 'nt2', memberId: 'm1', title: 'Follow up with Mrs. Silva: no update for 4 days', body: 'Leo, Contacted', link: '/sales?tab=leads', automationId: 'au5', createdAt: ago(5) },
+  ]
+  return { automations, notifications, programs, leads, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, courses, students, enrolments, sessions, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
 }
