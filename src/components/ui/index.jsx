@@ -1,6 +1,7 @@
 import { Badge as AxBadge } from '@astryxdesign/core/Badge'
 import { Avatar as AxAvatar } from '@astryxdesign/core/Avatar'
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
+import { Layout, LayoutContent } from '@astryxdesign/core/Layout'
 import { STATUS_STYLE, PRIORITY_STYLE } from '../../data/constants'
 
 // Shared primitives, built on Astryx components so every page reads the same tokens.
@@ -29,8 +30,11 @@ export function Modal({ open, title, onClose, children, width = 520 }) {
   if (!open) return null
   return (
     <Dialog isOpen onOpenChange={(o) => { if (!o) onClose() }} width={width} purpose="form" maxHeight="88dvh">
-      <DialogHeader title={title} onOpenChange={(o) => { if (!o) onClose() }} />
-      <div className="px-6 pb-6 pt-1">{children}</div>
+      {/* Header stays put; long forms scroll inside the content area. */}
+      <Layout
+        header={<DialogHeader title={title} onOpenChange={(o) => { if (!o) onClose() }} />}
+        content={<LayoutContent padding={0}><div className="px-6 pb-6 pt-1">{children}</div></LayoutContent>}
+      />
     </Dialog>
   )
 }

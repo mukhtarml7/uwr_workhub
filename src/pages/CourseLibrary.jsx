@@ -129,7 +129,7 @@ export default function CourseLibrary() {
                     </span>
                     <span className="hidden text-right text-sm sm:block">
                       <span className="block text-zinc-200">{c.price || 'Price not set'}</span>
-                      <span className="block text-xs text-zinc-500">{s?.students ? `${s.students} students taught` : 'New course'}</span>
+                      <span className="block text-xs text-zinc-500">{s?.students ? `${s.students} ${s.students === 1 ? "student" : "students"} taught` : 'New course'}</span>
                     </span>
                     <ChevronRight size={16} className="text-zinc-500" aria-hidden="true" />
                   </button>
