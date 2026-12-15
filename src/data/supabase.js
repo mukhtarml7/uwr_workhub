@@ -18,7 +18,7 @@ export const TABLES = {
   attachments: { table: 'wh_attachments', fields: { taskId: 'task_id', kind: 'kind', name: 'name', url: 'url', path: 'path', size: 'size', mime: 'mime', authorId: 'author_id', createdAt: 'created_at' } },
   activity: { table: 'wh_activity', readOnly: true, fields: { taskId: 'task_id', actorId: 'actor_id', field: 'field', oldValue: 'old_value', newValue: 'new_value', createdAt: 'created_at' } },
   availability: { table: 'wh_availability', fields: { memberId: 'member_id', weekStart: 'week_start', day: 'day', start: 'start_time', end: 'end_time', note: 'note' } },
-  courses: { table: 'wh_courses', fields: { name: 'name', level: 'level', sessionsPlanned: 'sessions_planned', skills: 'skills', description: 'description', createdAt: 'created_at' } },
+  courses: { table: 'wh_courses', fields: { name: 'name', level: 'level', sessionsPlanned: 'sessions_planned', skills: 'skills', description: 'description', programId: 'program_id', audience: 'audience', duration: 'duration', format: 'format', outcomes: 'outcomes', builds: 'builds', price: 'price', pitch: 'pitch', faq: 'faq', brochureUrl: 'brochure_url', sampleUrl: 'sample_url', published: 'published', createdAt: 'created_at' } },
   students: { table: 'wh_students', fields: { name: 'name', school: 'school', grade: 'grade', className: 'class_name', guardianName: 'guardian_name', guardianPhone: 'guardian_phone', guardianEmail: 'guardian_email', status: 'status', notes: 'notes', driveFolderUrl: 'drive_folder_url', createdAt: 'created_at' } },
   enrolments: { table: 'wh_enrolments', fields: { studentId: 'student_id', courseId: 'course_id', trainerId: 'trainer_id', sessionsPlanned: 'sessions_planned', startDate: 'start_date', status: 'status', createdAt: 'created_at' } },
   sessions: { table: 'wh_sessions', fields: { enrolmentId: 'enrolment_id', studentId: 'student_id', trainerId: 'trainer_id', date: 'date', start: 'start_time', end: 'end_time', location: 'location', status: 'status', attendance: 'attendance', topics: 'topics', ratings: 'ratings', feedback: 'feedback', homework: 'homework', feedbackAt: 'feedback_at', createdAt: 'created_at' } },
@@ -32,7 +32,8 @@ export const TABLES = {
   activities: { table: 'wh_activities', fields: { name: 'name', type: 'type', programId: 'program_id', startDate: 'start_date', endDate: 'end_date', ownerId: 'owner_id', beforeStatus: 'before_status', duringStatus: 'during_status', afterStatus: 'after_status', enquiries: 'enquiries', enrolled: 'enrolled', notes: 'notes' } },
   websiteLog: { table: 'wh_website_log', fields: { date: 'date', page: 'page', changeType: 'change_type', what: 'what', doneBy: 'done_by', approvedBy: 'approved_by', status: 'status' } },
   teamReports: { table: 'wh_team_reports', fields: { team: 'team', weekStart: 'week_start', numbers: 'numbers', answers: 'answers', submittedBy: 'submitted_by', submittedAt: 'submitted_at', reviewNote: 'review_note', reviewedAt: 'reviewed_at' } },
-  teamActions: { table: 'wh_team_actions', fields: { team: 'team', weekOf: 'week_of', action: 'action', ownerId: 'owner_id', due: 'due', status: 'status', notes: 'notes' } },
+  teamActions: { table: 'wh_team_actions', fields: { team: 'team', weekOf: 'week_of', action: 'action', ownerId: 'owner_id', due: 'due', status: 'status', notes: 'notes', meetingId: 'meeting_id', createdAt: 'created_at' } },
+  meetings: { table: 'wh_meetings', fields: { title: 'title', teams: 'teams', date: 'date', attendees: 'attendees', agenda: 'agenda', notes: 'notes', decisions: 'decisions', createdBy: 'created_by', updatedAt: 'updated_at', createdAt: 'created_at' } },
   automations: { table: 'wh_automations', fields: { name: 'name', preset: 'preset', trigger: 'trigger', config: 'config', action: 'action', params: 'params', enabled: 'enabled', createdBy: 'created_by', runCount: 'run_count', lastRunAt: 'last_run_at', createdAt: 'created_at' } },
   notifications: { table: 'wh_notifications', fields: { memberId: 'member_id', title: 'title', body: 'body', link: 'link', automationId: 'automation_id', createdAt: 'created_at' } },
   content: { table: 'wh_content', fields: { title: 'title', type: 'type', stage: 'stage', ownerId: 'owner_id', reviewerId: 'reviewer_id', due: 'due', link: 'link' } },
@@ -69,7 +70,8 @@ export const fromRow = (collection, row) => {
   }
   if (collection === 'availability') { item.start = String(row.start_time).slice(0, 5); item.end = String(row.end_time).slice(0, 5); item.day = Number(row.day) }
   if (collection === 'sessions') { item.start = String(row.start_time).slice(0, 5); item.end = String(row.end_time).slice(0, 5); item.ratings = row.ratings ?? {} }
-  if (collection === 'courses') { item.skills = row.skills ?? []; item.sessionsPlanned = Number(row.sessions_planned ?? 0) }
+  if (collection === 'courses') { item.skills = row.skills ?? []; item.sessionsPlanned = Number(row.sessions_planned ?? 0); item.published = row.published !== false }
+  if (collection === 'meetings') { item.teams = row.teams ?? []; item.attendees = row.attendees ?? [] }
   if (collection === 'enrolments') item.sessionsPlanned = Number(row.sessions_planned ?? 0)
   if (collection === 'dailyReports') { item.items = Array.isArray(row.items) ? row.items : []; item.hours = row.hours == null ? '' : Number(row.hours) }
   if (collection === 'leads') item.fee = row.fee == null ? '' : Number(row.fee)

@@ -8,7 +8,7 @@ import { NAV_ITEMS, canSee } from '../data/nav'
 
 
 export default function CommandPalette() {
-  const { tasks, projects, students, issueKey, myAccess, amTrainer, inGrowth } = useStore()
+  const { tasks, projects, students, issueKey, myAccess, amTrainer, inGrowth, myTeam } = useStore()
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [i, setI] = useState(0)
@@ -29,13 +29,13 @@ export default function CommandPalette() {
   const results = useMemo(() => {
     const s = q.trim().toLowerCase()
     const out = [{ kind: 'action', label: 'Create issue', run: () => openCreate() }]
-    const pages = NAV_ITEMS.filter((n) => canSee(n, { myAccess, amTrainer, inGrowth }))
+    const pages = NAV_ITEMS.filter((n) => canSee(n, { myAccess, amTrainer, inGrowth, myTeam }))
     out.push(...pages.filter((n) => !s || n.label.toLowerCase().includes(s) || (n.to === '/' && 'dashboard'.includes(s))).map((n) => ({ kind: 'page', label: n.label, run: () => navigate(n.to) })))
     out.push(...projects.filter((p) => !s || p.name.toLowerCase().includes(s) || (p.key || '').toLowerCase().includes(s)).map((p) => ({ kind: 'project', label: p.name, sub: p.key, run: () => navigate(`/projects/${p.id}`) })))
     if (s && pages.some((n) => n.to === '/students')) out.push(...students.filter((x) => x.name.toLowerCase().includes(s)).slice(0, 8).map((x) => ({ kind: 'student', label: x.name, sub: x.school || '', run: () => navigate(`/students/${x.id}`) })))
     out.push(...tasks.filter((t) => !s || t.title.toLowerCase().includes(s) || issueKey(t).toLowerCase().includes(s)).slice(0, 30).map((t) => ({ kind: 'issue', t, label: t.title, sub: issueKey(t), run: () => openIssue(t.id) })))
     return s ? out.filter((r) => r.kind !== 'action' || 'create issue'.includes(s)) : out.slice(0, 14)
-  }, [q, tasks, projects, students, issueKey, navigate, openIssue, myAccess, amTrainer, inGrowth])
+  }, [q, tasks, projects, students, issueKey, navigate, openIssue, myAccess, amTrainer, inGrowth, myTeam])
 
   if (!open) return null
   const go = (r) => { setOpen(false); r?.run() }

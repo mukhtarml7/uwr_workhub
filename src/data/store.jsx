@@ -7,7 +7,7 @@ import { supabase, TABLES, toRow, fromRow } from './supabase'
 
 const KEY = 'uwr-workhub-v7'
 const COLLECTIONS = Object.keys(TABLES)
-const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], activity: [], dailyReports: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [] }
+const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], courses: [], students: [], enrolments: [], sessions: [], activity: [], dailyReports: [], programs: [], leads: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
 const StoreContext = createContext(null)
 
 const loadLocal = () => {
@@ -16,6 +16,7 @@ const loadLocal = () => {
     if (raw) {
       const saved = JSON.parse(raw)
       if (!saved.automations) { const s = seedData(); saved.automations = s.automations; saved.notifications = s.notifications }
+      if (!saved.meetings) { const s = seedData(); saved.meetings = s.meetings; saved.teamActions = s.teamActions; saved.courses = s.courses }
       return { ...EMPTY, ...saved }
     }
   } catch { /* ignore corrupt data */ }
@@ -150,15 +151,23 @@ export function StoreProvider({ children }) {
 
   const reset = useCallback(() => { if (!live) setDb(seedData()) }, [])
 
-  const me = useMemo(() => {
+  const realMe = useMemo(() => {
     if (!live) return db.members[0]?.id ?? null
     const m = db.members.find((x) => x.userId === userId) || db.members.find((x) => x.email && x.email.toLowerCase() === userEmail.toLowerCase())
     return m?.id ?? null
   }, [db.members, userId, userEmail])
+  // "Preview as": an admin sees WorkHub as someone else does. Nothing can be changed meanwhile.
+  const [previewId, setPreviewIdState] = useState(() => sessionStorage.getItem('wh-preview'))
+  const setPreviewId = useCallback((id) => { if (id) sessionStorage.setItem('wh-preview', id); else sessionStorage.removeItem('wh-preview'); setPreviewIdState(id) }, [])
+  const realAccess = db.members.find((m) => m.id === realMe)?.access || (live ? 'member' : 'admin')
+  const canPreview = realAccess === 'admin'
+  const previewing = canPreview && previewId && previewId !== realMe && db.members.some((m) => m.id === previewId) ? previewId : null
+  const me = previewing || realMe
+  const blocked = useCallback(() => { setError('Preview only: changes are switched off while you look at WorkHub as someone else.'); return null }, [])
   const meRef = useRef(me)
   useEffect(() => { meRef.current = me }, [me])
 
-  const myAccess = db.members.find((m) => m.id === me)?.access || (live ? 'member' : 'admin')
+  const myAccess = db.members.find((m) => m.id === me)?.access || (live || previewing ? 'member' : 'admin')
   const isOps = myAccess === 'admin' || myAccess === 'ops'
   const meRow = db.members.find((m) => m.id === me)
   const amTrainer = myAccess === 'trainer' || !!meRow?.isTrainer
@@ -188,9 +197,38 @@ export function StoreProvider({ children }) {
     [db.members],
   )
 
+  // While previewing, hide what the database would not send this person (it still sends it to the admin).
+  const shown = useMemo(() => {
+    if (!previewing) return db
+    const mine = (r) => r.trainerId === me
+    const enrolments = isOps ? db.enrolments : db.enrolments.filter(mine)
+    const studentIds = new Set(enrolments.map((e) => e.studentId))
+    const meetingSeen = (m) => isOps || (m.teams || []).includes(myTeam) || (m.attendees || []).includes(me)
+    const meetings = db.meetings.filter(meetingSeen)
+    const meetingIds = new Set(meetings.map((m) => m.id))
+    const growth = (rows) => (inGrowth ? rows : [])
+    return {
+      ...db,
+      enrolments,
+      students: isOps ? db.students : db.students.filter((x) => studentIds.has(x.id)),
+      sessions: isOps ? db.sessions : db.sessions.filter(mine),
+      dailyReports: isOps ? db.dailyReports : db.dailyReports.filter((r) => r.memberId === me),
+      notifications: db.notifications.filter((n) => n.memberId === me),
+      automations: isOps ? db.automations : [],
+      leads: growth(db.leads), targets: growth(db.targets), campaigns: growth(db.campaigns), mktContent: growth(db.mktContent),
+      activities: growth(db.activities), websiteLog: growth(db.websiteLog), teamReports: growth(db.teamReports),
+      meetings,
+      teamActions: db.teamActions.filter((a) => inGrowth || a.team === myTeam || a.ownerId === me || meetingIds.has(a.meetingId)),
+    }
+  }, [previewing, db, me, isOps, myTeam, inGrowth])
+
   const value = useMemo(
-    () => ({ ...db, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, amTrainer, amOwner, myTeam, inGrowth, canAddIssue, live, loading, error, clearError: () => setError('') }),
-    [db, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, amTrainer, amOwner, myTeam, inGrowth, canAddIssue, loading, error],
+    () => ({
+      ...shown, memberName, issueKey, me, myAccess, isOps, amTrainer, amOwner, myTeam, inGrowth, canAddIssue, live, loading, error, clearError: () => setError(''),
+      add: previewing ? blocked : add, update: previewing ? blocked : update, remove: previewing ? blocked : remove, bulk: previewing ? blocked : bulk, reset,
+      previewing, canPreview, startPreview: setPreviewId, stopPreview: () => setPreviewId(null),
+    }),
+    [shown, add, update, remove, bulk, reset, memberName, issueKey, me, myAccess, isOps, amTrainer, amOwner, myTeam, inGrowth, canAddIssue, loading, error, previewing, canPreview, blocked, setPreviewId],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

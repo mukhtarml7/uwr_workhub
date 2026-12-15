@@ -8,6 +8,8 @@ import { daysFromToday, dueLabel, fmtDate, today, mondayOf } from '../data/dates
 import { Avatar, Badge, EmptyState } from '../components/ui'
 import { CONTENT_STAGES } from '../data/constants'
 import { useOpenIssue } from '../components/issues'
+import { useMyMeetingActions } from './Meetings'
+import { NAV_ITEMS, canSee } from '../data/nav'
 
 const openTasks0 = (tasks) => tasks.filter((t) => t.status !== 'Done' && t.type !== 'Epic')
 
@@ -42,6 +44,7 @@ function Ring({ done, total }) {
 /** Today for me: my sessions, workshops and issues due, plus how my week is going. */
 function YourDay() {
   const { me, tasks, sessions, students, trainings, issueKey } = useStore()
+  const meetingActions = useMyMeetingActions()
   const openIssue = useOpenIssue()
   const t0 = today(), mon = mondayOf(t0)
   const studentName = (id) => students.find((x) => x.id === id)?.name ?? 'Student'
@@ -52,6 +55,7 @@ function YourDay() {
       .map((t) => ({ id: t.id, time: t.time, title: t.title, meta: t.location, done: t.status === 'Delivered', to: '/training' })),
     ...tasks.filter((t) => t.assigneeId === me && t.due === t0 && t.type !== 'Epic')
       .map((t) => ({ id: t.id, time: '', title: t.title, meta: `${issueKey(t)} due today`, done: t.status === 'Done', issue: t.id })),
+    ...meetingActions.map((a) => ({ id: a.id, time: '', title: a.action, meta: `${a.due ? (a.due < t0 ? `Was due ${fmtDate(a.due)}` : a.due === t0 ? 'Due today' : `Due ${fmtDate(a.due)}`) : 'This week'}${a.meeting ? `, from ${a.meeting.title}` : ''}`, done: false, action: true, to: a.meetingId ? `/meetings/${a.meetingId}` : '/meetings' })),
   ].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'))
   const week = tasks.filter((t) => t.assigneeId === me && t.type !== 'Epic' && ((t.due >= mon && t.due <= t0) || (t.status === 'Done' && (t.updatedAt || '').slice(0, 10) >= mon)))
   const weekDone = week.filter((t) => t.status === 'Done').length
@@ -71,7 +75,7 @@ function YourDay() {
           {items.map((it) => {
             const body = (<>
               <span className="w-10 shrink-0 pt-0.5 text-right text-xs tabular-nums text-zinc-500">{it.time || '—'}</span>
-              <span className="relative z-10 mt-0.5 bg-zinc-900">{it.done ? <CheckCircle2 size={15} className="text-emerald-400" /> : it.issue ? <Circle size={15} className="text-zinc-500" /> : <CalendarCheck size={15} className="text-sky-400" />}</span>
+              <span className="relative z-10 mt-0.5 bg-zinc-900">{it.done ? <CheckCircle2 size={15} className="text-emerald-400" /> : it.issue || it.action ? <Circle size={15} className="text-zinc-500" /> : <CalendarCheck size={15} className="text-sky-400" />}</span>
               <span className="min-w-0 flex-1">
                 <span className={`block truncate text-sm ${it.done ? 'text-zinc-500 line-through' : 'text-zinc-200'}`}>{it.title}</span>
                 {it.meta && <span className="block truncate text-xs text-zinc-500">{it.meta}</span>}
@@ -89,6 +93,8 @@ function YourDay() {
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
 
 function Hero({ firstName, stats }) {
+  const view = useStore()
+  const open = (to) => canSee(NAV_ITEMS.find((n) => n.to === to) || {}, view)
   const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
   return (
     <section className="board theme-dark anim-item mb-6 rounded-lg">
@@ -100,8 +106,9 @@ function Hero({ firstName, stats }) {
           <div className="mt-6 flex flex-wrap gap-2">
             <button onClick={() => openCreate()} className="board-btn board-btn-primary"><Plus size={15} /> New issue</button>
             <Link to="/daily" className="board-btn"><NotebookPen size={15} /> Daily report</Link>
-            <Link to="/sessions" className="board-btn"><CalendarCheck size={15} /> Sessions</Link>
-            <Link to="/students" className="board-btn"><Users size={15} /> Students</Link>
+            {open('/sessions') && <Link to="/sessions" className="board-btn"><CalendarCheck size={15} /> Sessions</Link>}
+            {open('/students') && <Link to="/students" className="board-btn"><Users size={15} /> Students</Link>}
+            {!open('/students') && <Link to="/courses" className="board-btn"><FileText size={15} /> Course library</Link>}
             <button onClick={() => window.dispatchEvent(new Event('wh:palette'))} className="board-btn"><Search size={15} /> Search</button>
           </div>
         </div>
@@ -119,7 +126,10 @@ function Hero({ firstName, stats }) {
 }
 
 export default function Dashboard() {
-  const { projects, tasks, trainings, content, members, memberName, me } = useStore()
+  const view = useStore()
+  const { projects, tasks, trainings, content, members, memberName, me, isOps } = view
+  // Sales and Marketing people see their own work, not the training pipeline (Mukhtar, Dec 15).
+  const delivery = canSee({ delivery: true }, view)
   const openIssue = useOpenIssue()
   const firstName = me ? memberName(me).split(' ')[0] : 'team'
   const dueToday = openTasks0(tasks).filter((t) => daysFromToday(t.due) === 0).length
@@ -151,12 +161,12 @@ export default function Dashboard() {
         { n: inReview.length, l: 'In review' },
       ]} />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className={`grid grid-cols-2 gap-4 ${delivery ? 'lg:grid-cols-5' : 'lg:grid-cols-3'}`}>
         <Stat i={0} label="Active projects" value={projects.filter((p) => p.status === 'Active').length} icon={FolderKanban} tone="text-brand-400" caption={`${projects.length} in total`} />
         <Stat i={1} label="Open issues" value={openTasks.length} icon={CheckCircle2} tone="text-emerald-400" caption={dueToday ? `${dueToday} due today` : 'Nothing due today'} />
         <Stat i={2} label="Overdue" value={overdue.length} icon={AlertTriangle} tone="text-rose-400" caption={overdue.length ? 'Needs attention' : 'All on track'} />
-        <Stat i={3} label="Upcoming sessions" value={upcomingTraining.length} icon={GraduationCap} tone="text-violet-400" caption={upcomingTraining[0] ? `Next ${fmtDate(upcomingTraining[0].date)}` : 'None scheduled'} />
-        <Stat i={4} label="Content in review" value={inReview.length} icon={FileText} tone="text-amber-400" caption={`${content.length} items in pipeline`} />
+        {delivery && <Stat i={3} label="Upcoming sessions" value={upcomingTraining.length} icon={GraduationCap} tone="text-violet-400" caption={upcomingTraining[0] ? `Next ${fmtDate(upcomingTraining[0].date)}` : 'None scheduled'} />}
+        {delivery && <Stat i={4} label="Content in review" value={inReview.length} icon={FileText} tone="text-amber-400" caption={`${content.length} items in pipeline`} />}
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
@@ -183,7 +193,7 @@ export default function Dashboard() {
           )}
         </section>
 
-        <section className="anim-item panel p-5">
+        {isOps && <section className="anim-item panel p-5">
           <h2 className="mb-4 text-sm font-semibold tracking-tight text-zinc-200">Team workload</h2>
           <div className="space-y-3">
             {load.map((m) => {
@@ -210,12 +220,12 @@ export default function Dashboard() {
             <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-violet-500" />Training</span>
             <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-amber-500" />Content</span>
           </div>
-        </section>
+        </section>}
 
         </div>
         <div className="space-y-6">
           <YourDay />
-        <section className="anim-item panel p-5">
+        {delivery && <section className="anim-item panel p-5">
           <h2 className="mb-4 text-sm font-semibold tracking-tight text-zinc-200">Upcoming training</h2>
           {upcomingTraining.length === 0 ? <EmptyState text="No sessions scheduled." /> : (
             <ul className="space-y-3">
@@ -230,9 +240,9 @@ export default function Dashboard() {
               ))}
             </ul>
           )}
-        </section>
+        </section>}
 
-        <section className="anim-item panel p-5">
+        {delivery && <section className="anim-item panel p-5">
           <h2 className="mb-4 text-sm font-semibold tracking-tight text-zinc-200">Content pipeline</h2>
           <div className="space-y-2">
             {CONTENT_STAGES.map((stage) => {
@@ -245,7 +255,7 @@ export default function Dashboard() {
               )
             })}
           </div>
-        </section>
+        </section>}
         </div>
       </div>
     </>

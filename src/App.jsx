@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
 import ClickSpark from './components/reactbits/ClickSpark'
-import { Avatar } from './components/ui'
+import { Avatar, EmptyState } from './components/ui'
 import Dashboard from './pages/Dashboard'
 import Projects from './pages/Projects'
 import ProjectDetail from './pages/ProjectDetail'
@@ -24,6 +24,8 @@ import StudentReport from './pages/StudentReport'
 import Integrations from './pages/Integrations'
 import Automations from './pages/Automations'
 import Mission from './pages/Mission'
+import Meetings, { MeetingDetail } from './pages/Meetings'
+import CourseLibrary, { CourseSheet } from './pages/CourseLibrary'
 import Issues from './pages/Issues'
 import PortfolioTimeline from './pages/Timeline'
 import IssueDrawer from './components/IssueDrawer'
@@ -36,7 +38,7 @@ import Shortcuts, { openShortcuts } from './components/Shortcuts'
 import { getThemeChoice, setTheme } from './data/theme'
 import { today } from './data/dates'
 
-import { SECTIONS, canSee } from './data/nav'
+import { SECTIONS, canSee, navItemFor } from './data/nav'
 const NAV = SECTIONS.flatMap((s) => s.items)
 
 const titleFor = (pathname, projects) => {
@@ -96,11 +98,13 @@ function UserMenu({ compact = false, up = false }) {
 }
 
 export default function App() {
-  const { loading, error, clearError, projects, myAccess, isOps, amTrainer, inGrowth, me, tasks, sessions, leads } = useStore()
+  const { loading, error, clearError, projects, myAccess, isOps, amTrainer, inGrowth, myTeam, me, tasks, sessions, leads, previewing, stopPreview, memberName, members } = useStore()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('wh-nav') === 'mini')
-  const allowed = (n) => canSee(n, { myAccess, amTrainer, inGrowth })
+  const allowed = (n) => canSee(n, { myAccess, amTrainer, inGrowth, myTeam })
   const { pathname } = useLocation()
-  if (pathname === '/mission') return loading ? null : <Mission />
+  const hit = navItemFor(pathname)
+  const closed = !!hit && hit.to !== '/' && !allowed(hit)
+  if (pathname === '/mission' && !closed) return loading ? null : <Mission />
   const [section, page] = titleFor(pathname, projects)
   const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform)
   const t0 = today()
@@ -113,7 +117,7 @@ export default function App() {
   return (
     <ClickSpark sparkColor={['#d9563f', '#ef8b7b']} sparkCount={8} sparkRadius={18} sparkSize={8} duration={360}>
     <div className="flex h-full">
-      <aside className={`sidebar theme-dark relative hidden shrink-0 flex-col md:flex ${collapsed ? 'nav-mini w-[68px]' : 'w-[248px]'}`}>
+      <aside className={`sidebar theme-dark relative hidden shrink-0 print:!hidden flex-col md:flex ${collapsed ? 'nav-mini w-[68px]' : 'w-[248px]'}`}>
                 <div className={`relative flex h-16 items-center gap-2.5 ${collapsed ? 'justify-center px-2' : 'px-4'}`}>
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-brand-500 text-on-brand"><Bot size={18} /></span>
           {!collapsed && <div className="min-w-0 flex-1 leading-tight">
@@ -153,14 +157,14 @@ export default function App() {
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v2.1</span>
+            <span>v2.2</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="relative z-30 flex h-16 shrink-0 items-center gap-3 border-b border-zinc-700 bg-zinc-950 px-4 lg:px-7">
+        <header className="relative z-30 flex h-16 print:hidden shrink-0 items-center gap-3 border-b border-zinc-700 bg-zinc-950 px-4 lg:px-7">
           <div className="flex min-w-0 items-center gap-2 text-sm">
             <span className={page ? 'text-zinc-500' : 'font-medium text-zinc-200'}>{section}</span>
             {page && <><ChevronRight size={14} className="text-zinc-600" /><span className="truncate font-medium text-zinc-200">{page}</span></>}
@@ -176,7 +180,7 @@ export default function App() {
             <div className="md:hidden"><UserMenu compact /></div>
           </div>
         </header>
-        <nav className="flex gap-1 overflow-x-auto border-b border-white/[0.06] p-2 md:hidden">
+        <nav className="flex gap-1 overflow-x-auto border-b border-white/[0.06] p-2 md:hidden print:hidden">
           {NAV.filter(allowed).map(({ to, label, end }) => (
             <NavLink key={to} to={to} end={end} className={({ isActive }) => `whitespace-nowrap rounded-md px-3 py-1.5 text-sm ${isActive ? 'bg-white/[0.06] text-zinc-100' : 'text-zinc-400'}`}>{label}</NavLink>
           ))}
@@ -189,7 +193,15 @@ export default function App() {
               <button onClick={clearError} aria-label="Dismiss"><X size={16} /></button>
             </div>
           )}
-          {loading ? <div className="flex h-64 items-center justify-center text-zinc-500"><Loader2 className="animate-spin" /></div> : (
+          {previewing && (
+            <div role="status" className="mb-4 flex flex-wrap print:hidden items-center justify-between gap-3 rounded-lg border border-brand-500/40 bg-brand-500/10 px-4 py-3 text-sm text-zinc-200">
+              <span><strong>Previewing as {memberName(previewing)}</strong>, {members.find((m) => m.id === previewing)?.team || 'no team'}. This is what they see. Changes are switched off.</span>
+              <button onClick={stopPreview} className="btn-primary h-8 px-3 text-xs">Exit preview</button>
+            </div>
+          )}
+          {loading ? <div className="flex h-64 items-center justify-center text-zinc-500"><Loader2 className="animate-spin" /></div> : closed ? (
+            <EmptyState text={`${hit.label} is not part of ${previewing ? `${memberName(previewing)}'s` : 'your'} WorkHub. Ask an admin if you need it.`} />
+          ) : (
           <Routes>            <Route path="/" element={<Dashboard />} />
             <Route path="/issues" element={<Issues />} />
             <Route path="/timeline" element={<PortfolioTimeline />} />
@@ -208,6 +220,10 @@ export default function App() {
             <Route path="/marketing" element={<Marketing />} />
             <Route path="/training-dashboard" element={<TrainingDashboard />} />
             <Route path="/team" element={<Team />} />
+            <Route path="/meetings" element={<Meetings />} />
+            <Route path="/meetings/:id" element={<MeetingDetail />} />
+            <Route path="/courses" element={<CourseLibrary />} />
+            <Route path="/courses/:id" element={<CourseSheet />} />
             <Route path="/integrations" element={<Integrations />} />
             <Route path="/automations" element={isOps ? <Automations /> : <Dashboard />} />
           </Routes>

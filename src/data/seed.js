@@ -69,8 +69,16 @@ export function seedData() {
     slot('v5', 'm6', 0, '10:00', '12:00'), slot('v6', 'm6', 2, '09:00', '15:00'), slot('v7', 'm6', 3, '13:00', '19:00'),
   ]
   const courses = [
-    { id: 'c1', name: 'Robotics Level 1', level: 'Beginner', sessionsPlanned: 12, skills: ['Building', 'Coding', 'Problem solving', 'Teamwork'], description: 'LEGO-style builds, sensors and first programs.' },
-    { id: 'c2', name: 'Python for Robots', level: 'Level 2', sessionsPlanned: 10, skills: ['Coding', 'Logic', 'Debugging', 'Creativity'], description: 'Text coding on microcontrollers.' },
+    { id: 'c1', name: 'Robotics Level 1', level: 'Beginner', sessionsPlanned: 12, skills: ['Building', 'Coding', 'Problem solving', 'Teamwork'], description: 'Children build their first robots with motors and sensors and program them with blocks. No experience needed.',
+      programId: 'pg3', audience: 'Ages 8 to 11, no experience needed', duration: '12 weeks, one 90 minute class a week', format: 'Weekend class at our centre, groups of up to 8', price: 'AED 1,450, kit use included',
+      outcomes: 'How motors, gears and sensors work\nBlock coding: loops, conditions and events\nPlanning a build and testing it\nWorking in a team of two', builds: 'A line-following robot\nA robot that avoids obstacles\nA final project they present to parents',
+      pitch: 'Small groups, every child gets hands-on time\nA progress report after every class, shared with parents\nLeads into Python for Robots and FTC teams', faq: 'Q: Does my child need a laptop?\nNo, we provide kits and computers in class.\nQ: What if we miss a class?\nThe trainer shares the lesson and homework, and they can join a make-up slot.',
+      brochureUrl: '', sampleUrl: '', published: true },
+    { id: 'c2', name: 'Python for Robots', level: 'Level 2', sessionsPlanned: 10, skills: ['Coding', 'Logic', 'Debugging', 'Creativity'], description: 'Text coding on microcontrollers for children who finished Level 1 or already code in blocks.',
+      programId: 'pg3', audience: 'Ages 11 to 14, block coding experience', duration: '10 weeks, one 2 hour class a week', format: 'Weekend class, groups of up to 8', price: 'AED 1,650',
+      outcomes: 'Python basics: variables, loops, functions\nReading sensors and driving motors from code\nDebugging step by step', builds: 'A robot that maps a room\nA game controller project', pitch: 'The bridge from blocks to real code\nGood preparation for competition teams', faq: '', brochureUrl: '', sampleUrl: '', published: true },
+    { id: 'c3', name: 'FTC team coaching', level: 'Competition', sessionsPlanned: 30, skills: ['Engineering', 'Coding', 'Teamwork', 'Presenting'], description: 'Season-long coaching for a school or club FIRST Tech Challenge team.',
+      programId: 'pg1', audience: 'Grades 7 to 12, teams of 5 to 10', duration: 'One season, September to February', format: 'At the school or our centre, twice a week', price: 'From AED 18,000 per team per season', outcomes: '', builds: '', pitch: '', faq: '', brochureUrl: '', sampleUrl: '', published: false },
   ]
   const students = [
     { id: 'st1', name: 'Adam R.', school: 'Greenfield School', grade: 'Grade 5', className: '', guardianName: 'Rana R.', guardianPhone: '+971 50 000 0001', guardianEmail: '', status: 'Active', notes: 'Loves building; shy in groups.' },
@@ -147,10 +155,17 @@ export function seedData() {
   const teamReports = [
     { id: 'tr1', team: 'Sales', weekStart: lastMonday, numbers: { enquiries: 7, trials: 4, enrolled: 3, lost: 2, collected: 5250 }, answers: { win: '3 camp enrolments from school email', challenge: 'Two leads waited 3 days: add a 10 am call block', need: 'OK a sibling discount for camp' }, submittedBy: 'm7', submittedAt: `${day(-1)}T14:00:00.000Z`, reviewNote: '', reviewedAt: '' },
   ]
+  const addDay = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+  const meetings = [
+    { id: 'mt1', title: 'Sales & Marketing weekly', teams: ['Sales', 'Marketing'], date: lastMonday, attendees: ['m1', 'm7', 'm8'], agenda: '1. Last week\'s actions\n2. Numbers\n3. This week\n4. Blockers\n5. Actions', notes: 'Enquiries up after the camp post.\n@Noor call all enquiries older than 48 hrs\n@Hana collect 3 parent quotes for the camp page', decisions: 'Sibling discount of 10% for the winter camp.', createdBy: 'm1', createdAt: `${lastMonday}T05:00:00.000Z` },
+    { id: 'mt2', title: 'Sales & Marketing weekly', teams: ['Sales', 'Marketing'], date: monday, attendees: ['m1', 'm7', 'm8'], agenda: '1. Last week\'s actions\n2. Numbers\n3. This week\n4. Blockers\n5. Actions', notes: 'Camp is 60% full.\n@Noor renewal calls for weekend class parents by Thu\nAction: landing section for F1 in Schools @Hana', decisions: '', createdBy: 'm1', createdAt: `${monday}T05:00:00.000Z` },
+  ]
   const teamActions = [
-    { id: 'ta1', team: 'Sales', weekOf: lastMonday, action: 'Call all enquiries older than 48 hrs', ownerId: 'm7', due: day(-3), status: 'Done', notes: '12 calls, 3 trials booked' },
-    { id: 'ta2', team: 'Sales', weekOf: monday, action: 'Renewal calls for weekend class parents', ownerId: 'm7', due: day(3), status: 'In progress', notes: '' },
-    { id: 'ta3', team: 'Marketing', weekOf: monday, action: 'Landing section for F1 in Schools', ownerId: 'm8', due: day(5), status: 'Not started', notes: '' },
+    { id: 'ta1', team: 'Sales', weekOf: lastMonday, action: 'Call all enquiries older than 48 hrs', ownerId: 'm7', due: addDay(lastMonday, 4), status: 'Done', notes: '12 calls, 3 trials booked', meetingId: 'mt1' },
+    { id: 'ta4', team: 'Marketing', weekOf: lastMonday, action: 'Collect 3 parent quotes for the camp page', ownerId: 'm8', due: addDay(lastMonday, 4), status: 'In progress', notes: '', meetingId: 'mt1' },
+    { id: 'ta2', team: 'Sales', weekOf: monday, action: 'Renewal calls for weekend class parents', ownerId: 'm7', due: addDay(monday, 3), status: 'In progress', notes: '', meetingId: 'mt2' },
+    { id: 'ta3', team: 'Marketing', weekOf: monday, action: 'Landing section for F1 in Schools', ownerId: 'm8', due: addDay(monday, 4), status: 'Not started', notes: '', meetingId: 'mt2' },
+    { id: 'ta5', team: 'Operations', weekOf: monday, action: 'Confirm camp venue and buses', ownerId: 'm1', due: addDay(monday, 2), status: 'Not started', notes: '', meetingId: 'mt2' },
   ]
   const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString()
   const automations = PRESETS.map((r, i) => ({ id: `au${i + 1}`, ...r, enabled: ['overdue_notify', 'done_close_subtasks', 'daily_missing'].includes(r.preset), createdBy: '', runCount: [6, 0, 3, 0, 0, 0, 4][i], lastRunAt: [0, 2, 6].includes(i) ? ago(i + 1) : '', createdAt: ago(48) }))
@@ -158,5 +173,5 @@ export function seedData() {
     { id: 'nt1', memberId: 'm1', title: 'Overdue: Count spares in warehouse', body: 'INV-1, Kit inventory system', link: '/issues?issue=t7', automationId: 'au1', createdAt: ago(1) },
     { id: 'nt2', memberId: 'm1', title: 'Follow up with Mrs. Silva: no update for 4 days', body: 'Leo, Contacted', link: '/sales?tab=leads', automationId: 'au5', createdAt: ago(5) },
   ]
-  return { automations, notifications, programs, leads, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, courses, students, enrolments, sessions, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
+  return { meetings, automations, notifications, programs, leads, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, courses, students, enrolments, sessions, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
 }

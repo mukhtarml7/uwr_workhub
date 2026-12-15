@@ -6,7 +6,7 @@ import { useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Plus, Trash2, Send, CheckCircle2, Circle, AlertTriangle, CalendarCheck, ListChecks, Sparkles, Users, Check, MessageSquareText, Clock } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, PageHeader, EmptyState } from '../components/ui'
-import { today, addDaysIso, fmtDate } from '../data/dates'
+import { today, addDaysIso, fmtDate, mondayOf } from '../data/dates'
 import { newItem, reportScore, scoreWord, scoreTone, heatCell, lastDays, isWeekend, periodStats } from '../data/daily'
 import { isTrainer } from '../data/training'
 import { celebrate } from '../data/celebrate'
@@ -41,7 +41,7 @@ function DateNav({ date, setDate }) {
 
 /** Things the app already knows about my day: sessions held and issues finished. */
 function useFacts(memberId, date) {
-  const { sessions, activity, tasks, students, issueKey } = useStore()
+  const { sessions, activity, tasks, students, issueKey, teamActions = [] } = useStore()
   return useMemo(() => {
     const studentName = (id) => students.find((s) => s.id === id)?.name ?? 'Student'
     const mySessions = sessions.filter((s) => s.trainerId === memberId && s.date === date && s.status !== 'Cancelled').sort((a, b) => a.start.localeCompare(b.start))
@@ -52,8 +52,11 @@ function useFacts(memberId, date) {
       sessions: mySessions.map((s) => ({ ...s, label: `Session: ${studentName(s.studentId)} ${s.start}` })),
       held: mySessions.filter((s) => s.status === 'Completed').length,
       closedIssues, dueIssues: dueIssues.map((t) => ({ ...t, label: `${issueKey(t)} ${t.title}` })),
+      // Open actions from meeting minutes for this week.
+      meetingActions: teamActions.filter((a) => a.ownerId === memberId && !['Done', 'Missed'].includes(a.status) && (!a.due || a.due <= addDaysIso(mondayOf(date), 4)))
+        .map((a) => ({ ...a, label: a.action })),
     }
-  }, [sessions, activity, tasks, students, issueKey, memberId, date])
+  }, [sessions, activity, tasks, students, issueKey, teamActions, memberId, date])
 }
 
 function MyDay({ date, setDate }) {
@@ -86,7 +89,7 @@ function MyDay({ date, setDate }) {
   }
   const score = reportScore(report)
   const submit = () => save({ summary, blockers, hours: hours === '' ? '' : Number(hours), submittedAt: new Date().toISOString() })
-  const suggestions = [...facts.sessions, ...facts.dueIssues].filter((s) => !items.some((i) => i.text === s.label)).slice(0, 6)
+  const suggestions = [...facts.sessions, ...facts.dueIssues, ...facts.meetingActions].filter((s) => !items.some((i) => i.text === s.label)).slice(0, 6)
   const t0 = today()
   const week = lastDays(date, 14).filter((d) => !isWeekend(d))
 

@@ -118,6 +118,12 @@ Edge function sources are in `supabase/functions/`.
 - **Sync now / Sync everyone** backfills upcoming sessions and missing folders.
 - Edge function `wh-google` (database triggers call it with the cron secret). Secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 
+## v2.2 (course library, meetings, access)
+- Course library (/courses): one sheet per course for sales calls: who it is for, length, format, outcomes, what students build, fee, talking points, parent FAQs, brochure and sample report links, and results so far (students taught, classes run; no student records). Copy for WhatsApp and print to PDF. Admins and ops admins edit; drafts stay hidden from everyone else.
+- Meetings (/meetings): weekly meetings per team (Sales & Marketing first). Minutes with agenda, notes and decisions. Lines like "@Noor call new leads by Wed" or "Action: ..." become actions due that week (Monday to Friday). The next meeting opens with last week's actions to tick or carry over. Actions show on Home (Your day), in the daily report quick-add and on the Sales/Marketing Actions tabs.
+- Access: pages follow access level plus team. Sales and Marketing members don't see Training, Content, Availability, Students, Sessions, the training dashboard or Mission Control. Team page has a "Who sees what" table and admins can Preview as anyone (read-only).
+- SQL: supabase/v15_courses_meetings.sql (also in schema.sql).
+
 ## v2.1 (automations)
 - Automations page (managers only): "When this happens, do that" rules. Seven ready-made rules start switched off: overdue issue, due tomorrow, done closes subtasks, done tells the reporter, quiet lead, session booked, daily report missing.
 - Builder: one trigger (issue created or changes status, overdue, due soon, lead stage, quiet lead, session booked, daily report missing) and one action (Inbox alert, change status, assign, comment, create a follow-up issue, close subtasks).

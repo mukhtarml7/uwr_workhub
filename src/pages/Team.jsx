@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Plus, Crown } from 'lucide-react'
+import { Plus, Crown, Eye, Check, Minus } from 'lucide-react'
+import { SECTIONS, PERSONAS, canSee } from '../data/nav'
 import { useStore } from '../data/store'
 import { Avatar, Modal, PageHeader, RecordForm } from '../components/ui'
 import { TEAMS } from '../data/constants'
@@ -26,7 +27,7 @@ const toForm = (m) => ({ ...m, isTrainer: String(!!m.isTrainer), notifyWhatsapp:
 const fromForm = (d) => ({ ...d, phone: (d.phone || '').replace(/[^\d+]/g, ''), isTrainer: d.isTrainer === 'true' || d.access === 'trainer', notifyWhatsapp: d.notifyWhatsapp !== 'false' })
 
 export default function Team() {
-  const { members, tasks, trainings, content, add, update, remove, amOwner } = useStore()
+  const { members, tasks, trainings, content, add, update, remove, amOwner, canPreview, startPreview, me, previewing } = useStore()
   const [editing, setEditing] = useState(null)
   // Only the owner makes or changes admins (the database enforces this too). The owner always stays admin.
   const editingOwner = editing && editing !== 'new' && editing.isOwner
@@ -54,7 +55,8 @@ export default function Team() {
               const sessions = trainings.filter((t) => t.trainerId === m.id && daysFromToday(t.date) >= 0).length
               const items = content.filter((c) => c.ownerId === m.id && c.stage !== 'Published').length
               return (
-                <button key={m.id} onClick={() => setEditing(m)} className="anim-item lift panel flex items-center gap-4 p-4 text-left">
+                <div key={m.id} className="anim-item lift panel relative flex items-stretch">
+                <button onClick={() => setEditing(m)} className="flex min-w-0 flex-1 items-center gap-4 p-4 text-left">
                   <Avatar name={m.name} size="h-11 w-11" />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{m.name}{m.isOwner && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-400"><Crown size={10} /> Owner</span>}{m.access && m.access !== 'member' && <span className="ml-2 rounded-full bg-brand-500/15 px-1.5 py-0.5 text-[10px] text-brand-400">{ACCESS_LABEL[m.access]}</span>}{m.isTrainer && m.access !== 'trainer' && <span className="ml-1.5 rounded-full bg-violet-500/15 px-1.5 py-0.5 text-[10px] text-violet-400">Trainer</span>}</p>
@@ -64,11 +66,18 @@ export default function Team() {
                     </p>
                   </div>
                 </button>
+                {canPreview && !previewing && m.id !== me && (
+                  <button onClick={() => { startPreview(m.id); window.scrollTo(0, 0) }} title={`See WorkHub as ${m.name}`} className="m-2 flex shrink-0 items-center gap-1 self-start rounded-md px-2 py-1 text-xs text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-zinc-200">
+                    <Eye size={14} aria-hidden="true" /> Preview
+                  </button>
+                )}
+                </div>
               )
             })}
           </div>
         </section>
       ))}
+      <WhoSeesWhat />
       <Modal open={!!editing} title={editing === 'new' ? 'Add person' : 'Edit person'} onClose={() => setEditing(null)}>
         <RecordForm
           fields={fields}
@@ -78,5 +87,42 @@ export default function Team() {
         />
       </Modal>
     </>
+  )
+}
+
+/** Which pages each kind of person gets. Built from the same rule the sidebar uses, so it is always right. */
+function WhoSeesWhat() {
+  const items = SECTIONS.flatMap((s) => s.items)
+  return (
+    <section className="anim-item panel mt-2">
+      <div className="px-5 pb-2 pt-4">
+        <h2 className="text-sm font-semibold text-zinc-200">Who sees what</h2>
+        <p className="text-xs text-zinc-500">Set by two choices when you add someone: their access level and their team. Trainers see only their own students. Admins can use Preview on anyone above to see WorkHub as they do.</p>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[720px] text-sm">
+          <thead>
+            <tr className="border-y border-zinc-700/70 text-left text-xs text-zinc-500">
+              <th scope="col" className="px-5 py-2 font-normal">Page</th>
+              {PERSONAS.map((p) => <th key={p.key} scope="col" className="px-2 py-2 text-center font-normal">{p.label}</th>)}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-zinc-700/50">
+            {items.map((n) => (
+              <tr key={n.to}>
+                <th scope="row" className="px-5 py-2 text-left font-normal text-zinc-200">{n.label}</th>
+                {PERSONAS.map((p) => (
+                  <td key={p.key} className="px-2 py-2 text-center">
+                    {canSee(n, p.view)
+                      ? <Check size={15} className="inline text-emerald-500" aria-label="Yes" />
+                      : <Minus size={15} className="inline text-zinc-600" aria-label="No" />}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   )
 }
