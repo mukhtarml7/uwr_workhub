@@ -12,6 +12,10 @@ alter table public.wh_students add column if not exists notify_guardian boolean 
 -- '' = nothing to send, 'pending' = waiting, 'sending' = claimed, anything else = what was sent.
 alter table public.wh_sessions add column if not exists booking_alert text not null default '';
 alter table public.wh_sessions add column if not exists booking_alert_at timestamptz;
+-- Chosen when booking: who to tell about this session.
+alter table public.wh_sessions add column if not exists booking_notify text not null default 'both';
+alter table public.wh_sessions drop constraint if exists wh_sessions_booking_notify_check;
+alter table public.wh_sessions add constraint wh_sessions_booking_notify_check check (booking_notify in ('both', 'trainer', 'parent', 'none'));
 
 -- Who is told: 'both' (trainer and parent), 'trainer' or 'parent'.
 insert into public.wh_settings (key, value) values ('booking_alert_to', 'both') on conflict (key) do nothing;
@@ -23,7 +27,7 @@ drop trigger if exists wh_sessions_whatsapp on public.wh_sessions;
 create or replace function public.wh_sessions_whatsapp() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if new.status = 'Scheduled' and new.date >= (now() at time zone 'Asia/Dubai')::date
+  if new.status = 'Scheduled' and new.booking_notify <> 'none' and new.date >= (now() at time zone 'Asia/Dubai')::date
      and (tg_op = 'INSERT' or new.trainer_id is distinct from old.trainer_id) then
     new.booking_alert := 'pending'; new.booking_alert_at := null;
   elsif tg_op = 'INSERT' then

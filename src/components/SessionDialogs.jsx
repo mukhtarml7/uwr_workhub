@@ -13,7 +13,7 @@ export const enrolmentLabel = (e, { students, courses }) =>
 export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: initialDate }) {
   const { enrolments, students, courses, members, availability, sessions, add } = useStore()
   const active = enrolments.filter((e) => e.status === 'Active')
-  const [f, setF] = useState(() => ({ enrolmentId: fixedEnrolment || active[0]?.id || '', date: initialDate || addDaysIso(today(), 1), start: '16:00', minutes: 60, location: '', repeat: 1, trainerId: '' }))
+  const [f, setF] = useState(() => ({ enrolmentId: fixedEnrolment || active[0]?.id || '', date: initialDate || addDaysIso(today(), 1), start: '16:00', minutes: 60, location: '', repeat: 1, trainerId: '', tellTrainer: true, tellParent: true }))
   const [result, setResult] = useState('')
   const [busy, setBusy] = useState(false)
   const enrolment = enrolments.find((e) => e.id === f.enrolmentId)
@@ -24,6 +24,9 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
   const ranked = trainers.map((m) => ({ m, st: trainerSlotStatus(m.id, f.date, f.start, end, ctx) }))
     .sort((a, b) => ['free', 'unmarked', 'busy'].indexOf(a.st) - ['free', 'unmarked', 'busy'].indexOf(b.st))
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
+  const student = students.find((s) => s.id === enrolment?.studentId)
+  const parentNote = !student ? '' : student.notifyGuardian === false ? 'Parent alerts are off for this student.' : !student.guardianEmail && !student.guardianPhone ? 'No parent email or phone on file.' : ''
+  const bookingNotify = f.tellTrainer && f.tellParent ? 'both' : f.tellTrainer ? 'trainer' : f.tellParent ? 'parent' : 'none'
 
   const book = async () => {
     if (!enrolment || !trainerId || toMin(end) > 24 * 60) return
@@ -33,7 +36,7 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
     for (let i = 0; i < Number(f.repeat); i++) {
       const date = addDaysIso(f.date, i * 7)
       if (trainerSlotStatus(trainerId, date, f.start, end, ctx) === 'busy') { skipped.push(fmtDate(date)); continue }
-      const rec = await add('sessions', { enrolmentId: enrolment.id, studentId: enrolment.studentId, trainerId, date, start: f.start, end, location: f.location, status: 'Scheduled', attendance: '', topics: '', ratings: {}, feedback: '', homework: '' })
+      const rec = await add('sessions', { enrolmentId: enrolment.id, studentId: enrolment.studentId, trainerId, date, start: f.start, end, location: f.location, status: 'Scheduled', attendance: '', topics: '', ratings: {}, feedback: '', homework: '', ...(bookingNotify !== 'both' && { bookingNotify }) })
       if (rec) ok++; else skipped.push(fmtDate(date))
     }
     setBusy(false)
@@ -70,6 +73,13 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
           </div>
           <div><label className="label">Place or link</label><input className="input" value={f.location} onChange={set('location')} placeholder="Room 2, school, or Meet link" /></div>
           <div><label className="label flex items-center gap-1"><Repeat size={12} /> Repeat weekly</label><select className="input" value={f.repeat} onChange={set('repeat')}>{[1, 2, 4, 6, 8, 10, 12, 16].map((n) => <option key={n} value={n}>{n === 1 ? 'Just once' : `${n} weeks`}</option>)}</select></div>
+          <fieldset className="col-span-2"><legend className="label flex items-center gap-1"><Send size={12} /> Send a booking alert by email and WhatsApp</legend>
+            <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={f.tellTrainer} onChange={(e) => setF((x) => ({ ...x, tellTrainer: e.target.checked }))} /> Tell the trainer</label>
+              <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={f.tellParent} onChange={(e) => setF((x) => ({ ...x, tellParent: e.target.checked }))} /> Tell the parent</label>
+            </div>
+            {f.tellParent && parentNote && <p className="mt-1 text-xs text-zinc-500">{parentNote}</p>}
+          </fieldset>
           <div className="col-span-2 mt-2 flex justify-end"><button className="btn-primary" disabled={busy || !trainerId} onClick={book}>{busy ? 'Booking…' : Number(f.repeat) > 1 ? `Book ${f.repeat} sessions` : 'Book session'}</button></div>
         </div>
       )}

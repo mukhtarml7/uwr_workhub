@@ -119,11 +119,11 @@ async function bookingAlerts() {
   // Claim them so two runs never send twice.
   const { data: claimed } = await db.from('wh_sessions').update({ booking_alert: 'sending', booking_alert_at: new Date().toISOString() })
     .in('id', waiting.map((w) => w.id)).eq('booking_alert', 'pending')
-    .select('id,enrolment_id,student_id,trainer_id,date,start_time,end_time,location,status')
+    .select('id,enrolment_id,student_id,trainer_id,date,start_time,end_time,location,status,booking_notify')
   const rows = claimed ?? []
   const groups = new Map<string, typeof rows>()
   for (const r of rows) {
-    const k = `${r.enrolment_id}|${r.trainer_id}|${String(r.start_time).slice(0, 5)}`
+    const k = `${r.enrolment_id}|${r.trainer_id}|${String(r.start_time).slice(0, 5)}|${r.booking_notify}`
     groups.set(k, [...(groups.get(k) ?? []), r])
   }
   const today = dubaiToday()
@@ -149,20 +149,24 @@ async function bookingAlerts() {
     const when = list.length > 1 ? `${fullDay(s.date)}, then weekly (${list.length} sessions)` : fullDay(s.date)
     const short = list.length > 1 ? `${nice(s.date)} (weekly, ${list.length} sessions)` : nice(s.date)
     const rows: [string, string][] = [['Student', student], ['Course', course?.name ?? 'Training session'], ['Date', when], ['Time', time], ['Place', place], ['Trainer', trainer]]
+    // Who to tell: the choice made when booking, within the workspace setting.
+    const pick = s.booking_notify || 'both'
+    const toTrainer = to !== 'parent' && (pick === 'both' || pick === 'trainer')
+    const toParent = to !== 'trainer' && (pick === 'both' || pick === 'parent')
     const tell = async (who: string, how: string, fn: () => Promise<void>) => {
       try { await fn(); done[who].push(how); if (how === 'email') out.email++; else out.whatsapp++ } catch (e) { out.errors.push(String(e)); done[who].push(`${how} failed`) }
     }
 
-    if (to !== 'parent' && m) {
+    if (toTrainer && m) {
       const first = m.name.split(' ')[0]
       if (ch.email && m.email && m.notify_email !== false) await tell('Trainer', 'email', () => sendEmail(m.email, `New session: ${student}, ${nice(s.date)} at ${hm(s.start_time)}${list.length > 1 ? ` (weekly, ${list.length} sessions)` : ''}`,
         bookingEmail({ hello: `Hi ${first},`, intro: `A session has been booked for you.`, rows, foot: `See it in <a href="${APP}/sessions" style="color:#bb3d31">WorkHub</a>.` })))
       if (ch.whatsapp && m.phone && m.notify_whatsapp !== false) await tell('Trainer', 'WhatsApp', () => sendTemplate(m.phone, env('WA_TPL_SESSION_NEW') || 'wh_session_new', [first, student, short, hm(s.start_time), place],
         `Hi ${first}, a new training session has been booked for you with ${student} on ${short} at ${hm(s.start_time)} (${place}). Details: ${APP}/sessions`))
     }
-    if (to !== 'trainer' && st?.notify_guardian === false) gaps.push('Parent: turned off for this student')
-    else if (to !== 'trainer' && st && !st.guardian_email && digits(st.guardian_phone).length < 8) gaps.push('Parent: no email or phone on file')
-    if (to !== 'trainer' && st && st.notify_guardian !== false) {
+    if (toParent && st?.notify_guardian === false) gaps.push('Parent: turned off for this student')
+    else if (toParent && st && !st.guardian_email && digits(st.guardian_phone).length < 8) gaps.push('Parent: no email or phone on file')
+    if (toParent && st && st.notify_guardian !== false) {
       const parent = (st.guardian_name || '').split(' ')[0] || 'there'
       const childFirst = student.split(' ')[0]
       if (ch.email && st.guardian_email) await tell('Parent', 'email', () => sendEmail(st.guardian_email, `${childFirst}'s session is booked: ${nice(s.date)} at ${hm(s.start_time)}${list.length > 1 ? ` (weekly, ${list.length} sessions)` : ''}`,
