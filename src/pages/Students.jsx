@@ -15,6 +15,7 @@ export const studentFields = [
   { name: 'guardianName', label: 'Parent / guardian' },
   { name: 'guardianPhone', label: 'Guardian phone' },
   { name: 'guardianEmail', label: 'Guardian email', type: 'email' },
+  { name: 'notifyGuardian', label: 'Booking confirmations to the parent', type: 'select', options: [{ value: 'true', label: 'Send by email and WhatsApp' }, { value: 'false', label: "Don't send" }] },
   { name: 'notes', label: 'Notes (allergies, needs, goals)', type: 'textarea' },
 ]
 const courseFields = [
@@ -123,7 +124,7 @@ export default function Students() {
         </div>
       )}
       <Modal open={adding} title="Add student" onClose={() => setAdding(false)}>
-        <RecordForm fields={studentFields} initial={{ status: 'Active' }} submitLabel="Add student" onSubmit={async (d) => { await add('students', d); setAdding(false) }} />
+        <RecordForm fields={studentFields} initial={{ status: 'Active', notifyGuardian: 'true' }} submitLabel="Add student" onSubmit={async (d) => { await add('students', { ...d, notifyGuardian: d.notifyGuardian !== 'false' }); setAdding(false) }} />
       </Modal>
     </>
   )

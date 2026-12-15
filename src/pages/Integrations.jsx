@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarDays, FolderOpen, MessageCircle, Hash, Sheet, Mail, Database, ArrowRight, Loader2 } from 'lucide-react'
+import { CalendarDays, FolderOpen, MessageCircle, Hash, Sheet, Mail, Database, ArrowRight, Loader2, Send } from 'lucide-react'
 import { useStore } from '../data/store'
 import { supabase } from '../data/supabase'
 import { PageHeader } from '../components/ui'
@@ -9,6 +9,7 @@ import GoogleConnect from '../components/GoogleConnect'
 const STATUS_CLS = {
   Connected: 'bg-emerald-500/15 text-emerald-400',
   'Needs setup': 'bg-amber-500/15 text-amber-400',
+  'Partly set up': 'bg-amber-500/15 text-amber-400',
   Later: 'bg-white/5 text-zinc-400',
 }
 
@@ -47,7 +48,8 @@ export default function Integrations() {
     { name: 'Google Drive & files', icon: FolderOpen, status: 'Connected', what: 'Attach Drive, Docs, Sheets and Slides links, or upload files (up to 50 MB) on any issue. Open an issue and use Attachments.', to: '/issues', cta: 'Open issues' },
     { name: 'Google Sheets / CSV', icon: Sheet, status: 'Connected', what: 'Import issues from a Google Sheet link or a CSV file, with column matching. Export any filtered list to CSV.', to: '/issues', cta: 'Import or export' },
     { name: 'Email digest', icon: Mail, status: ch?.email ? 'Connected' : 'Later', what: 'A 7:00 weekday summary of overdue work, sessions and feedback to log. Built and scheduled; switched off for now.' },
-    { name: 'WhatsApp for trainers', icon: MessageCircle, status: ch?.whatsapp ? 'Connected' : 'Needs setup', what: 'A WhatsApp to the trainer when a session is booked for them, and a reminder 15 minutes before it starts. Trainers need a phone number under Team.', note: ch?.whatsapp ? '' : 'Waiting for the WhatsApp Business keys (WA_TOKEN, WA_PHONE_ID) and two approved templates.' },
+    { name: 'Booking alerts', icon: Send, status: ch?.email && ch?.whatsapp ? 'Connected' : ch?.email || ch?.whatsapp ? 'Partly set up' : 'Needs setup', what: 'When a session is booked, the trainer and the student\'s parent get the date, time, place and trainer by email and WhatsApp. A weekly booking sends one message. Each session shows what was sent.', note: [!ch?.email && 'Email waits for RESEND_API_KEY and WH_EMAIL_FROM.', !ch?.whatsapp && 'WhatsApp waits for WA_TOKEN, WA_PHONE_ID and three approved templates.'].filter(Boolean).join(' ') },
+    { name: 'WhatsApp for trainers', icon: MessageCircle, status: ch?.whatsapp ? 'Connected' : 'Needs setup', what: 'A reminder to the trainer 15 minutes before each session starts. Trainers need a phone number under Team.', note: ch?.whatsapp ? '' : 'Waiting for the WhatsApp Business keys (WA_TOKEN, WA_PHONE_ID).' },
     { name: 'Slack', icon: Hash, status: 'Later', what: 'Status changes and a daily digest in a team channel. Not planned for now.' },
   ]
 
@@ -60,7 +62,7 @@ export default function Integrations() {
           <div key={name} className="anim-item lift panel flex flex-col p-5">
             <div className="flex items-center justify-between">
               <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/5 text-zinc-300"><Icon size={19} /></span>
-              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLS[status]}`}>{live && !ch && (name === 'Email digest' || name === 'WhatsApp for trainers') ? '…' : status}</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLS[status]}`}>{live && !ch && (name === 'Email digest' || name === 'WhatsApp for trainers' || name === 'Booking alerts') ? '…' : status}</span>
             </div>
             <h3 className="mt-4 font-medium">{name}</h3>
             <p className="mt-1 flex-1 text-sm text-zinc-400">{what}</p>

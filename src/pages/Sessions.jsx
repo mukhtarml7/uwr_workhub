@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, CalendarPlus, AlertCircle } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, Badge, PageHeader } from '../components/ui'
-import { BookSession, SessionFeedback } from '../components/SessionDialogs'
+import { BookSession, SessionFeedback, BookingAlert } from '../components/SessionDialogs'
 import { addDaysIso, DAY_NAMES, fmtDate, mondayOf, today } from '../data/dates'
 import { sessionDue } from '../data/training'
 
@@ -32,6 +32,7 @@ export default function Sessions() {
         <p className="truncate text-zinc-500">{course(x)}</p>
         <p className="mt-1 flex items-center gap-1.5 truncate text-zinc-400"><Avatar name={memberName(x.trainerId)} size="h-4 w-4" />{memberName(x.trainerId)}</p>
         {x.location && <p className="truncate text-zinc-500">{x.location}</p>}
+        <BookingAlert x={x} compact />
         {canLog && due && <button onClick={() => setFeedback(x)} className="btn-primary mt-2 h-7 w-full justify-center text-[11px]">Log feedback</button>}
       </div>
     )

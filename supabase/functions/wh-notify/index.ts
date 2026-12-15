@@ -1,5 +1,5 @@
 // WorkHub alerts: a morning digest by email and WhatsApp, a WhatsApp message when someone is assigned an issue,
-// and WhatsApp alerts for trainers: a new session booked for them, and a reminder 15 minutes before it starts.
+// booking alerts by email and WhatsApp to the trainer and the student's parent, and a WhatsApp reminder to trainers 15 minutes before.
 // Called by the database (pg_cron for the digest, a trigger for assignments) with the private x-wh-cron secret,
 // or by a WorkHub admin from the Integrations page to send themselves a test.
 //
@@ -10,6 +10,8 @@
 //   Trainer session templates (Meta, category Utility, language English), names overridable:
 //     WA_TPL_SESSION_NEW (default wh_session_new):  Hi {{1}}, a new training session has been booked for you with {{2}} on {{3}} at {{4}} ({{5}}). Details: https://uwrworkhub.netlify.app/sessions
 //     WA_TPL_SESSION_REMINDER (default wh_session_reminder):  Reminder {{1}}: your session with {{2}} starts at {{3}} today at {{4}}. Please be ready.
+//   Parent booking template (Utility, English), name overridable with WA_TPL_PARENT_BOOKED:
+//     wh_parent_session_booked:  Hello {{1}}, {{2}}'s robotics session is booked for {{3}} at {{4}}, {{5}}, with {{6}}. Reply here if you need to change it. Unique World Robotics
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const APP = 'https://uwrworkhub.netlify.app'
@@ -90,13 +92,90 @@ async function sessionInfo(id: string, needOptIn = true): Promise<SessionInfo | 
   return { first: m.name.split(' ')[0], phone: m.phone, student: st?.name ?? 'a student', day: nice(s.date), time: hm(s.start_time), place: s.location || 'location to be confirmed' }
 }
 
-async function sessionNew(id: string) {
-  if (!channels().whatsapp) return { whatsapp: 0, reason: 'WhatsApp not set up' }
-  const i = await sessionInfo(id)
-  if (!i) return { whatsapp: 0 }
-  await sendTemplate(i.phone, env('WA_TPL_SESSION_NEW') || 'wh_session_new', [i.first, i.student, i.day, i.time, i.place],
-    `Hi ${i.first}, a new training session has been booked for you with ${i.student} on ${i.day} at ${i.time} (${i.place}). Details: ${APP}/sessions`)
-  return { whatsapp: 1 }
+// ---------- booking alerts (trainer and parent) ----------
+// New sessions are marked 'pending' by the database. The every-minute job calls this once they are
+// 20 seconds old, so a weekly booking (several sessions saved one after another) becomes one message.
+const fullDay = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+const digits = (p: string) => String(p ?? '').replace(/[^\d]/g, '')
+
+function bookingEmail(o: { hello: string; intro: string; rows: [string, string][]; foot: string }) {
+  return `<div style="font-family:Segoe UI,Arial,sans-serif;max-width:520px;margin:auto;color:#1c1614">
+  <p style="font-size:13px;color:#7a6f69;margin:0 0 4px">Unique World Robotics</p>
+  <h2 style="margin:0 0 12px;font-size:20px">${h(o.hello)}</h2>
+  <p style="font-size:15px;line-height:1.5;margin:0 0 16px">${h(o.intro)}</p>
+  <table style="width:100%;border-collapse:collapse;font-size:14px">${o.rows.map(([k, v]) => `
+    <tr><td style="padding:8px 0;border-bottom:1px solid #eee6e1;color:#7a6f69;width:120px">${h(k)}</td><td style="padding:8px 0;border-bottom:1px solid #eee6e1">${h(v)}</td></tr>`).join('')}
+  </table>
+  <p style="font-size:13px;color:#7a6f69;margin:20px 0 0">${o.foot}</p></div>`
+}
+
+async function bookingAlerts() {
+  const ch = channels()
+  const { data: setting } = await db.from('wh_settings').select('value').eq('key', 'booking_alert_to').maybeSingle()
+  const to = setting?.value || 'both'
+  const cutoff = new Date(Date.now() - 20_000).toISOString()
+  const { data: waiting } = await db.from('wh_sessions').select('id').eq('booking_alert', 'pending').lt('created_at', cutoff).limit(200)
+  if (!waiting?.length) return { groups: 0 }
+  // Claim them so two runs never send twice.
+  const { data: claimed } = await db.from('wh_sessions').update({ booking_alert: 'sending', booking_alert_at: new Date().toISOString() })
+    .in('id', waiting.map((w) => w.id)).eq('booking_alert', 'pending')
+    .select('id,enrolment_id,student_id,trainer_id,date,start_time,end_time,location,status')
+  const rows = claimed ?? []
+  const groups = new Map<string, typeof rows>()
+  for (const r of rows) {
+    const k = `${r.enrolment_id}|${r.trainer_id}|${String(r.start_time).slice(0, 5)}`
+    groups.set(k, [...(groups.get(k) ?? []), r])
+  }
+  const today = dubaiToday()
+  const out = { groups: 0, email: 0, whatsapp: 0, errors: [] as string[] }
+  for (const list of groups.values()) {
+    list.sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time))
+    const s = list[0]
+    const done: Record<string, string[]> = { Trainer: [], Parent: [] }
+    const gaps: string[] = []
+    const note = async (text: string) => { await db.from('wh_sessions').update({ booking_alert: text, booking_alert_at: new Date().toISOString() }).in('id', list.map((x) => x.id)) }
+    if (s.status !== 'Scheduled' || s.date < today) { await note('Not sent: not an upcoming session'); continue }
+    out.groups++
+    const [{ data: m }, { data: st }, { data: en }] = await Promise.all([
+      db.from('wh_members').select('name,email,phone,notify_email,notify_whatsapp').eq('id', s.trainer_id).maybeSingle(),
+      db.from('wh_students').select('name,guardian_name,guardian_phone,guardian_email,notify_guardian').eq('id', s.student_id).maybeSingle(),
+      db.from('wh_enrolments').select('course_id').eq('id', s.enrolment_id).maybeSingle(),
+    ])
+    const { data: course } = en?.course_id ? await db.from('wh_courses').select('name').eq('id', en.course_id).maybeSingle() : { data: null }
+    const student = st?.name ?? 'the student'
+    const trainer = m?.name ?? 'your trainer'
+    const time = `${hm(s.start_time)} to ${hm(s.end_time)}`
+    const place = s.location || 'to be confirmed'
+    const when = list.length > 1 ? `${fullDay(s.date)}, then weekly (${list.length} sessions)` : fullDay(s.date)
+    const short = list.length > 1 ? `${nice(s.date)} (weekly, ${list.length} sessions)` : nice(s.date)
+    const rows: [string, string][] = [['Student', student], ['Course', course?.name ?? 'Training session'], ['Date', when], ['Time', time], ['Place', place], ['Trainer', trainer]]
+    const tell = async (who: string, how: string, fn: () => Promise<void>) => {
+      try { await fn(); done[who].push(how); if (how === 'email') out.email++; else out.whatsapp++ } catch (e) { out.errors.push(String(e)); done[who].push(`${how} failed`) }
+    }
+
+    if (to !== 'parent' && m) {
+      const first = m.name.split(' ')[0]
+      if (ch.email && m.email && m.notify_email !== false) await tell('Trainer', 'email', () => sendEmail(m.email, `New session: ${student}, ${nice(s.date)} at ${hm(s.start_time)}${list.length > 1 ? ` (weekly, ${list.length} sessions)` : ''}`,
+        bookingEmail({ hello: `Hi ${first},`, intro: `A session has been booked for you.`, rows, foot: `See it in <a href="${APP}/sessions" style="color:#bb3d31">WorkHub</a>.` })))
+      if (ch.whatsapp && m.phone && m.notify_whatsapp !== false) await tell('Trainer', 'WhatsApp', () => sendTemplate(m.phone, env('WA_TPL_SESSION_NEW') || 'wh_session_new', [first, student, short, hm(s.start_time), place],
+        `Hi ${first}, a new training session has been booked for you with ${student} on ${short} at ${hm(s.start_time)} (${place}). Details: ${APP}/sessions`))
+    }
+    if (to !== 'trainer' && st?.notify_guardian === false) gaps.push('Parent: turned off for this student')
+    else if (to !== 'trainer' && st && !st.guardian_email && digits(st.guardian_phone).length < 8) gaps.push('Parent: no email or phone on file')
+    if (to !== 'trainer' && st && st.notify_guardian !== false) {
+      const parent = (st.guardian_name || '').split(' ')[0] || 'there'
+      const childFirst = student.split(' ')[0]
+      if (ch.email && st.guardian_email) await tell('Parent', 'email', () => sendEmail(st.guardian_email, `${childFirst}'s session is booked: ${nice(s.date)} at ${hm(s.start_time)}${list.length > 1 ? ` (weekly, ${list.length} sessions)` : ''}`,
+        bookingEmail({ hello: `Hello ${parent},`, intro: `${childFirst}'s session with Unique World Robotics is booked. Here are the details.`, rows, foot: 'Need to change it? Just reply to this email or message us on WhatsApp.' })))
+      if (ch.whatsapp && digits(st.guardian_phone).length >= 8) await tell('Parent', 'WhatsApp', () => sendTemplate(st.guardian_phone, env('WA_TPL_PARENT_BOOKED') || 'wh_parent_session_booked',
+        [parent, childFirst, short, hm(s.start_time), place, trainer.split(' ')[0]],
+        `Hello ${parent}, ${childFirst}'s robotics session is booked for ${short} at ${hm(s.start_time)}, ${place}, with ${trainer.split(' ')[0]}. Reply here if you need to change it. Unique World Robotics`))
+    }
+    const missing = !ch.email && !ch.whatsapp ? 'Not sent: email and WhatsApp are not set up yet' : ''
+    const told = Object.entries(done).filter(([, v]) => v.length).map(([k, v]) => `${k}: ${v.join(' and ')}`)
+    await note(missing || [...told, ...gaps].join('. ') || 'Not sent: no email or phone on file')
+  }
+  return out
 }
 
 async function sessionReminders() {
@@ -225,9 +304,14 @@ Deno.serve(async (req) => {
     const { data } = await db.from('wh_settings').select('value').eq('key', 'cron_secret').maybeSingle()
     if (!data || data.value !== secret) return reply(401, { error: 'bad secret' })
     try {
-      if (body.job === 'digest') return reply(200, await digest())
+      if (body.job === 'digest') {
+        // The morning digest stays off until wh_settings.digest_enabled = 'true' (Mukhtar: not needed for now).
+        const { data: on } = await db.from('wh_settings').select('value').eq('key', 'digest_enabled').maybeSingle()
+        if (on?.value !== 'true') return reply(200, { skipped: 'digest switched off' })
+        return reply(200, await digest())
+      }
       if (body.job === 'assigned' && body.task_id) return reply(200, await assigned(body.task_id))
-      if (body.job === 'session_new' && body.session_id) return reply(200, await sessionNew(body.session_id))
+      if (body.job === 'booking_alerts' || body.job === 'session_new') return reply(200, await bookingAlerts())
       if (body.job === 'session_reminders') return reply(200, await sessionReminders())
     } catch (e) { return reply(500, { error: String(e) }) }
     return reply(400, { error: 'unknown job' })

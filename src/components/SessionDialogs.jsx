@@ -1,6 +1,6 @@
 // Book a session (ops admins) with a live availability check, and log feedback after it (trainers).
 import { useMemo, useState } from 'react'
-import { Repeat } from 'lucide-react'
+import { Repeat, Send } from 'lucide-react'
 import { Avatar, Modal } from './ui'
 import { useStore } from '../data/store'
 import { addDaysIso, today, toMin, toHm, fmtDate } from '../data/dates'
@@ -120,5 +120,18 @@ export function SessionFeedback({ session, onClose }) {
         <div className="flex justify-end gap-2 pt-1"><button className="btn-ghost" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={save}>{absent ? 'Mark missed' : 'Save and complete'}</button></div>
       </div>
     </Modal>
+  )
+}
+
+/** What the booking alert did for this session: waiting, sent to whom, or why not. */
+export function BookingAlert({ x, compact = false }) {
+  const t = x.bookingAlert || ''
+  if (!t) return null
+  const waiting = t === 'pending' || t === 'sending'
+  const text = waiting ? 'Booking alert goes out within a minute' : t.startsWith('Not sent') ? t : `Booking alert sent. ${t}`
+  return (
+    <p title={text} className={`mt-1 flex items-start gap-1.5 text-xs ${compact ? 'truncate' : ''} ${t.startsWith('Not sent') || t.includes('failed') ? 'text-zinc-500' : 'text-emerald-600'}`}>
+      <Send size={12} className="mt-0.5 shrink-0" aria-hidden="true" /><span className={compact ? 'truncate' : ''}>{text}</span>
+    </p>
   )
 }

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Pencil, Plus, CalendarPlus, FileText, Phone, Mail, School, MessageSquareText, FolderOpen } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, Badge, Modal, PageHeader, RecordForm } from '../components/ui'
-import { BookSession, SessionFeedback } from '../components/SessionDialogs'
+import { BookSession, SessionFeedback, BookingAlert } from '../components/SessionDialogs'
 import { studentFields } from './Students'
 import { ENROLMENT_STATUSES, avgRating, enrolmentProgress, sessionDue, isTrainer } from '../data/training'
 import { fmtDate, today } from '../data/dates'
@@ -92,6 +92,7 @@ export default function StudentDetail() {
                     <div className="w-24 shrink-0 text-sm"><p className="font-medium">{fmtDate(x.date)}</p><p className="text-xs text-zinc-500">{x.start}–{x.end}</p></div>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2"><Badge value={x.status} />{x.attendance && <span className="text-xs text-zinc-500">{x.attendance}</span>}{avg > 0 && <span className="text-xs text-zinc-500">avg {avg.toFixed(1)}/5</span>}<span className="text-xs text-zinc-500">{memberName(x.trainerId)}{x.location && `, ${x.location}`}</span></div>
+                      <BookingAlert x={x} />
                       {x.topics && <p className="mt-1 text-sm text-zinc-300">{x.topics}</p>}
                       {x.feedback && <p className="mt-1 flex gap-1.5 text-sm text-zinc-400"><MessageSquareText size={14} className="mt-0.5 shrink-0" />{x.feedback}</p>}
                     </div>
@@ -120,7 +121,7 @@ export default function StudentDetail() {
       </div>
 
       <Modal open={editing} title="Edit student" onClose={() => setEditing(false)}>
-        <RecordForm fields={studentFields} initial={s} onSubmit={(d) => { update('students', id, d); setEditing(false) }}
+        <RecordForm fields={studentFields} initial={{ ...s, notifyGuardian: String(s.notifyGuardian !== false) }} onSubmit={(d) => { update('students', id, { ...d, notifyGuardian: d.notifyGuardian !== 'false' }); setEditing(false) }}
           onDelete={() => { if (window.confirm(`Delete ${s.name} with all their sessions and feedback? This can't be undone.`)) { remove('students', id); window.history.back() } }} />
       </Modal>
       <Modal open={!!enrol} title={enrol === 'new' ? 'Enrol in a course' : 'Edit enrolment'} onClose={() => setEnrol(null)}>

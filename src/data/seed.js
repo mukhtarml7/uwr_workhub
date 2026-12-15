@@ -94,8 +94,8 @@ export function seedData() {
   const sess = (id, e, st, tr, d, start, end, extra = {}) => ({ id, enrolmentId: e, studentId: st, trainerId: tr, date: day(d), start, end, location: 'UWR Centre', status: d < 0 ? 'Completed' : 'Scheduled', attendance: d < 0 ? 'Present' : '', topics: '', ratings: {}, feedback: '', homework: '', ...extra })
   const sessions = [
     ...[-35, -28, -21, -14, -7].map((d, i) => sess(`ss${i}`, 'e1', 'st1', 'm3', d, '16:00', '17:00', { topics: ['Intro and first build', 'Motors and gears', 'Loops', 'Touch sensor', 'Ultrasonic sensor'][i], feedback: fb[i], ratings: { Building: 3 + (i > 1), Coding: 2 + Math.min(i, 2), 'Problem solving': 3 + (i > 2), Teamwork: 3 + (i % 2) } })),
-    sess('ss5', 'e1', 'st1', 'm3', 0, '16:00', '17:00'),
-    sess('ss6', 'e1', 'st1', 'm3', 7, '16:00', '17:00'),
+    sess('ss5', 'e1', 'st1', 'm3', 0, '16:00', '17:00', { bookingAlert: 'Trainer: email and WhatsApp. Parent: email and WhatsApp' }),
+    sess('ss6', 'e1', 'st1', 'm3', 7, '16:00', '17:00', { bookingAlert: 'Trainer: email and WhatsApp. Parent: email and WhatsApp' }),
     ...[-21, -14].map((d, i) => sess(`ss${7 + i}`, 'e2', 'st2', 'm6', d, '10:00', '11:30', { topics: ['Variables', 'If statements'][i], feedback: ['Quick learner.', 'Finished the extension task.'][i], ratings: { Coding: 4, Logic: 3 + i, Debugging: 3, Creativity: 4 } })),
     sess('ss9', 'e2', 'st2', 'm6', -7, '10:00', '11:30', { status: 'Missed', attendance: 'Absent', feedback: 'Sick.' }),
     sess('ss10', 'e2', 'st2', 'm6', -1, '10:00', '11:30', { status: 'Scheduled', attendance: '' }),

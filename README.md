@@ -118,6 +118,13 @@ Edge function sources are in `supabase/functions/`.
 - **Sync now / Sync everyone** backfills upcoming sessions and missing folders.
 - Edge function `wh-google` (database triggers call it with the cron secret). Secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 
+## v2.3 (booking alerts)
+- When a session is booked, the trainer and the student's parent get the details by email (Resend) and WhatsApp (Meta templates). A weekly booking is grouped into one message. New sessions are marked pending; the every-minute job hands them to wh-notify after 20 seconds.
+- Each session shows what was sent. Per-student switch to stop parent messages. wh_settings.booking_alert_to = both / trainer / parent.
+- The morning digest stays off when an email key is added (wh_settings.digest_enabled = 'false').
+- WhatsApp templates to submit in Meta (Utility, English): wh_session_new, wh_session_reminder, wh_parent_session_booked (text in supabase/functions/wh-notify/index.ts).
+- SQL: supabase/v16_booking_alerts.sql (also in schema.sql).
+
 ## v2.2 (course library, meetings, access)
 - Course library (/courses): one sheet per course for sales calls: who it is for, length, format, outcomes, what students build, fee, talking points, parent FAQs, brochure and sample report links, and results so far (students taught, classes run; no student records). Copy for WhatsApp and print to PDF. Admins and ops admins edit; drafts stay hidden from everyone else.
 - Meetings (/meetings): weekly meetings per team (Sales & Marketing first). Minutes with agenda, notes and decisions. Lines like "@Noor call new leads by Wed" or "Action: ..." become actions due that week (Monday to Friday). The next meeting opens with last week's actions to tick or carry over. Actions show on Home (Your day), in the daily report quick-add and on the Sales/Marketing Actions tabs.
