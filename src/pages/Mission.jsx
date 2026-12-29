@@ -3,9 +3,6 @@ import { Link } from 'react-router-dom'
 import { setStill, useStill } from '../data/theme'
 import { Maximize2, Minimize2, X, Flame, Trophy, Radio, Pause, Play } from 'lucide-react'
 import confetti from 'canvas-confetti'
-import Aurora from '../components/reactbits/Aurora'
-import DecryptedText from '../components/reactbits/DecryptedText'
-import CountUp from '../components/reactbits/CountUp'
 import { useStore } from '../data/store'
 import { Avatar } from '../components/ui'
 import { CONTENT_STAGES } from '../data/constants'
@@ -60,10 +57,10 @@ const Title = ({ children, right }) => (
 
 function Kpi({ label, value, tone, alert, to }) {
   return (
-    <Link to={to} className="block rounded-2xl transition-transform hover:-translate-y-0.5"><Glass className={`relative overflow-hidden !p-5 ${alert ? 'ring-1 ring-rose-500/60' : ''}`}>
-      {alert && <span className="absolute right-4 top-4 h-3 w-3 animate-ping rounded-full bg-rose-500" />}
+    <Link to={to} className="block rounded-2xl"><Glass className={`relative overflow-hidden !p-5 ${alert ? 'ring-1 ring-rose-500/60' : ''}`}>
+      {alert && <span className="absolute right-4 top-4 h-3 w-3 rounded-full bg-rose-500" />}
       <p className="text-xs text-zinc-400">{label}</p>
-      <CountUp to={value} duration={1.6} mode="roll" easing="spring" separator="," className={`mt-2 block text-6xl font-bold ${tone}`} />
+      <p className={`mt-2 text-6xl font-semibold tabular-nums ${tone}`}>{value}</p>
     </Glass></Link>
   )
 }
@@ -179,12 +176,7 @@ export default function Mission() {
   ]
 
   return (
-    <main className="theme-dark relative h-full overflow-hidden bg-black text-zinc-100">
-      <div className="pointer-events-none absolute inset-0 opacity-70">
-        {!still && <Aurora colorStops={['#0a7a4c', '#ffcf45', '#2f8f6b']} amplitude={1.1} blend={0.6} speed={0.6} />}
-      </div>
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,transparent_0%,var(--color-board)_75%)]" />
-
+    <main className="theme-dark relative h-full overflow-hidden bg-board text-zinc-100">
       <div className="relative z-10 flex h-full flex-col gap-4 overflow-y-auto p-6 xl:p-8">
         {/* header */}
         <header className="flex flex-wrap items-center justify-between gap-4">
@@ -195,7 +187,7 @@ export default function Mission() {
                 <Radio size={12} className="animate-pulse" /> LIVE
               </span>
             </div>
-            <DecryptedText text="Unique World Robotics, live from WorkHub" animateOn="view" sequential speed={40} className="text-sm text-zinc-300" encryptedClassName="text-sm text-brand-400" />
+            <p className="text-sm text-zinc-300">Unique World Robotics</p>
           </div>
           <div className="flex items-center gap-5">
             <Clock />

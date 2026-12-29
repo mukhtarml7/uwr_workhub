@@ -3,10 +3,9 @@ import { Link } from 'react-router-dom'
 import { CalendarClock, FileSpreadsheet, Plus, Search } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, Badge, EmptyState, PageHeader } from '../components/ui'
-import { Card, Cards, SceneCover, ViewToggle, useView } from '../components/ui/card'
+import { Card, Cards, ViewToggle, useView } from '../components/ui/card'
 import AddStudent from '../components/AddStudent'
 import StudentImport from '../components/StudentImport'
-import CourseCover from '../components/CourseCover'
 import { STUDENT_STATUSES, enrolmentProgress } from '../data/training'
 import { currentPlan } from '../data/plans'
 import { addDaysIso, fmtDate, mondayOf, today } from '../data/dates'
@@ -30,9 +29,9 @@ function StudentCard({ s, progress, next, courses, memberName }) {
   const main = progress[0]
   const course = main && courses.find((c) => c.id === main.e.courseId)
   return (
-    <Card to={`/students/${s.id}`} cover={course ? <CourseCover course={course} className="h-28 rounded-t-lg" /> : <SceneCover page="/students" />} badge={s.status} face={<Avatar name={s.name} size="h-12 w-12" />}
+    <Card to={`/students/${s.id}`} badge={s.status} face={<Avatar name={s.name} size="h-10 w-10" />}
       title={s.name} meta={[s.school, s.grade, s.className].filter(Boolean).join(', ') || 'No school added'}
-      ring={main && { pct: main.pct, label: `${main.pct}% of ${course?.name} done` }} figure={main ? undefined : 0} line={main ? course?.name : 'Not enrolled yet'} sub={main ? `${main.done} of ${main.planned} classes, with ${memberName(main.e.trainerId)}` : 'Add a course on their page'}
+      ring={main && { pct: main.pct, label: `${main.pct}% of ${course?.name} done` }} line={main ? course?.name : 'Not enrolled yet'} sub={main ? `${main.done} of ${main.planned} classes, with ${memberName(main.e.trainerId)}` : 'Add a course on their page'}
       foot={<><CalendarClock size={15} aria-hidden="true" />{next ? <>Next class {fmtDate(next.date)}, {next.start}</> : 'No class booked'}{progress.length > 1 && <span className="text-xs">({progress.length} courses)</span>}</>} />
   )
 }
@@ -73,8 +72,8 @@ function StudentList({ rows, runs, ...rest }) {
   return (
     <div className="space-y-6">
       {groups.filter((g) => g.list.length).map((g) => (
-        <section key={g.title} className="anim-item">
-          <h2 className="font-display text-xl font-bold tracking-tight">{g.title}<span className="ml-2 text-base text-zinc-500">{g.list.length}</span></h2>
+        <section key={g.title} >
+          <h2 className="text-base font-semibold">{g.title}<span className="ml-2 text-sm font-normal text-zinc-500">{g.list.length}</span></h2>
           {g.hint && runs && <p className="text-sm text-zinc-500">{g.hint}</p>}
           <ul className="panel mt-3 divide-y divide-zinc-700/70 overflow-hidden">
             {g.list.sort((a, b) => when(a).localeCompare(when(b)) || a.s.name.localeCompare(b.s.name)).map((r) => { const e = r.ens.find((x) => x.status === 'Active'); return <StudentRow key={r.s.id} {...r} {...rest} onBook={runs && e && r.s.status === 'Active' ? () => setBooking(e.id) : null} /> })}
@@ -124,7 +123,7 @@ export default function Students() {
           <ViewToggle view={view} setView={setView} options={VIEWS} />
       </div>
       {!rows.length ? <EmptyState text={students.length ? 'No students match.' : runs ? 'No students yet. Add your first student.' : 'No students assigned to you yet.'} />
-        : view === 'cards' ? <Cards>{rows.map((r) => <li key={r.s.id} className="anim-item"><StudentCard {...r} courses={courses} memberName={memberName} /></li>)}</Cards>
+        : view === 'cards' ? <Cards>{rows.map((r) => <li key={r.s.id} ><StudentCard {...r} courses={courses} memberName={memberName} /></li>)}</Cards>
           : <StudentList rows={rows} runs={runs} courses={courses} memberName={memberName} />}
       {adding && <AddStudent fields={studentFields} onClose={() => setAdding(false)} />}
     </>

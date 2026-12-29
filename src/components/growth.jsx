@@ -18,18 +18,16 @@ export function useTab(tabs) {
 
 export const Tabs = ({ tabs, tab, setTab }) => <div className="mb-5"><Pills label="Section" value={tab} onChange={setTab} options={tabs.map(({ key, label, count }) => [key, label, count || undefined])} /></div>
 
-const CHIP = { 'text-brand-400': '#8fe0b8', 'text-emerald-400': '#8fe0b8', 'text-rose-400': '#ffab7a', 'text-amber-400': '#ffcf45', 'text-violet-400': '#c3b3f5', 'text-sky-400': '#8ccbf5' }
-/** A number worth knowing, with its icon on a coloured tile. */
-export function Stat({ label, value, hint, icon: Icon, tone = '', warn, to, onClick, pressed }) {
+/** A number worth knowing. */
+export function Stat({ label, value, hint, warn, to, onClick, pressed }) {
   const body = (<>
     <span className="flex items-start justify-between gap-2">
       <span className="text-sm text-zinc-400">{label}</span>
-      {Icon && <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-on-sun" style={{ background: CHIP[tone] || CHIP['text-sky-400'] }}><Icon size={19} aria-hidden="true" /></span>}
     </span>
-    <span className={`figure mt-1 block text-3xl ${warn ? 'text-rose-400' : 'text-zinc-100'}`}>{value}</span>
+    <span className={`figure mt-1 block text-2xl ${warn ? 'text-rose-400' : 'text-zinc-100'}`}>{value}</span>
     {hint && <span className="mt-1 block text-xs text-zinc-500">{hint}</span>}
   </>)
-  const cls = 'anim-item lift panel block h-full p-4'
+  const cls = 'lift panel block h-full p-4'
   if (onClick) return <button type="button" aria-pressed={pressed} onClick={onClick} className={`${cls} w-full text-left ${pressed ? 'ring-2 ring-brand-500' : ''}`}>{body}</button>
   return to ? <Link to={to} className={cls}>{body}</Link> : <div className={cls}>{body}</div>
 }
@@ -75,7 +73,7 @@ export function CrudTable({ collection, rows, columns, fields: allFields, title,
   }
   return (
     <section>
-      <h2 className="font-display text-xl font-bold tracking-tight">{title}</h2>{hint && <p className="mt-0.5 max-w-3xl text-sm text-zinc-500">{hint}</p>}
+      <h2 className="text-base font-semibold">{title}</h2>{hint && <p className="mt-0.5 max-w-3xl text-sm text-zinc-500">{hint}</p>}
       <div className="mb-4 mt-4 flex flex-wrap items-center gap-3">{extra}{edits() && <button className="btn-primary" onClick={() => setEditing('new')}><Plus size={15} /> {addLabel}</button>}{picture && <ViewToggle view={view} setView={setView} options={views} />}</div>
       {rows.length === 0 ? <EmptyState text={empty} /> : view === 'picture' ? picture.show(rows, setEditing) : (
         <div className="panel overflow-x-auto pt-3">
@@ -126,10 +124,10 @@ export function TargetsTable({ mode, month, setMonth }) {
   const save = (r, patch) => (r.t ? update('targets', r.t.id, patch) : add('targets', { month, programId: r.program.id, focus: false, enrolmentTarget: 0, conversionRate: 0.3, ...patch }))
   const num = (v) => Math.max(0, Number(v) || 0)
   return (
-    <section className="anim-item panel overflow-hidden">
+    <section className="panel overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
         <div>
-          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Monthly targets</h2>
+          <h2 className="text-base font-semibold text-zinc-100">Monthly targets</h2>
           <p className="text-xs text-zinc-500">{mode === 'sales' ? 'Agree 2 or 3 focus programs and a target for each with Mukhtar on the 1st. Numbers count from the lead log.' : 'Enquiry target = enrolment target ÷ conversion rate. Start at 30% until you have real numbers.'}</p>
         </div>
         <MonthNav month={month} setMonth={setMonth} />
@@ -148,8 +146,8 @@ export function TargetsTable({ mode, month, setMonth }) {
                 <td className="py-2.5 pl-5 font-medium text-zinc-200">{r.program.name}</td>
                 <td className="px-3">
                   {mode === 'sales' && edits
-                    ? <button onClick={() => save(r, { focus: !r.focus })} className={`rounded-full px-2 py-0.5 text-xs font-medium ${r.focus ? 'bg-brand-500/15 text-brand-400' : 'bg-zinc-800 text-zinc-500'}`}>{r.focus ? 'Focus' : 'No'}</button>
-                    : r.focus ? <span className="rounded-full bg-brand-500/15 px-2 py-0.5 text-xs font-medium text-brand-400">Focus</span> : <span className="text-xs text-zinc-500">No</span>}
+                    ? <button onClick={() => save(r, { focus: !r.focus })} className={`rounded px-2 py-0.5 text-xs font-medium ${r.focus ? 'bg-brand-500/15 text-brand-400' : 'bg-zinc-800 text-zinc-500'}`}>{r.focus ? 'Focus' : 'No'}</button>
+                    : r.focus ? <span className="rounded bg-brand-500/15 px-2 py-0.5 text-xs font-medium text-brand-400">Focus</span> : <span className="text-xs text-zinc-500">No</span>}
                 </td>
                 <td className="px-3">
                   {mode === 'sales' && edits
@@ -230,9 +228,9 @@ export function WeeklyReportPanel({ team, numbersFor, numberLabels, questions })
   const history = teamReports.filter((r) => r.team === team && r.submittedAt).sort((a, b) => b.weekStart.localeCompare(a.weekStart))
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      <section className="anim-item panel p-5 lg:col-span-2">
+      <section className="panel p-5 lg:col-span-2">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div><h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Weekly report: {team}</h2><p className="text-xs text-zinc-500">Due Sunday 6 pm. Numbers fill themselves; type the rest.</p></div>
+          <div><h2 className="text-base font-semibold text-zinc-100">Weekly report: {team}</h2><p className="text-xs text-zinc-500">Due Sunday 6 pm. Numbers fill themselves; type the rest.</p></div>
           <div className="flex items-center gap-1">
             <button className="btn h-9 w-9 justify-center border border-zinc-700 p-0 text-zinc-300 hover:bg-white/5" onClick={() => setWeek(addDaysIso(week, -7))} aria-label="Previous week"><ChevronLeft size={16} /></button>
             <span className="w-36 text-center text-sm font-medium text-zinc-200">Week of {fmtDate(week)}</span>
@@ -262,8 +260,8 @@ export function WeeklyReportPanel({ team, numbersFor, numberLabels, questions })
           )}
         </div>
       </section>
-      <section className="anim-item panel p-5">
-        <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">Past reports</h2>
+      <section className="panel p-5">
+        <h2 className="mb-3 text-base font-semibold text-zinc-100">Past reports</h2>
         {history.length === 0 ? <p className="text-sm text-zinc-500">None yet.</p> : (
           <ul className="space-y-2">
             {history.slice(0, 12).map((r) => (

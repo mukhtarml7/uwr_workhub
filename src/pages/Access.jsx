@@ -11,8 +11,8 @@ const first = (m) => m.name.split(' ')[0]
 const job = (m) => (m.isOwner ? 'Owner' : ACCESS_LABEL[m.access] || 'Member')
 /** Names in a sentence: Ali, Liya and Sara. */
 const list = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
-const TONE = { manage: 'bg-sun font-semibold text-on-sun', work: 'bg-brand-500/15 font-medium text-zinc-100', view: 'bg-zinc-800 text-zinc-200', own: 'text-zinc-300 ring-1 ring-inset ring-zinc-500', none: 'text-zinc-500' }
-const Level = ({ area, level }) => <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs ${TONE[level]}`}>{levelName(area, level)}</span>
+const TONE = { manage: 'bg-brand-500 font-semibold text-on-brand', work: 'bg-brand-500/15 font-medium text-zinc-100', view: 'bg-zinc-800 text-zinc-200', own: 'text-zinc-300 ring-1 ring-inset ring-zinc-500', none: 'text-zinc-500' }
+const Level = ({ area, level }) => <span className={`inline-block whitespace-nowrap rounded px-2.5 py-1 text-xs ${TONE[level]}`}>{levelName(area, level)}</span>
 
 function LevelSelect({ id, label, member, area, value, onChange }) {
   const usual = usualLevel(member, area)
@@ -179,8 +179,8 @@ export default function Access() {
             return (
               <li key={key}>
                 <button type="button" onClick={() => setOpen(key)} className="group flex w-full flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4 text-left hover:bg-white/[0.04]">
-                  <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-zinc-800 text-zinc-200"><Icon size={20} /></span>
-                  <span className="w-48 font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{label}</span>
+                  <span aria-hidden="true" className="shrink-0 text-zinc-500"><Icon size={20} /></span>
+                  <span className="w-48 text-base font-semibold leading-snug text-zinc-100">{label}</span>
                   <span className="flex min-w-56 flex-1 items-center gap-3">
                     {lead.length > 0 && <span aria-hidden="true"><People names={lead.map((m) => m.name)} max={4} /></span>}
                     <span className="text-sm"><span className="block font-medium text-zinc-100">{lead.length ? list(lead.map(first)) : 'Only the admins'}</span>

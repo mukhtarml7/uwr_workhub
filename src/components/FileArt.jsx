@@ -1,5 +1,5 @@
 // Pictures for the content library: one drawing per kind of file, and a shelf for a folder of courses.
-// Same idea as the course covers: the parts move when the card is hovered (.cover-host in index.css).
+// Same idea as the course covers.
 /* eslint-disable react-refresh/only-export-components */
 const C = { sun: '#ffcf45', tomato: '#ea5338', blue: '#2f6fed', sky: '#8ccbf5', leaf: '#0a7a4c', mint: '#8fe0b8', night: '#142f3f', pine: '#0b3a2a', lilac: '#c3b3f5', plum: '#35215f', peach: '#ffab7a', pink: '#f8c6dc', white: '#ffffff', line: '#d9e4dc' }
 const move = (x, y, r = 0) => ({ '--to': `translate(${x}px, ${y}px) rotate(${r}deg)` })

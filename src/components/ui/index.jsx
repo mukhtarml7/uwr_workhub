@@ -1,17 +1,13 @@
-import { Badge as AxBadge } from '@astryxdesign/core/Badge'
-import { useLocation } from 'react-router-dom'
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
 import { Layout, LayoutContent } from '@astryxdesign/core/Layout'
 import { STATUS_STYLE, PRIORITY_STYLE } from '../../data/constants'
-import { pageMeta } from '../../data/nav'
-import { motion } from 'motion/react'
-import Robot from '../Robot'
-import { pageArt } from '../PageArt'
 
 // Shared primitives, built on Astryx components so every page reads the same tokens.
+const TINT = { success: 'bg-emerald-500/10 text-emerald-400', info: 'bg-sky-500/10 text-sky-300', warning: 'bg-amber-500/15 text-amber-400', error: 'bg-rose-500/10 text-rose-400', purple: 'bg-violet-500/10 text-violet-300' }
+/** A status word on a light tint, so a column of them stays calm. */
 export const Badge = ({ value, kind = 'status' }) => {
   const map = kind === 'priority' ? PRIORITY_STYLE : STATUS_STYLE
-  return <AxBadge label={value} variant={map[value]?.variant ?? 'neutral'} />
+  return <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ${TINT[map[value]?.variant] || 'bg-zinc-800 text-zinc-300'}`}>{value}</span>
 }
 
 const AVATAR_SIZES = { 4: 16, 5: 20, 6: 24, 7: 28, 8: 32, 9: 36, 10: 40, 11: 48, 12: 48 }
@@ -27,30 +23,25 @@ export const Avatar = ({ name = '?', size = 'h-7 w-7' }) => {
   )
 }
 
-/** The coloured banner at the top of a page: what it is on the left, its own moving picture on the right. */
-export const PageHeader = ({ title, subtitle, action, children }) => {
-  const { ground, ink, Art } = pageArt(pageMeta(useLocation().pathname)?.to) ?? { ground: 'var(--color-board)', ink: 'var(--color-board-type)' }
-  return (
-    <header className="page-banner cover-host relative mb-6 overflow-hidden rounded-xl" style={{ background: ground, color: ink }}>
-      {Art && <svg aria-hidden="true" viewBox="0 0 480 200" preserveAspectRatio="xMidYMid slice" className="absolute inset-y-0 right-0 hidden h-full w-[44%] md:block print:hidden"><Art /></svg>}
-      <div className="relative flex min-h-44 flex-col justify-center px-6 py-6 sm:px-9 md:w-[58%]">
-        <h1 className="font-display text-3xl font-bold leading-[1.08] tracking-tight text-balance text-inherit sm:text-[2.6rem]">{title}</h1>
-        {subtitle && <p className="mt-2 max-w-xl text-sm leading-relaxed text-inherit">{subtitle}</p>}
-        {children}
-        {action && <div className="banner-tray mt-4 w-fit max-w-full rounded-[1.6rem] bg-zinc-900 p-1.5 text-zinc-100 print:hidden">{action}</div>}
-      </div>
-    </header>
-  )
-}
+/** The top of a page: its name, one line about it if needed, and what you can do there. */
+export const PageHeader = ({ title, subtitle, action, children }) => (
+  <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div className="min-w-0 max-w-3xl">
+      <h1 className="page-title break-words">{title}</h1>
+      {subtitle && <p className="mt-1 text-sm text-zinc-500">{subtitle}</p>}
+      {children}
+    </div>
+    {action && <div className="max-w-full print:hidden">{action}</div>}
+  </header>
+)
 
-/** A row of choices with one yellow pill that slides to the chosen one. options: [[value, text, count?]] */
+/** A row of choices, the chosen one raised. options: [[value, text, count?]] */
 export function Pills({ label, value, onChange, options }) {
   return (
-    <div role="group" aria-label={label} className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-zinc-900 p-1 shadow-[var(--shadow-stock)]">
+    <div role="group" aria-label={label} className="flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-md bg-zinc-800 p-0.5">
       {options.map(([v, text, n]) => (
-        <button key={v} aria-pressed={value === v} onClick={() => onChange(v)} className={`relative whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm transition-colors ${value === v ? 'font-semibold text-on-sun' : 'text-zinc-400 hover:text-zinc-100'}`}>
-          {value === v && <motion.span layoutId={`pill-${label}`} className="absolute inset-0 rounded-full bg-sun" transition={{ type: 'spring', stiffness: 480, damping: 36 }} />}
-          <span className="relative">{text}{n !== undefined && <span className="ml-1.5 text-xs">{n}</span>}</span>
+        <button key={v} aria-pressed={value === v} onClick={() => onChange(v)} className={`whitespace-nowrap rounded px-3 py-1.5 text-sm transition-colors ${value === v ? 'bg-zinc-900 font-medium text-zinc-100 shadow-[var(--shadow-stock)]' : 'text-zinc-400 hover:text-zinc-100'}`}>
+          {text}{n !== undefined && <span className="ml-1.5 text-xs text-zinc-500">{n}</span>}
         </button>
       ))}
     </div>
@@ -63,21 +54,21 @@ export function Ring({ pct, size = 56, label, children, tone = 'var(--color-bran
     <span role="img" aria-label={label ?? `${pct}%`} className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
       <svg viewBox="0 0 40 40" className="absolute inset-0 -rotate-90" aria-hidden="true">
         <circle cx="20" cy="20" r="17" fill="none" stroke="var(--color-zinc-800)" strokeWidth="4.5" />
-        {pct > 0 && <motion.circle cx="20" cy="20" r="17" fill="none" stroke={tone} strokeWidth="4.5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: Math.min(1, pct / 100) }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} />}
+        {pct > 0 && <circle cx="20" cy="20" r="17" fill="none" stroke={tone} strokeWidth="4.5" strokeDasharray={`${Math.min(1, pct / 100) * 106.8} 107`} />}
       </svg>
       <span className="relative text-xs font-semibold tabular-nums text-zinc-100">{children ?? `${pct}%`}</span>
     </span>
   )
 }
 
-/** A tear-off calendar leaf: month on top, big day below. */
-export function DateLeaf({ date, tone = 'var(--color-board)' }) {
+/** A date: the day big, with its month and weekday. */
+export function DateLeaf({ date }) {
   const d = new Date(`${date}T00:00:00`)
   return (
-    <span className="flex w-14 shrink-0 flex-col overflow-hidden rounded-md bg-zinc-800 text-center">
-      <span className="py-0.5 text-[11px] font-medium text-snow" style={{ background: tone }}>{d.toLocaleDateString(undefined, { month: 'short' })}</span>
-      <span className="font-display text-2xl font-bold leading-9 text-zinc-100">{d.getDate()}</span>
-      <span className="pb-1 text-[10px] leading-none text-zinc-400">{d.toLocaleDateString(undefined, { weekday: 'short' })}</span>
+    <span className="flex w-12 shrink-0 flex-col text-center">
+      <span className="text-xs leading-none text-zinc-500">{d.toLocaleDateString(undefined, { month: 'short' })}</span>
+      <span className="text-xl font-semibold leading-7 text-zinc-100">{d.getDate()}</span>
+      <span className="text-xs leading-none text-zinc-500">{d.toLocaleDateString(undefined, { weekday: 'short' })}</span>
     </span>
   )
 }
@@ -154,9 +145,4 @@ export function RecordForm({ fields, initial, onSubmit, onDelete, submitLabel = 
   )
 }
 
-export const EmptyState = ({ text }) => (
-  <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-zinc-700 px-6 py-9 text-center text-sm text-zinc-500">
-    <Robot size={44} happy={false} head="var(--color-border-emphasized)" ink="var(--color-background-body)" />
-    <p className="max-w-sm">{text}</p>
-  </div>
-)
+export const EmptyState = ({ text }) => <p className="rounded-lg border border-dashed border-zinc-700 px-6 py-8 text-center text-sm text-zinc-500">{text}</p>

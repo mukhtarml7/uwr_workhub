@@ -1,4 +1,4 @@
-/* WorkHub "Circuit" look: solder-mask green boards, silkscreen white sheets, one sun-yellow signal for "you are here".
+/* WorkHub look: white panels on light grey, thin borders, one green. No decoration that does not carry information.
  * Astryx owns the colour tokens (src/theme/circuitTheme.js); Tailwind reads them below. */
 @layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
 
@@ -60,11 +60,11 @@
   --font-sans: var(--font-family-body);
   --font-mono: var(--font-family-code);
   --font-display: var(--font-family-heading);
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --radius-xl: 22px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
   --shadow-stock: 0 0 0 1px var(--wh-edge), 0 1px 2px var(--wh-cast);
-  --shadow-stock-lift: 0 0 0 1px var(--wh-edge), 0 14px 28px -12px var(--wh-cast-lift);
+  --shadow-stock-lift: 0 0 0 1px var(--wh-edge), 0 4px 12px -4px var(--wh-cast-lift);
   --shadow-press: 0 1px 2px var(--wh-cast);
   --shadow-pressed: inset 0 1px 2px oklch(20% 0.05 160 / 0.35);
   --shadow-board: 0 18px 36px -22px oklch(28% 0.07 160 / 0.7);
@@ -72,7 +72,7 @@
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Always-dark scopes: the sidebar, the Today board, the login art and Mission Control. */
+/* Always-dark scopes: the menu, the board on Home, the login page and Mission Control. */
 .theme-dark {
   color-scheme: dark;
   /* Status inks for dark surfaces, set here so an always-dark board keeps them while the app is in light mode. */
@@ -96,8 +96,10 @@ body {
 
 /* Grid and flex children may shrink below their content, so wide tables scroll inside their panel instead of pushing the page sideways. */
 .grid > *, main .flex > .panel { min-width: 0; }
+/* Hidden labels inside a wide table scroll with it instead of widening the page. */
+main .overflow-x-auto { position: relative; }
 
-.page-title { font-family: var(--font-family-heading); font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.1rem); font-weight: 650; letter-spacing: -0.025em; line-height: 1.08; text-wrap: balance; color: var(--color-text-primary); }
+.page-title { font-family: var(--font-family-heading); font-size: 1.5rem; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; text-wrap: balance; color: var(--color-text-primary); }
 
 @utility input { @apply w-full rounded-md border border-field bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-500 hover:border-zinc-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20; transition: border-color var(--duration-fast, 120ms) ease-out, box-shadow var(--duration-fast, 120ms) ease-out; }
 /* Native selects get the same chevron in light and dark. */
@@ -112,84 +114,46 @@ select.input, select.select {
 }
 
 @utility label { @apply mb-1 block text-xs font-medium text-zinc-500; }
-@utility btn { @apply inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium; transition: background-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out; &:active { transform: translateY(1px); } }
+@utility btn { @apply inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium; transition: background-color 120ms ease-out, color 120ms ease-out; }
 /* Primary action. */
 @utility btn-primary {
-  @apply inline-flex h-9 items-center gap-2 rounded-full bg-brand-500 px-3.5 text-sm font-medium text-on-brand disabled:opacity-60;
-  box-shadow: var(--shadow-press);
-  transition: background-color 120ms ease-out, transform 120ms ease-out, box-shadow 120ms ease-out;
-  &:hover { background-color: var(--color-brand-600); transform: translateY(-1px); }
-  &:active { transform: translateY(1px); box-shadow: var(--shadow-pressed); }
+  @apply inline-flex h-9 items-center gap-2 rounded-md bg-brand-500 px-3.5 text-sm font-medium text-on-brand disabled:opacity-60;
+  transition: background-color 120ms ease-out;
+  &:hover { background-color: var(--color-brand-600); }
 }
-@utility btn-danger { @apply inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium disabled:opacity-45; background: var(--color-danger); color: var(--color-snow); transition: background-color 120ms ease-out; &:hover:not(:disabled) { background: var(--color-danger-strong); } }
-@utility btn-ghost { @apply inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100; transition: background-color 120ms ease-out, color 120ms ease-out; }
+@utility btn-danger { @apply inline-flex h-9 items-center gap-2 rounded-md px-3.5 text-sm font-medium disabled:opacity-45; background: var(--color-danger); color: var(--color-snow); transition: background-color 120ms ease-out; &:hover:not(:disabled) { background: var(--color-danger-strong); } }
+@utility btn-ghost { @apply inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100; transition: background-color 120ms ease-out, color 120ms ease-out; }
 /* A panel is a white sheet on the bench. */
 @utility panel { @apply rounded-lg bg-zinc-900; box-shadow: var(--shadow-stock); }
-@utility lift { transition: transform 200ms var(--ease-out-soft), box-shadow 200ms var(--ease-out-soft); &:hover { transform: translateY(-3px); box-shadow: var(--shadow-stock-lift); } }
+/* A panel that opens something: its edge gets darker under the pointer. */
+@utility lift { transition: box-shadow 120ms ease-out; &:hover { box-shadow: 0 0 0 1px var(--color-border-emphasized); } }
 
-/* The floating green sidebar. The yellow pill behind the current page slides between items (App.jsx). */
+/* The left menu: UWR's board green, with yellow for the page you are on. */
 .sidebar { background-color: var(--color-board); color: var(--color-board-type); }
-.nav-item { color: var(--color-board-muted); transition: color 140ms ease-out; }
-.nav-item svg { transition: transform 240ms var(--ease-out-soft); }
-.nav-item:hover { color: var(--color-board-type); }
-.nav-item:hover svg { transform: translateX(2px) scale(1.06); }
-.nav-item[aria-current="page"] { color: var(--color-on-sun); font-weight: 600; }
+.nav-item { color: var(--color-board-muted); transition: background-color 120ms ease-out, color 120ms ease-out; }
+.nav-item:hover, .nav-item.has-page { color: var(--color-board-type); }
+.nav-item:hover { background: var(--color-board-tint); }
+.nav-item[aria-current="page"] { background: var(--color-board-tint); color: var(--color-sun); font-weight: 600; box-shadow: inset 3px 0 0 var(--color-sun); }
+/* The UWR logo is black, so it turns white on a dark screen. */
+.theme-dark .logo { filter: invert(1); }
 
-/* The Today board on Home, and the login art: green boards. */
-.board { background-color: var(--color-board); color: var(--color-board-type); box-shadow: var(--shadow-board); }
-html.theme-dark .board { box-shadow: inset 0 0 0 1px var(--color-board-tint); }
-.board-btn { display: inline-flex; align-items: center; gap: .45rem; height: 2.25rem; border-radius: 10px; padding: 0 .9rem; font-size: .8125rem; font-weight: 500; color: var(--color-board-type); background: var(--color-board-tint); box-shadow: inset 0 0 0 1px var(--color-board-line); transition: background-color 120ms ease-out, transform 120ms ease-out; }
-.board-btn:hover { background: var(--color-board-tint-2); transform: translateY(-1px); }
-.board-btn:active { transform: translateY(1px); }
-.board-btn-primary { background: var(--color-sun); color: var(--color-on-sun); box-shadow: none; font-weight: 600; }
-.board-btn-primary:hover { background: var(--color-sun-strong); }
-.board-figure, .figure { font-family: var(--font-family-heading); font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
+.board { background-color: var(--color-board); color: var(--color-board-type); }
+.board-figure, .figure { font-family: var(--font-family-heading); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 
-.skip-link { position: fixed; left: 1rem; top: 1rem; z-index: 100; padding: .7rem 1.1rem; border-radius: 999px; background: var(--color-sun); color: var(--color-on-sun); font-weight: 600; transform: translateY(-200%); }
+.skip-link { position: fixed; left: 1rem; top: 1rem; z-index: 100; padding: .7rem 1.1rem; border-radius: 6px; background: var(--color-brand-500); color: var(--color-on-brand); font-weight: 600; transform: translateY(-200%); }
 .skip-link:focus { transform: none; }
 /* Settled state. */
 .pressed { color: var(--color-text-accent); font-weight: 600; }
-
-/* Circuit traces: a dim layer, a lit layer revealed around the pointer, and pulses that travel along a few traces. */
-.circuit-lit { opacity: 0; transition: opacity 300ms ease-out; -webkit-mask-image: radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), #000, transparent); mask-image: radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), #000, transparent); }
-.circuit-host:hover .circuit-lit { opacity: 1; }
-@keyframes wh-pulse { from { stroke-dashoffset: 6; } to { stroke-dashoffset: -100; } }
-.circuit-pulse { stroke-dasharray: 5 101; animation: wh-pulse 5s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .circuit-pulse { display: none; } }
-html.still .circuit-pulse { display: none; }
-
-/* Robot mark: eyes track the pointer (Robot.jsx), and it blinks now and then. */
-@keyframes wh-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
-.robot-eye { transform-box: fill-box; transform-origin: center; animation: wh-blink 5.2s ease-in-out infinite; }
-
-/* Course covers: each part moves a little when its card is hovered or focused. */
-.cover-part { transform-box: fill-box; transform-origin: center; transition: transform 520ms var(--ease-out-soft), opacity 300ms ease-out; }
-.cover-host:is(:hover, :focus-within) .cover-part { transform: var(--to, none); }
-@keyframes wh-spin { to { transform: rotate(360deg); } }
-.cover-spin { transform-box: fill-box; transform-origin: center; animation: wh-spin 9s linear infinite; animation-play-state: paused; }
-.cover-host:is(:hover, :focus-within) .cover-spin { animation-play-state: running; }
-.cover-host .circuit-pulse { animation-play-state: paused; opacity: 0; }
-.cover-host:is(:hover, :focus-within) .circuit-pulse { animation-play-state: running; opacity: 1; animation-duration: 2.2s; }
 
 /* The name on a card opens it from anywhere on the card; buttons inside sit above it. */
 .card-open::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: var(--radius-lg); }
 .card-open:focus-visible { outline: none; }
 .card-open:focus-visible::after { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
-/* The tray in a page banner keeps its buttons on their own surface, whatever colour the banner is. */
-.banner-tray .btn-primary, .banner-tray .btn-ghost { flex-shrink: 0; }
-
-/* Bars that grow in when they appear. */
-@keyframes wh-grow { from { transform: scaleY(0); } }
-.bar-grow { transform-origin: bottom; animation: wh-grow .6s var(--ease-out-soft) both; }
-
 /* Subtle motion: short, state only, and off for people who prefer less motion. */
-@keyframes wh-fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes wh-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes wh-slide-in { from { opacity: .6; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes wh-pop { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
-.anim-page { animation: wh-fade-up .24s var(--ease-out-soft) both; }
-.anim-item { animation: wh-fade-up .42s var(--ease-out-soft) both; }
 .anim-fade { animation: wh-fade .18s ease-out both; }
 .anim-drawer { animation: wh-slide-in .26s var(--ease-out-soft) both; }
 .anim-pop { animation: wh-pop .18s var(--ease-out-soft) both; }
@@ -199,7 +163,7 @@ html.still .circuit-pulse { display: none; }
 @keyframes mc-pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1); } }
 .mc-pop { animation: mc-pop .6s cubic-bezier(.2,.9,.3,1.2) both; }
 
-/* "Animations: off" in the account menu does the same as the computer's own setting. */
+/* "Pause animations" in Mission Control does the same as the computer's own setting. */
 html.still :is(*, *::before, *::after) { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
@@ -208,17 +172,12 @@ html.still :is(*, *::before, *::after) { animation-duration: 0.01ms !important; 
 /* Printing a student report: only the report, on white paper. */
 @media print {
   aside, nav, .skip-link, .print-hide { display: none !important; }
-  /* Page banners print as a plain title: no coloured ground, no picture. */
-  main header { background: none !important; overflow: visible !important; border-radius: 0 !important; color: var(--color-on-sun) !important; margin-bottom: 1rem !important; }
-  main header > :not(:last-child) { display: none !important; }
-  main header > div { min-height: 0 !important; width: 100% !important; padding: 0 !important; }
   main { overflow: visible !important; }
   body, html, #root { height: auto !important; background: var(--color-print-white) !important; }
   /* Bars and charts are drawn with backgrounds, which browsers leave out unless asked. */
   main * { print-color-adjust: exact; -webkit-print-color-adjust: exact; transition: none !important; }
   .panel:not(.report), li, tr { break-inside: avoid; }
   .report { border: none !important; box-shadow: none !important; padding: 0 !important; }
-  .anim-page, .anim-item { animation: none !important; }
 }
 
 /* The logos are black: on a dark screen they keep a white strip. */

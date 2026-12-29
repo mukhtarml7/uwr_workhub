@@ -139,7 +139,7 @@ function TeamWeek({ week, onEdit }) {
         <div className="min-w-0 flex-1">
           <p className="label flex items-center gap-1"><Search size={12} /> Free for the whole slot</p>
           <div className="flex min-h-9 flex-wrap items-center gap-2">
-            {free.length ? free.map((m) => <span key={m.id} className="flex items-center gap-1.5 rounded-full bg-emerald-500/15 py-0.5 pl-0.5 pr-2.5 text-xs font-medium text-emerald-400"><Avatar name={m.name} size="h-5 w-5" />{m.name}</span>)
+            {free.length ? free.map((m) => <span key={m.id} className="flex items-center gap-1.5 rounded bg-emerald-500/15 py-0.5 pl-0.5 pr-2.5 text-xs font-medium text-emerald-400"><Avatar name={m.name} size="h-5 w-5" />{m.name}</span>)
               : <span className="text-sm text-zinc-500">No one is free then.</span>}
           </div>
         </div>

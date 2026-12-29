@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AnimatePresence, motion } from 'motion/react'
-import { Search, Pencil, Copy, Printer, FileText, ExternalLink, Plus, ArrowLeft, Check, Trash2, EyeOff, MoreVertical, Users, MapPin, Clock, CalendarPlus } from 'lucide-react'
+import { Search, Pencil, Copy, Printer, FileText, ExternalLink, Plus, Check, Trash2, EyeOff, MoreVertical, Users, MapPin, Clock, CalendarPlus } from 'lucide-react'
 import { Button } from '@astryxdesign/core/Button'
 import { useStore } from '../data/store'
 import { supabase } from '../data/supabase'
 import { Avatar, PageHeader, Modal, Pills, RecordForm, EmptyState } from '../components/ui'
-import CourseCover, { coverGround, coverInk } from '../components/CourseCover'
+import CourseCover from '../components/CourseCover'
 import { LEVELS, courseKind } from '../data/courseArt'
 import { enrolmentProgress } from '../data/training'
 import { contentCall } from '../data/google'
@@ -161,16 +160,16 @@ function CardMenu({ course, onEdit, onDelete }) {
 function CourseCard({ course: c, students = 0, runs, onEdit, onDelete }) {
   const gaps = missing(c)
   return (
-    <div className="cover-host panel group relative flex h-full flex-col transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[var(--shadow-stock-lift)]">
+    <div className="lift panel group relative flex h-full flex-col">
       {runs && <CardMenu course={c} onEdit={onEdit} onDelete={onDelete} />}
       <Link to={`/courses/${c.id}`} className="flex flex-1 flex-col rounded-lg">
         <span className="relative block">
           <CourseCover course={c} className="h-24 rounded-t-lg" />
-          {c.published === false && <span className="absolute bottom-3 left-3 rounded-full bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-300">Draft</span>}
+          {c.published === false && <span className="absolute bottom-3 left-3 rounded bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-300">Draft</span>}
         </span>
         <span className="flex flex-1 flex-col gap-3 p-4">
           <span>
-            <h2 className="font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{c.name}</h2>
+            <h2 className="text-base font-semibold leading-snug text-zinc-100">{c.name}</h2>
             <span className="mt-1 block text-sm text-zinc-500">{[courseKind(c).label, c.level].filter(Boolean).join(', ')}</span>
           </span>
           <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
@@ -219,13 +218,13 @@ export default function CourseLibrary() {
         <label className="relative min-w-52 flex-1 sm:max-w-xs">
           <span className="sr-only">Search courses</span>
           <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
-          <input aria-label="Search courses" className="input h-10 rounded-full pl-10" placeholder="Search courses" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input aria-label="Search courses" className="input h-10 pl-10" placeholder="Search courses" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         {levels.length > 1 && <Pills label="Level" value={level} onChange={setLevel} options={[['', 'All', visible.length], ...levels.map((l) => [l, l, visible.filter((c) => levelOf(c) === l).length])]} />}
         {visible.some(isOnline) && <Pills label="Where" value={mode} onChange={setMode} options={[['', 'Anywhere'], ['online', 'Online'], ['person', 'In person']]} />}
         {usedPrograms.length > 1 && <>
           <label className="sr-only" htmlFor="cl-program">Program</label>
-          <select id="cl-program" className="input h-10 w-auto rounded-full" value={program} onChange={(e) => setProgram(e.target.value)}>
+          <select id="cl-program" className="input h-10 w-auto" value={program} onChange={(e) => setProgram(e.target.value)}>
             <option value="">All programs</option>
             {usedPrograms.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
@@ -235,13 +234,13 @@ export default function CourseLibrary() {
       {!list.length && <EmptyState text={visible.length ? 'No course matches that. Try another level or word.' : runs ? 'No courses yet. Add your first course so sales can use it on calls.' : 'No courses to show yet. Ask an admin to add them.'} />}
 
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-        <AnimatePresence mode="popLayout" initial={false}>
+        
           {list.map((c) => (
-            <motion.li key={c.id} layout initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}>
+            <li key={c.id}>
               <CourseCard course={c} students={stats[c.id]?.students} runs={runs} onEdit={() => edit(c)} onDelete={heads('courses') ? () => setDeleting(c) : null} />
-            </motion.li>
+            </li>
           ))}
-        </AnimatePresence>
+        
       </ul>
       {modal}
       {deleting && <DeleteCourse course={deleting} onClose={() => setDeleting(null)} onDeleted={() => setDeleting(null)} />}
@@ -251,8 +250,8 @@ export default function CourseLibrary() {
 
 /** `inside` blocks are for the team only, so they stay off the printed sheet a parent gets. */
 const Block = ({ title, inside, children }) => (
-  <section className={`anim-item panel p-6 ${inside ? 'print:hidden' : ''}`}>
-    <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">{title}</h2>
+  <section className={`panel p-6 ${inside ? 'print:hidden' : ''}`}>
+    <h2 className="mb-3 text-base font-semibold text-zinc-100">{title}</h2>
     {children}
   </section>
 )
@@ -314,7 +313,6 @@ export function CourseSheet() {
   ].filter(Boolean).join('\n\n')
   const copy = async () => { try { await navigator.clipboard.writeText(summary); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { setCopied(false) } }
 
-  const ink = coverInk(c)
   const gaps = missing(c)
   const learners = enrolments.filter((e) => e.courseId === c.id && e.status !== 'Cancelled')
   const more = courses.filter((x) => x.id !== c.id && x.level === c.level && (runs || x.published !== false)).slice(0, 3)
@@ -326,15 +324,10 @@ export function CourseSheet() {
 
   return (
     <>
-      <Link to="/courses" className="btn-ghost -ml-3 mb-2 print:hidden"><ArrowLeft size={15} /> All courses</Link>
-      <header className="cover-host anim-item relative mb-5 overflow-hidden rounded-xl" style={{ background: coverGround(c), color: ink }}>
-        <CourseCover course={c} align="xMaxYMid" className="h-36 md:absolute md:inset-y-0 md:right-0 md:h-auto md:w-[46%]" />
-        <div className="relative flex flex-col justify-end md:min-h-56 px-6 py-7 sm:px-9 md:w-[58%]">
-          <p className="text-sm font-medium text-inherit">{[program, courseKind(c).label, c.level].filter(Boolean).join(', ')}</p>
-          <h1 className="mt-1 font-display text-4xl font-bold leading-[1.05] text-inherit tracking-tight text-balance sm:text-5xl">{c.name}</h1>
-          {c.published === false && <p className="mt-3 text-sm text-inherit">Draft. Sales and Marketing don’t see it yet.</p>}
-        </div>
-      </header>
+      <div className="flex gap-5">
+        <CourseCover course={c} className="mb-5 hidden h-20 w-32 shrink-0 rounded-md sm:block" />
+        <PageHeader title={c.name} subtitle={[program, courseKind(c).label, c.level].filter(Boolean).join(', ')}>{c.published === false && <p className="mt-1 text-sm text-zinc-300">Draft. Sales and Marketing don’t see it yet.</p>}</PageHeader>
+      </div>
 
       <div className="mb-5 flex flex-wrap items-center gap-2 print:hidden">
         <Button variant="primary" label={copied ? 'Copied' : 'Copy for WhatsApp'} icon={copied ? <Check size={15} /> : <Copy size={15} />} onClick={copy} />
@@ -346,7 +339,7 @@ export function CourseSheet() {
       </div>
 
       {runs && gaps.length > 0 && (
-        <button onClick={() => edit(c)} className="mb-5 flex w-full items-center gap-3 rounded-lg bg-sun px-5 py-3.5 text-left text-sm text-on-sun transition-colors hover:bg-sun-strong print:hidden">
+        <button onClick={() => edit(c)} className="mb-5 flex w-full items-center gap-3 rounded-lg border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-left text-sm text-zinc-100 hover:bg-amber-500/15 print:hidden">
           <Pencil size={16} aria-hidden="true" /><span className="flex-1"><strong className="font-semibold">Finish this course.</strong> Still needed: {gaps.join(', ')}.</span>
         </button>
       )}
@@ -392,12 +385,12 @@ export function CourseSheet() {
         </div>
 
         <div className="space-y-5">
-          <section className="board theme-dark anim-item rounded-lg p-6">
-            <p className="text-sm text-board-muted">Fee</p>
-            <p className={`board-figure mt-1 text-balance ${c.price ? 'text-3xl text-sun' : 'text-xl'}`}>{c.price || 'Not set yet'}</p>
-            <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-board-line pt-4">
+          <section className="panel p-5">
+            <p className="text-sm text-zinc-500">Fee</p>
+            <p className={`figure mt-1 text-balance text-xl text-zinc-100`}>{c.price || 'Not set yet'}</p>
+            <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-zinc-700 pt-4">
               {[['taught', s?.students ?? 0], ['learning now', s?.active ?? 0], ['classes run', s?.done ?? 0]].map(([l, n]) => (
-                <div key={l} className="flex flex-col-reverse"><dt className="text-xs text-board-muted">{l}</dt><dd className="board-figure text-2xl">{n}</dd></div>
+                <div key={l} className="flex flex-col-reverse"><dt className="text-xs text-zinc-500">{l}</dt><dd className="figure text-lg text-zinc-100">{n}</dd></div>
               ))}
             </dl>
           </section>
@@ -413,7 +406,7 @@ export function CourseSheet() {
           </Block>
           {(c.skills || []).length > 0 && (
             <Block title="Skills we track every session">
-              <div className="flex flex-wrap gap-2">{c.skills.map((k) => <span key={k} className="rounded-full bg-zinc-800 px-3 py-1 text-xs font-medium text-zinc-200">{k}</span>)}</div>
+              <div className="flex flex-wrap gap-2">{c.skills.map((k) => <span key={k} className="rounded bg-zinc-800 px-3 py-1 text-xs font-medium text-zinc-200">{k}</span>)}</div>
             </Block>
           )}
         </div>
@@ -421,7 +414,7 @@ export function CourseSheet() {
 
       {more.length > 0 && (
         <section className="mt-10 print:hidden">
-          <h2 className="mb-4 font-display text-xl font-bold tracking-tight">More {LEVELS.includes(c.level) ? c.level.toLowerCase() : ''} courses</h2>
+          <h2 className="mb-4 text-base font-semibold">More {LEVELS.includes(c.level) ? c.level.toLowerCase() : ''} courses</h2>
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{more.map((x) => <CourseCard key={x.id} course={x} students={stats[x.id]?.students} />)}</div>
         </section>
       )}

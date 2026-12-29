@@ -83,8 +83,8 @@ function LeadRow({ l, programName, onOpen, onTrial }) {
 function TrialCalls({ rows, openLead }) {
   const { courses, update, memberName, me, mayEdit } = useStore()
   return (
-    <section aria-labelledby="trial-calls" className="anim-item panel p-5">
-      <h2 id="trial-calls" className="font-display text-base font-bold tracking-tight text-zinc-100">Trials done, call the parent <span className="ml-1 text-zinc-500">{rows.length}</span></h2>
+    <section aria-labelledby="trial-calls" className="panel p-5">
+      <h2 id="trial-calls" className="text-base font-semibold text-zinc-100">Trials done, call the parent <span className="ml-1 text-zinc-500">{rows.length}</span></h2>
       <ul className="divide-y divide-zinc-800">{rows.map(({ l, t }) => {
         const by = callBy(t), course = courses.find((c) => c.id === (t.fitCourseId || t.courseId))?.name
         return (
@@ -134,8 +134,8 @@ function Today({ openLead, onTrial }) {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
         {trialCalls.length > 0 && <TrialCalls rows={trialCalls} openLead={openLead} />}
-        <section className="anim-item panel p-5">
-          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Call today <span className="ml-1 text-zinc-500">{calls.length}</span></h2>
+        <section className="panel p-5">
+          <h2 className="text-base font-semibold text-zinc-100">Call today <span className="ml-1 text-zinc-500">{calls.length}</span></h2>
           <p className="text-xs text-zinc-500">New enquiries first, then everyone whose follow-up is due. Call first; WhatsApp if no answer.</p>
           {calls.length === 0 ? <p className="py-8 text-center text-sm text-zinc-500">Nobody to call today.</p> : (
             <ul className="divide-y divide-zinc-800">{calls.map((l) => <LeadRow key={l.id} l={l} programName={pName(l.programId)} onOpen={() => openLead(l)} onTrial={onTrial} />)}</ul>
@@ -143,8 +143,8 @@ function Today({ openLead, onTrial }) {
         </section>
         </div>
         <div className="space-y-6">
-          <section className="anim-item panel p-5">
-            <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">Focus programs, {new Date().toLocaleDateString(undefined, { month: 'long' })}</h2>
+          <section className="panel p-5">
+            <h2 className="mb-3 text-base font-semibold text-zinc-100">Focus programs, {new Date().toLocaleDateString(undefined, { month: 'long' })}</h2>
             {focus.length === 0 ? <p className="text-sm text-zinc-500">No focus programs set. Pick 2 or 3 under Targets.</p> : focus.map((r) => (
               <Link key={r.program.id} to="/sales?tab=targets" className="-mx-2 mb-1 block rounded-lg px-2 py-1.5 hover:bg-white/[0.04]">
                 <div className="mb-1 flex justify-between text-sm"><span className="text-zinc-300">{r.program.name}</span><span className="tabular-nums text-zinc-400">{r.enrolled}/{r.target || '?'}</span></div>
@@ -152,8 +152,8 @@ function Today({ openLead, onTrial }) {
               </Link>
             ))}
           </section>
-          <section className="anim-item panel p-5">
-            <h2 className="mb-1 font-display text-base font-bold tracking-tight text-zinc-100">Unpaid fees</h2>
+          <section className="panel p-5">
+            <h2 className="mb-1 text-base font-semibold text-zinc-100">Unpaid fees</h2>
             <p className="mb-3 text-xs text-zinc-500">Reminder day 1, call after 7 days, escalate to Mukhtar after 14.</p>
             {owed.length === 0 ? <p className="text-sm text-zinc-500">All fees paid.</p> : (
               <ul className="space-y-2">{owed.map((l) => { const d = unpaidDays(l); return (
@@ -164,7 +164,7 @@ function Today({ openLead, onTrial }) {
             )}
           </section>
           {(noFollowUp.length > 0 || lostNoReason.length > 0) && (
-            <section className="anim-item panel border-amber-500/30 p-5">
+            <section className="panel border-amber-500/30 p-5">
               <h2 className="mb-2 text-sm font-semibold text-amber-400">Lead log hygiene</h2>
               {noFollowUp.length > 0 && <p className="text-sm text-zinc-300">{noFollowUp.length} open lead{noFollowUp.length > 1 ? 's have' : ' has'} no next follow-up date.</p>}
               {lostNoReason.length > 0 && <p className="text-sm text-zinc-300">{lostNoReason.length} lost lead{lostNoReason.length > 1 ? 's have' : ' has'} no reason.</p>}
@@ -190,7 +190,7 @@ function Pipeline({ openLead, moveLead }) {
             <div className="mb-2 flex items-center justify-between px-1"><Badge value={c} /><span className="text-xs tabular-nums text-zinc-500">{items.length}{c === 'Paid' && ', 60 days'}</span></div>
             <div className="space-y-2">
               {items.map((l) => (
-                <div key={l.id} className="anim-item panel p-3">
+                <div key={l.id} className="panel p-3">
                   <button onClick={() => openLead(l)} className="block w-full text-left">
                     <p className="truncate text-sm font-medium text-zinc-200">{l.parentName}</p>
                     <p className="truncate text-xs text-zinc-500">{l.studentName}, {pName(l.programId)}</p>
@@ -281,7 +281,7 @@ export default function Sales() {
   }
   return (
     <>
-      <PageHeader title="Sales" subtitle="Every enquiry to a paid, active student. First call within 24 hours, follow up within 48 hours of a trial." />
+      <PageHeader title="Sales" subtitle="First call within 24 hours. Follow up within 48 hours of a trial." />
       <Tabs tabs={tabs} tab={tab} setTab={setTab} />
       {tab === 'today' && <Today openLead={setLead} onTrial={setAsking} />}
       {tab === 'leads' && <LeadLog onTrial={setAsking} moveLead={moveLead} saveLead={saveLead} />}

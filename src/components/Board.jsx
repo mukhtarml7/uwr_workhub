@@ -21,8 +21,8 @@ export default function Board({ columns, items, groupBy, onMove, renderCard, onA
             className={`flex min-h-64 flex-col rounded-lg border p-2.5 transition duration-200 ${over === col ? 'border-brand-500/50 bg-brand-500/[0.06]' : 'border-transparent bg-zinc-800/70'}`}
           >
             <div className="mb-3 flex items-center justify-between px-1">
-              <h2 className="font-display text-base font-bold tracking-tight">{col}</h2>
-              <span className="rounded-full bg-zinc-900 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-zinc-300">{colItems.length}</span>
+              <h2 className="text-base font-semibold">{col}</h2>
+              <span className="rounded bg-zinc-900 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-zinc-300">{colItems.length}</span>
             </div>
             <div className="flex flex-col gap-2">
               {colItems.map((item) => (
@@ -30,7 +30,7 @@ export default function Board({ columns, items, groupBy, onMove, renderCard, onA
                   key={item.id}
                   draggable={canMove(item)}
                   onDragStart={(e) => e.dataTransfer.setData('text/plain', item.id)}
-                  className={`anim-item lift ${canMove(item) ? 'cursor-grab active:cursor-grabbing' : ''} rounded-md bg-zinc-900 p-3.5 shadow-[var(--shadow-stock)] active:rotate-[0.5deg]`}
+                  className={`lift ${canMove(item) ? 'cursor-grab active:cursor-grabbing' : ''} rounded-md bg-zinc-900 p-3.5 shadow-[var(--shadow-stock)] active:rotate-[0.5deg]`}
                 >
                   {renderCard(item)}
                 </div>

@@ -99,9 +99,9 @@ function MyDay({ date, setDate }) {
         <GivenByMe />
         <TodoPad suggestions={suggestions} sees={amOwner || readers.length < 2 ? 'Only you can see these.' : `Only ${readers.slice(0, -1).join(', ')} and ${readers.at(-1)} can see these.`} />
 
-        {!amOwner && <section className="anim-item panel p-5">
+        {!amOwner && <section className="panel p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-xl font-bold tracking-tight text-zinc-100">{date === t0 ? 'End-of-day report' : `Report for ${dayLabel(date)}`}</h2>
+            <h2 className="text-base font-semibold text-zinc-100">{date === t0 ? 'End-of-day report' : `Report for ${dayLabel(date)}`}</h2>
             <DateNav date={date} setDate={setDate} />
           </div>
           <p className="mb-4 text-sm text-zinc-500">{report?.submittedAt ? `${report.autoSent ? 'Sent by itself' : 'Sent'} at ${timeOf(report.submittedAt)}. You can still add to it.`
@@ -144,8 +144,8 @@ function Tile({ label, value, hint, icon: Icon, tone, on, onClick }) {
     {hint && <span className="block text-xs text-zinc-500">{hint}</span>}
   </>)
   return onClick
-    ? <button type="button" aria-pressed={on} onClick={onClick} className={`anim-item panel lift block p-4 text-left ${on ? 'ring-2 ring-brand-500' : ''}`}>{body}</button>
-    : <div className="anim-item panel p-4">{body}</div>
+    ? <button type="button" aria-pressed={on} onClick={onClick} className={`panel lift block p-4 text-left ${on ? 'ring-2 ring-brand-500' : ''}`}>{body}</button>
+    : <div className="panel p-4">{body}</div>
 }
 
 function TeamRow({ m, report, date }) {
@@ -163,7 +163,7 @@ function TeamRow({ m, report, date }) {
     <>
       <tr onClick={() => setOpen((o) => !o)} className="cursor-pointer border-t border-zinc-800 hover:bg-white/[0.03]">
         <td className="py-3 pl-4 pr-2"><div className="flex items-center gap-2.5"><Avatar name={m.name} /><div><button type="button" aria-expanded={open} className="block min-h-6 text-left text-sm font-medium text-zinc-200 hover:underline">{m.name}</button><p className="text-xs text-zinc-500">{m.role}</p></div></div></td>
-        <td className="px-2"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${status.c}`}>{status.t}</span></td>
+        <td className="px-2"><span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs font-medium ${status.c}`}>{status.t}</span></td>
         <td className="px-2 text-sm tabular-nums text-zinc-300">{done.length || '–'}</td>
         <td className="w-40 px-2">
           {pct == null ? <span className="text-xs text-zinc-500">–</span> : (
@@ -231,8 +231,8 @@ function TeamView({ date, setDate }) {
         <Tile label="Hours logged" value={dayReports.reduce((n, r) => n + (Number(r.hours) || 0), 0)} hint="From sent reports" icon={Clock} tone="text-amber-400" />
       </div>
 
-      <section className="anim-item panel overflow-x-auto">
-        <div className="flex items-center justify-between p-5 pb-3"><h2 className="font-display text-base font-bold tracking-tight text-zinc-100">{dayLabel(date)}</h2><p className="text-xs text-zinc-500">Click a row to see the list and leave a note</p></div>
+      <section className="panel overflow-x-auto">
+        <div className="flex items-center justify-between p-5 pb-3"><h2 className="text-base font-semibold text-zinc-100">{dayLabel(date)}</h2><p className="text-xs text-zinc-500">Click a row to see the list and leave a note</p></div>
         {people.length === 0 ? <div className="p-5 pt-0"><EmptyState text="Nobody here yet. Choose who sees a person’s day on the Team page." /></div> : (
           <table className="w-full min-w-[760px] text-left">
             <thead><tr className="text-xs text-zinc-500"><th className="pb-2 pl-4 font-medium">Person</th><th className="px-2 pb-2 font-medium">Report</th><th className="px-2 pb-2 font-medium">Finished</th><th className="px-2 pb-2 font-medium">Their list</th><th className="px-2 pb-2 font-medium">Sessions</th><th className="px-2 pb-2 font-medium">Hours</th><th className="pb-2 pr-4 pl-2 font-medium"><span className="sr-only">Notes</span></th></tr></thead>
@@ -242,8 +242,8 @@ function TeamView({ date, setDate }) {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-5">
-        <section className="anim-item panel p-5 lg:col-span-3">
-          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Finished to-dos, last 2 weeks</h2>
+        <section className="panel p-5 lg:col-span-3">
+          <h2 className="text-base font-semibold text-zinc-100">Finished to-dos, last 2 weeks</h2>
           <p className="mb-4 text-xs text-zinc-500">How many each person ticked off, per working day</p>
           <div className="overflow-x-auto">
             <table className="w-full border-separate border-spacing-1">
@@ -265,8 +265,8 @@ function TeamView({ date, setDate }) {
           <Legend />
         </section>
 
-        <section className="anim-item panel p-5 lg:col-span-2">
-          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Whole team by day</h2>
+        <section className="panel p-5 lg:col-span-2">
+          <h2 className="text-base font-semibold text-zinc-100">Whole team by day</h2>
           <p className="mb-4 text-xs text-zinc-500">To-dos finished</p>
           <div className="flex h-40 items-end gap-1.5">
             {trend.map((t) => (

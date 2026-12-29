@@ -32,26 +32,10 @@ const Layer = ({ className, stroke, width }) => (
   </g>
 )
 
-/** Move the lit patch to the pointer. Spread on the element that holds <Circuit />. */
-export const circuitHost = {
-  onPointerMove: (e) => {
-    const r = e.currentTarget.getBoundingClientRect()
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`)
-    e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`)
-  },
-}
-
-export default function Circuit({ className = '' }) {
-  const box = { viewBox: '0 0 1200 380', preserveAspectRatio: 'xMaxYMid slice', className: 'absolute inset-0 h-full w-full' }
+export default function Circuit() {
   return (
-    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}>
-      <svg {...box}>
-        <Layer stroke="var(--color-board-line)" width="2" />
-        <g fill="none" stroke="var(--color-sun)" strokeWidth="2.4" strokeLinecap="round">
-          {[1, 5, 8, 10, 13].map((i, k) => <path key={i} d={TRACES[i].d} pathLength="100" className="circuit-pulse" style={{ animationDelay: `${k * -1.7}s`, animationDuration: `${5 + (k % 3)}s` }} />)}
-        </g>
-      </svg>
-      <div className="circuit-lit absolute inset-0"><svg {...box}><Layer stroke="var(--color-copper)" width="2" /></svg></div>
-    </div>
+    <svg aria-hidden="true" viewBox="0 0 1200 380" preserveAspectRatio="xMaxYMid slice" className="pointer-events-none absolute inset-0 h-full w-full">
+      <Layer stroke="var(--color-board-line)" width="2" />
+    </svg>
   )
 }

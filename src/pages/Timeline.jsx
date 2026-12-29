@@ -47,12 +47,12 @@ export default function PortfolioTimeline() {
 
   return (
     <>
-      <PageHeader title="Timeline" subtitle="Every project on one roadmap. Expand a project to see its epics and issues. Press + to add a task, drag bars to reschedule." />
+      <PageHeader title="Timeline" subtitle="Open a project to see its issues. Press + to add a task, drag a bar to change its dates." />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Pills label="Team" value={team} onChange={setTeam} options={['All', ...TEAMS].map((t) => [t, t])} />
-        <button aria-pressed={hideDone} onClick={() => setHideDone((h) => !h)} className={`rounded-full px-3 py-1 text-sm ${hideDone ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>Hide completed</button>
-        <button onClick={() => setOpen(Object.fromEntries(shown.map((p) => [p.id, true])))} className="rounded-full px-3 py-1 text-sm text-zinc-400 hover:bg-white/5">Expand all</button>
-        <button onClick={() => setOpen({})} className="rounded-full px-3 py-1 text-sm text-zinc-400 hover:bg-white/5">Collapse all</button>
+        <button aria-pressed={hideDone} onClick={() => setHideDone((h) => !h)} className={`rounded-md px-3 py-1 text-sm ${hideDone ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>Hide completed</button>
+        <button onClick={() => setOpen(Object.fromEntries(shown.map((p) => [p.id, true])))} className="rounded-md px-3 py-1 text-sm text-zinc-400 hover:bg-white/5">Expand all</button>
+        <button onClick={() => setOpen({})} className="rounded-md px-3 py-1 text-sm text-zinc-400 hover:bg-white/5">Collapse all</button>
         <span className="ml-auto flex items-center gap-3 text-xs text-zinc-500">
           {TEAMS.map((t) => <span key={t} className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm" style={{ background: TEAM_COLOR[t] }} />{t}</span>)}
         </span>

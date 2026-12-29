@@ -19,7 +19,7 @@ export function TrainerPicker({ ranked, value, onChange, usualId, usualNote = '(
         <label key={m.id} className={`flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm ${value === m.id ? 'bg-brand-500/10' : 'hover:bg-white/[0.04]'}`}>
           <input type="radio" name="trainer" checked={value === m.id} onChange={() => onChange(m.id)} />
           <Avatar name={m.name} size="h-6 w-6" /><span className="flex-1">{m.name}{m.id === usualId && <span className="ml-1.5 text-xs text-zinc-500">{usualNote}</span>}</span>
-          <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${SLOT_BADGE[st][1]}`}>{SLOT_BADGE[st][0]}</span>
+          <span className={`rounded px-2 py-0.5 text-[11px] font-medium ${SLOT_BADGE[st][1]}`}>{SLOT_BADGE[st][0]}</span>
         </label>
       ))}
       {!ranked.length && <p className="p-2 text-sm text-zinc-500">No trainers yet. Set access to Trainer under Team.</p>}

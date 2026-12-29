@@ -14,13 +14,11 @@
   "dependencies": {
     "@astryxdesign/cli": "0.7.24",
     "@astryxdesign/core": "0.7.24",
-    "@fontsource-variable/funnel-display": "^6.0.0",
     "@fontsource-variable/funnel-sans": "^6.0.0",
     "@fontsource-variable/geist-mono": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "canvas-confetti": "^1.9.4",
     "lucide-react": "^1.91.0",
-    "motion": "^15.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",

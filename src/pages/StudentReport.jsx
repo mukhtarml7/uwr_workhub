@@ -1,7 +1,7 @@
 // Printable student report, generated from session feedback. Print → Save as PDF to send it.
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Printer, ArrowLeft, Share2, Copy, Check, MessageCircle, Mail } from 'lucide-react'
+import { Printer, Share2, Copy, Check, MessageCircle, Mail } from 'lucide-react'
 import Letterhead from '../components/Letterhead'
 import { Modal } from '../components/ui'
 import { supabase } from '../data/supabase'
@@ -105,7 +105,6 @@ export default function StudentReport() {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="print-hide mb-4 flex flex-wrap items-center justify-between gap-2">
-        <Link to={`/students/${id}`} className="btn-ghost h-9 px-2 text-sm"><ArrowLeft size={15} /> {student.name}</Link>
         <div className="flex gap-2">{works && <ShareLink student={student} />}<button className="btn-primary" onClick={() => window.print()}><Printer size={16} /> Print or save as PDF</button></div>
       </div>
       <ReportView student={student} r={r} photos={photos} />

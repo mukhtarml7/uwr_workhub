@@ -12,8 +12,8 @@ const KIND_STYLE = {
   content: 'bg-amber-500/15 text-amber-300',
   project: 'bg-emerald-500/15 text-emerald-300',
   session: 'bg-sky-500/15 text-sky-300',
-  trial: 'bg-sun text-on-sun',
-  competition: 'bg-board text-snow',
+  trial: 'bg-amber-500/15 text-zinc-100',
+  competition: 'bg-zinc-700 text-zinc-100',
 }
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`

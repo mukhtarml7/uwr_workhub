@@ -45,7 +45,7 @@ export default function Content() {
     <>
       <PageHeader
         title="Content"
-        subtitle="Every teaching file in one place, and the new material being made."
+        subtitle="Teaching files from Google Drive, and new material being made."
         action={isContent && <button className="btn-primary" onClick={() => { setView('pipeline'); setEditing('new') }}><Plus size={16} /> New item</button>}
       />
       <div className="mb-5"><Pills label="Show" value={view} onChange={setView} options={[['files', 'Library'], ['pipeline', 'In the making']]} /></div>
@@ -62,7 +62,7 @@ export default function Content() {
           const Card = canEdit(c) ? 'button' : 'div'
           return (
             <Card className="w-full text-left" onClick={canEdit(c) ? () => setEditing(c) : undefined}>
-              <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold text-on-sun" style={{ background: (TYPE[c.type] || TYPE.Curriculum)[1] }}>{icon(c.type)}{c.type}</span>
+              <span className="inline-flex items-center gap-1.5 rounded bg-zinc-800 px-2 py-1 text-[11px] font-medium text-zinc-300">{icon(c.type)}{c.type}</span>
               <p className="mt-2 font-medium leading-snug">{c.title}</p>
               <div className="mt-2 flex items-center justify-between">
                 <span className="flex -space-x-1.5">

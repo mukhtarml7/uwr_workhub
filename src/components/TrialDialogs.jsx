@@ -1,7 +1,7 @@
 // Free trials. Sales asks for one, Operations books it, the trainer reports on it.
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Check, Plus, Sparkles, X } from 'lucide-react'
+import { Check, Plus, X } from 'lucide-react'
 import { Avatar, Badge, Modal } from './ui'
 import { TrainerPicker } from './SessionDialogs'
 import { useStore } from '../data/store'
@@ -136,7 +136,7 @@ export function TrialReport({ trial, onClose, asked = false }) {
   return (
     <Modal open title={`Trial report, ${trial.childName}`} onClose={onClose}>
       <form onSubmit={save} className="space-y-4">
-        {asked && <p className="rounded-lg bg-sun px-3 py-2 text-sm font-medium text-on-sun">The trial has ended. Sales is waiting for this report before calling the parent.</p>}
+        {asked && <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm font-medium text-zinc-100">The trial has ended. Sales is waiting for this report before calling the parent.</p>}
         <p className="text-xs text-zinc-500">{fmtDate(trial.date)} {trial.start}–{trial.end}{trial.note && `, ${trial.note}`}</p>
         <div role="group" aria-label="Did the child come?"><p className="label">Did the child come?</p><div className="flex gap-1"><Choice on={f.came} onClick={() => setF({ ...f, came: true })}>Yes</Choice><Choice on={!f.came} onClick={() => setF({ ...f, came: false })}>No</Choice></div></div>
         {f.came && <>
@@ -191,8 +191,8 @@ export function TrialRequests({ onOpen }) {
   const [open, setOpen] = useState(null)
   const waiting = trials.filter((t) => t.status === 'Requested').sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''))
   return (
-    <section aria-labelledby="trial-requests" className="anim-item panel mb-4 p-5">
-      <h2 id="trial-requests" className="flex items-center gap-2 font-display text-base font-bold tracking-tight text-zinc-100"><Sparkles size={17} aria-hidden="true" /> {waiting.length || 'No'} trial{waiting.length === 1 ? '' : 's'} to book</h2>
+    <section aria-labelledby="trial-requests" className="panel mb-4 p-5">
+      <h2 id="trial-requests" className="flex items-center gap-2 text-base font-semibold text-zinc-100">{waiting.length || 'No'} trial{waiting.length === 1 ? '' : 's'} to book</h2>
       {!waiting.length && <p className="mt-1 text-sm text-zinc-500">Trials appear here when Sales presses Request trial on an enquiry. {inGrowth && <Link to="/sales" className="font-medium text-brand-400 underline underline-offset-4">Open Sales</Link>}</p>}
       {waiting.length > 0 && <ul className="mt-2 divide-y divide-zinc-800">
         {waiting.map((t) => (
@@ -219,8 +219,8 @@ export function TrialCard({ t, onReport, onOpen }) {
   const due = trialDue(t)
   return (
     <div className={`lift relative cursor-pointer rounded-lg bg-zinc-900 p-3 text-xs shadow-[var(--shadow-stock)] ${due ? 'ring-2 ring-amber-500' : ''}`}>
-      <div className="flex flex-wrap items-center justify-between gap-1"><span className="font-semibold tabular-nums text-zinc-200">{t.start}–{t.end}</span><span className="rounded-full bg-sun px-2 py-0.5 text-[11px] font-semibold text-on-sun">Trial</span></div>
-      <button type="button" onClick={() => onOpen(t.id)} className="mt-1 block w-full truncate text-left font-display text-base font-bold tracking-tight text-zinc-100 after:absolute after:inset-0 after:rounded-lg hover:underline">{t.childName}<span className="sr-only">, open the trial</span></button>
+      <div className="flex flex-wrap items-center justify-between gap-1"><span className="font-semibold tabular-nums text-zinc-200">{t.start}–{t.end}</span><span className="rounded bg-sun px-2 py-0.5 text-[11px] font-semibold text-on-sun">Trial</span></div>
+      <button type="button" onClick={() => onOpen(t.id)} className="mt-1 block w-full truncate text-left text-base font-semibold text-zinc-100 after:absolute after:inset-0 after:rounded-lg hover:underline">{t.childName}<span className="sr-only">, open the trial</span></button>
       <p className="truncate text-zinc-500">{[t.grade, courseName(t.courseId)].filter(Boolean).join(', ')}</p>
       <p className="mt-2 flex items-center gap-1.5 truncate text-zinc-400"><Avatar name={memberName(t.trainerId)} size="h-5 w-5" />{memberName(t.trainerId)}</p>
       {t.location && <p className="mt-1 truncate text-zinc-500">{t.location}</p>}

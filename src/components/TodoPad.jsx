@@ -1,6 +1,6 @@
 // To-do lists as pages: the lists on the left, the open one on the right. Type, press Enter, press Tab to go a step in.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, CalendarDays, Check, Highlighter, IndentDecrease, IndentIncrease, Plus, Redo2, Repeat, Search, Sparkles, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarDays, Check, Highlighter, IndentDecrease, IndentIncrease, Plus, Redo2, Repeat, Search, Trash2, Undo2, X } from 'lucide-react'
 import { useStore } from '../data/store'
 import { addDaysIso, dueLabel, fmtDate, mondayOf, today } from '../data/dates'
 import { REPEATS, dayOf, readTodo, repeatLabel, weekTitle } from '../data/todos'
@@ -196,7 +196,7 @@ function Pad({ list, older, readOnly, suggestions, sees, onCarry, onDelete }) {
         <button type="button" aria-label="Delete this list" title="Delete this list" onClick={onDelete} disabled={readOnly} className="flex h-8 w-8 items-center justify-center rounded-md text-zinc-400 hover:bg-rose-500/10 hover:text-rose-400"><Trash2 size={16} aria-hidden="true" /></button>
         {dating && line && (
           <div role="group" aria-label={`Date for ${line.text || 'this line'}`} className="mt-1 flex w-full flex-wrap items-center gap-2 border-t border-zinc-700/70 pt-2">
-            {quick.map(([l, d]) => <button key={l} type="button" aria-pressed={line.due === d} onClick={() => change(O.patch(lines, at, { due: d, ...(!d && { repeat: '' }) }))} className={`rounded-full px-3 py-1.5 text-sm ${line.due === d ? 'bg-brand-500 font-medium text-on-brand' : 'bg-zinc-800 text-zinc-300 hover:underline'}`}>{l}</button>)}
+            {quick.map(([l, d]) => <button key={l} type="button" aria-pressed={line.due === d} onClick={() => change(O.patch(lines, at, { due: d, ...(!d && { repeat: '' }) }))} className={`rounded px-3 py-1.5 text-sm ${line.due === d ? 'bg-brand-500 font-medium text-on-brand' : 'bg-zinc-800 text-zinc-300 hover:underline'}`}>{l}</button>)}
             <input aria-label="Date" type="date" className="input h-9 w-40" value={line.due} onChange={(e) => change(O.patch(lines, at, { due: e.target.value }))} />
             <select aria-label="Repeat" className="input h-9 w-44" value={line.repeat} onChange={(e) => change(O.patch(lines, at, { repeat: e.target.value, ...(e.target.value && !line.due && { due: t0 }) }))}>{REPEATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           </div>
@@ -205,7 +205,7 @@ function Pad({ list, older, readOnly, suggestions, sees, onCarry, onDelete }) {
 
       <div className="flex-1 px-4 pb-6 pt-5 sm:px-8">
         <input aria-label="List name" value={title} maxLength={200} readOnly={readOnly} onChange={(e) => { setTitle(e.target.value); queue({ title: e.target.value.trim() || 'To-do' }) }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); boxes.current.get(lines[0]?.id)?.focus() } }}
-          className="w-full rounded bg-transparent font-display text-3xl font-bold tracking-tight text-zinc-100" />
+          className="w-full rounded bg-transparent text-2xl font-semibold text-zinc-100" />
         <p className="mb-4 mt-1 text-sm text-zinc-500">{p.total ? `${p.done} of ${p.total} done. ` : ''}{sees}</p>
 
         {older && !p.total && !readOnly && (
@@ -239,8 +239,8 @@ function Pad({ list, older, readOnly, suggestions, sees, onCarry, onDelete }) {
 
         {ideas.length > 0 && !readOnly && (
           <div className="mt-6 flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 flex items-center gap-1 text-xs text-zinc-500"><Sparkles size={12} aria-hidden="true" /> Add from your work:</span>
-            {ideas.map((s) => <button key={s.id} type="button" onClick={() => addAfter(s.label)} className="min-h-6 rounded-full border border-zinc-700 px-2.5 py-1 text-left text-xs text-zinc-300 hover:border-brand-500 hover:text-brand-400"><span className="sr-only">Add </span>{s.label}</button>)}
+            <span className="mr-1 flex items-center gap-1 text-xs text-zinc-500">Add from your work:</span>
+            {ideas.map((s) => <button key={s.id} type="button" onClick={() => addAfter(s.label)} className="min-h-6 rounded border border-zinc-700 px-2.5 py-1 text-left text-xs text-zinc-300 hover:border-brand-500 hover:text-brand-400"><span className="sr-only">Add </span>{s.label}</button>)}
           </div>
         )}
       </div>
@@ -285,13 +285,13 @@ export default function TodoPad({ suggestions = [], sees }) {
   }
 
   if (!list) return (
-    <section aria-label="My to-dos" className="anim-item panel p-6">
+    <section aria-label="My to-dos" className="panel p-6">
       <EmptyState text={`Start this week’s list and type away. ${sees}`} />
       {!previewing && <p className="mt-4 text-center"><button className="btn-primary" onClick={create}><Plus size={16} aria-hidden="true" /> Start {weekTitle()}</button></p>}
     </section>
   )
   return (
-    <section aria-label="My to-dos" className="anim-item grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
+    <section aria-label="My to-dos" className="grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
       <div className="flex flex-col gap-3">
         <div className="flex gap-2">
           <select aria-label="Open a list" value={list.id} onChange={(e) => setPicked(e.target.value)} className="input lg:hidden">{mine.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}</select>

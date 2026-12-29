@@ -64,7 +64,7 @@ export default function GoogleConnect() {
   const connected = st?.connected
 
   return (
-    <div className="panel anim-item mb-6 p-5">
+    <div className="panel mb-6 p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-snow"><GoogleMark /></span>
@@ -99,7 +99,7 @@ export default function GoogleConnect() {
           <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-zinc-500"><FolderSync size={13} /> Team ({trainers.filter((m) => team.has(m.id)).length} of {trainers.length} connected)</p>
           <div className="flex flex-wrap gap-2">
             {trainers.map((m) => (
-              <span key={m.id} className={`rounded-full px-2.5 py-1 text-xs ${team.has(m.id) ? 'bg-emerald-500/15 text-emerald-400' : 'bg-white/5 text-zinc-400'}`}>{m.name}</span>
+              <span key={m.id} className={`rounded px-2.5 py-1 text-xs ${team.has(m.id) ? 'bg-emerald-500/15 text-emerald-400' : 'bg-white/5 text-zinc-400'}`}>{m.name}</span>
             ))}
           </div>
         </div>

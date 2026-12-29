@@ -6,7 +6,6 @@ import { supabase } from '../data/supabase'
 import { PageHeader } from '../components/ui'
 import GoogleConnect from '../components/GoogleConnect'
 
-const TILE = ['#8fe0b8', '#8ccbf5', '#ffcf45', '#c3b3f5', '#ffab7a', '#f8c6dc']
 
 export default function Integrations() {
   const { reset, live, members, me } = useStore()
@@ -50,18 +49,18 @@ export default function Integrations() {
 
   return (
     <>
-      <PageHeader title="Integrations" subtitle="Tools connected to WorkHub, and what each one does." />
+      <PageHeader title="Integrations" subtitle="Tools connected to WorkHub." />
       <GoogleConnect />
       {[['Working now', ['Connected']], ['Needs setup', ['Needs setup', 'Partly set up']], ['Not in use', ['Later']]].map(([title, which]) => {
         const list = cards.filter((c) => which.includes(c.status))
         return list.length > 0 && (
           <section key={title} className="mt-6">
-            <h2 className="mb-3 font-display text-xl font-bold tracking-tight">{title}<span className="ml-2 text-base text-zinc-500">{list.length}</span></h2>
+            <h2 className="mb-3 text-base font-semibold">{title}<span className="ml-2 text-sm font-normal text-zinc-500">{list.length}</span></h2>
             <ul className={title === 'Working now' ? 'grid gap-4 md:grid-cols-2' : 'panel divide-y divide-zinc-700/70 overflow-hidden'}>
               {list.map(({ name, icon: Icon, what, note, to, cta }) => (
-                <li key={name} className={`anim-item flex items-start gap-4 ${title === 'Working now' ? 'panel p-5' : 'px-5 py-4'}`}>
-                  <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-on-sun" style={{ background: title === 'Not in use' ? 'var(--color-tint-3)' : TILE[cards.findIndex((c) => c.name === name) % TILE.length] }}><Icon size={21} /></span>
-                  <div className="min-w-0 flex-1"><h3 className="font-display text-base font-bold tracking-tight text-zinc-100">{name}</h3><p className="mt-0.5 text-sm text-zinc-400">{what}</p>{note && <p className="mt-1 text-xs text-zinc-500">{note}</p>}
+                <li key={name} className={`flex items-start gap-4 ${title === 'Working now' ? 'panel p-5' : 'px-5 py-4'}`}>
+                  <span aria-hidden="true" className="mt-0.5 shrink-0 text-zinc-500"><Icon size={21} /></span>
+                  <div className="min-w-0 flex-1"><h3 className="text-base font-semibold text-zinc-100">{name}</h3><p className="mt-0.5 text-sm text-zinc-400">{what}</p>{note && <p className="mt-1 text-xs text-zinc-500">{note}</p>}
                     {to && <Link to={to} className="mt-2 inline-block min-h-6 text-sm font-medium text-brand-400 underline underline-offset-4">{cta}</Link>}</div>
                 </li>
               ))}

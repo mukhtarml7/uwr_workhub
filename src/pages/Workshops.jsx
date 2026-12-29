@@ -53,15 +53,15 @@ export default function Workshops() {
       {list.length === 0 ? <EmptyState text={`No ${tab.toLowerCase()} workshops.`} /> : (
         <div className="space-y-6">
           {[...new Set(list.map((t) => t.date.slice(0, 7)))].map((m) => (
-            <section key={m} className="anim-item">
-              <h2 className="mb-3 font-display text-xl font-bold tracking-tight">{new Date(`${m}-01T00:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
+            <section key={m} >
+              <h2 className="mb-3 text-base font-semibold">{new Date(`${m}-01T00:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
               <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">
                 {list.filter((t) => t.date.startsWith(m)).map((t) => { const n = daysFromToday(t.date); return (
                   <li key={t.id}>
                     <button type="button" onClick={() => setEditing(t)} className="flex w-full flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4 text-left transition-colors hover:bg-white/[0.03]">
                       <DateLeaf date={t.date} tone={n === 0 ? 'var(--color-leaf)' : undefined} />
                       <span className="w-28 text-sm"><span className="block font-medium tabular-nums text-zinc-100">{t.time || 'No time'}</span><span className="block text-xs text-zinc-500">{t.durationHrs ? `${t.durationHrs} hours` : ''}</span>{n >= 0 && n <= 7 && <span className="block text-xs font-medium text-amber-400">{n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`}</span>}</span>
-                      <span className="min-w-48 flex-1"><span className="block font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{t.title}</span><span className="block text-sm text-zinc-500">{[t.location, t.mode].filter(Boolean).join(', ')}</span></span>
+                      <span className="min-w-48 flex-1"><span className="block text-base font-semibold leading-snug text-zinc-100">{t.title}</span><span className="block text-sm text-zinc-500">{[t.location, t.mode].filter(Boolean).join(', ')}</span></span>
                       <span className="flex items-center gap-2 text-sm text-zinc-300"><Avatar name={memberName(t.trainerId)} size="h-7 w-7" />{memberName(t.trainerId)}</span>
                       <span className="w-20 text-center"><span className="figure block text-2xl leading-none text-zinc-100">{t.participants || 0}</span><span className="text-xs text-zinc-500">learners</span></span>
                       <Badge value={t.status} />

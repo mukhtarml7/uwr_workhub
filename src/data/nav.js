@@ -3,34 +3,40 @@ import { mayRequest } from './requests'
 import { AREAS, levelOf, mayWork } from './areas'
 import { Building2, ListChecks, GanttChart, Rocket, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, CalendarClock, School, CalendarCheck, BarChart3, NotebookPen, TrendingUp, Megaphone, Zap, UsersRound, BookOpenText, Route, Trophy, KeyRound, MessageSquarePlus } from 'lucide-react'
 
-// Sidebar sections.
-export const SECTIONS = [
-  { title: '', items: [
-    { to: '/', label: 'Home', icon: LayoutDashboard, end: true },
+/** The left menu: pages on their own, then groups that open and close. */
+export const TOP = [
+  { to: '/', label: 'Home', icon: LayoutDashboard, end: true },
+  { to: '/daily', label: 'My day', icon: NotebookPen },
+]
+export const GROUPS = [
+  { key: 'work', title: 'Work', icon: FolderKanban, items: [
     { to: '/issues', label: 'Issues', icon: ListChecks },
-    { to: '/timeline', label: 'Timeline', icon: GanttChart },
     { to: '/projects', label: 'Projects', icon: FolderKanban, area: 'projects' },
+    { to: '/timeline', label: 'Timeline', icon: GanttChart },
     { to: '/meetings', label: 'Meetings', icon: UsersRound },
-    { to: '/courses', label: 'Courses', icon: BookOpenText, area: 'courses' },
-  ] },
-  { title: 'Delivery', items: [
-    { to: '/workshops', label: 'Workshops', icon: GraduationCap, area: 'workshops' },
-    { to: '/content', label: 'Content', icon: FileText, area: 'content' },
     { to: '/calendar', label: 'Calendar', icon: CalendarDays },
-    { to: '/daily', label: 'My day', icon: NotebookPen },
-    { to: '/class-overview', label: 'Class overview', icon: BarChart3, area: 'classes' },
-    { to: '/students', label: 'Students', icon: School, students: true },
-    { to: '/year-long', label: 'Year-long', icon: Route, area: 'yearlong' },
-    { to: '/competitions', label: 'Competitions', icon: Trophy, area: 'competitions' },
-    { to: '/sessions', label: 'Sessions', icon: CalendarCheck, area: 'classes' },
-    { to: '/schools', label: 'Schools', icon: Building2, area: 'schools' },
-    { to: '/availability', label: 'Availability', icon: CalendarClock, delivery: true },
   ] },
-  { title: 'Growth', items: [
+  { key: 'classes', title: 'Classes', icon: School, items: [
+    { to: '/sessions', label: 'Sessions', icon: CalendarCheck, area: 'classes' },
+    { to: '/students', label: 'Students', icon: School, students: true },
+    { to: '/availability', label: 'Availability', icon: CalendarClock, delivery: true },
+    { to: '/class-overview', label: 'Class overview', icon: BarChart3, area: 'classes' },
+  ] },
+  { key: 'programs', title: 'Programs', icon: Trophy, items: [
+    { to: '/workshops', label: 'Workshops', icon: GraduationCap, area: 'workshops' },
+    { to: '/competitions', label: 'Competitions', icon: Trophy, area: 'competitions' },
+    { to: '/year-long', label: 'Year-long', icon: Route, area: 'yearlong' },
+    { to: '/schools', label: 'Schools', icon: Building2, area: 'schools' },
+  ] },
+  { key: 'teaching', title: 'Courses and content', icon: BookOpenText, items: [
+    { to: '/courses', label: 'Courses', icon: BookOpenText, area: 'courses' },
+    { to: '/content', label: 'Content', icon: FileText, area: 'content' },
+  ] },
+  { key: 'growth', title: 'Sales, marketing', icon: TrendingUp, items: [
     { to: '/sales', label: 'Sales', icon: TrendingUp, area: 'sales' },
     { to: '/marketing', label: 'Marketing', icon: Megaphone, area: 'marketing' },
   ] },
-  { title: 'Organisation', items: [
+  { key: 'admin', title: 'Team and settings', icon: Users, items: [
     { to: '/team', label: 'Team', icon: Users },
     { to: '/access', label: 'Access', icon: KeyRound, owner: true },
     { to: '/requests', label: 'Requests', icon: MessageSquarePlus, heads: true },
@@ -40,7 +46,7 @@ export const SECTIONS = [
   ] },
 ]
 
-export const NAV_ITEMS = SECTIONS.flatMap((s) => s.items)
+export const NAV_ITEMS = [...TOP, ...GROUPS.flatMap((g) => g.items)]
 
 export const pageMeta = (pathname) => {
   const hit = NAV_ITEMS.find((n) => (n.end ? pathname === n.to : pathname === n.to || pathname.startsWith(n.to + '/')))

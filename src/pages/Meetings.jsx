@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Plus, ChevronRight, Trash2, ArrowRightLeft, Sparkles, CalendarDays, Printer } from 'lucide-react'
+import { Plus, ChevronRight, Trash2, ArrowRightLeft, CalendarDays, Printer } from 'lucide-react'
 import { Button } from '@astryxdesign/core/Button'
 import { useStore } from '../data/store'
 import { Avatar, DateLeaf, EmptyState, Modal, PageHeader, People, Ring } from '../components/ui'
@@ -126,12 +126,12 @@ export default function Meetings() {
   const rows = [...meetings].sort((a, b) => b.date.localeCompare(a.date) || String(b.createdAt).localeCompare(String(a.createdAt)))
   return (
     <>
-      <PageHeader title="Meetings" subtitle="Weekly team meetings. The minutes turn into this week's to-dos, and each meeting starts with last week's list."
+      <PageHeader title="Meetings" subtitle="The minutes turn into to-dos. Each meeting starts with last week's list."
         action={<Button variant="primary" label="New meeting" icon={<Plus size={16} />} onClick={() => setCreating(true)} />} />
 
-      <section className="anim-item panel mb-6">
+      <section className="panel mb-6">
         <div className="px-5 pb-1 pt-4">
-          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Your actions this week</h2>
+          <h2 className="text-base font-semibold text-zinc-100">Your actions this week</h2>
           <p className="text-xs text-zinc-500">From meeting minutes. They also show on Home and in your daily report.</p>
         </div>
         {mine.length ? (
@@ -150,8 +150,8 @@ export default function Meetings() {
         ) : <p className="px-5 pb-5 pt-2 text-sm text-zinc-500">Nothing open for you this week.</p>}
       </section>
 
-      <section className="anim-item panel">
-        <h2 className="px-5 pb-1 pt-4 font-display text-base font-bold tracking-tight text-zinc-100">All meetings</h2>
+      <section className="panel">
+        <h2 className="px-5 pb-1 pt-4 text-base font-semibold text-zinc-100">All meetings</h2>
         {rows.length ? (
           <ul className="divide-y divide-zinc-700/70">
             {rows.map((m) => {
@@ -162,7 +162,7 @@ export default function Meetings() {
                   <button onClick={() => navigate(`/meetings/${m.id}`)} className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-white/[0.03]">
                     <DateLeaf date={m.date} tone={m.date === t0 ? 'var(--color-leaf)' : undefined} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-display text-lg font-bold tracking-tight text-zinc-100">{m.title}</span>
+                      <span className="block truncate text-base font-semibold text-zinc-100">{m.title}</span>
                       <span className="block truncate text-sm text-zinc-500">{m.teams.join(', ')}{m.notes ? '' : ', no minutes yet'}</span>
                     </span>
                     <span className="hidden sm:block"><People names={m.attendees.map(memberName)} max={4} /></span>
@@ -253,15 +253,15 @@ export function MeetingDetail() {
       <PageHeader title={m.title} subtitle={`${new Date(m.date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}, ${m.teams.join(' and ')}. Actions are due by ${fmtDate(fri)}.`}
         action={canDelete ? <Button label="Delete meeting" icon={<Trash2 size={15} />} onClick={() => { if (window.confirm('Delete this meeting? Its actions stay on the team list.')) { remove('meetings', m.id); navigate('/meetings') } }} /> : null} />
       <div className="mb-5 flex flex-wrap items-center gap-2">
-        {m.attendees.map((pid) => <span key={pid} className="flex items-center gap-1.5 rounded-full bg-white/5 py-0.5 pl-0.5 pr-2.5 text-xs text-zinc-300"><Avatar name={memberName(pid)} size="h-6 w-6" /> {memberName(pid)}</span>)}
+        {m.attendees.map((pid) => <span key={pid} className="flex items-center gap-1.5 rounded bg-white/5 py-0.5 pl-0.5 pr-2.5 text-xs text-zinc-300"><Avatar name={memberName(pid)} size="h-6 w-6" /> {memberName(pid)}</span>)}
         <span className="ml-auto print:hidden"><Button label="Print or save PDF" icon={<Printer size={15} />} onClick={() => window.print()} /></span>
       </div>
 
       <div className="grid gap-5 xl:grid-cols-5">
         <div className="space-y-5 xl:col-span-3">
-          <section className="anim-item panel">
+          <section className="panel">
             <div className="px-5 pb-1 pt-4">
-              <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">1. Last week's actions</h2>
+              <h2 className="text-base font-semibold text-zinc-100">1. Last week's actions</h2>
               <p className="text-xs text-zinc-500">Go through these first. Mark each one done or missed, or carry it over to this week.</p>
             </div>
             {earlier.length
@@ -269,8 +269,8 @@ export function MeetingDetail() {
               : <p className="px-5 pb-5 pt-2 text-sm text-zinc-500">Nothing from an earlier {m.title}.</p>}
           </section>
 
-          <section className="anim-item panel p-5">
-            <h2 className="mb-3 font-display text-base font-bold tracking-tight text-zinc-100">2. Minutes</h2>
+          <section className="panel p-5">
+            <h2 className="mb-3 text-base font-semibold text-zinc-100">2. Minutes</h2>
             <label className="label" htmlFor="mt-agenda">Agenda</label>
             <textarea id="mt-agenda" rows={5} className="input mb-4" value={value('agenda')} onChange={(e) => setText((p) => ({ ...p, agenda: e.target.value }))} onBlur={() => saveText('agenda')} />
             <label className="label" htmlFor="mt-notes">Notes</label>
@@ -281,13 +281,13 @@ export function MeetingDetail() {
           </section>
         </div>
 
-        <section className="anim-item panel self-start xl:col-span-2">
+        <section className="panel self-start xl:col-span-2">
           <div className="flex flex-wrap items-start justify-between gap-2 px-5 pb-1 pt-4">
             <div>
-              <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">3. Actions for this week</h2>
+              <h2 className="text-base font-semibold text-zinc-100">3. Actions for this week</h2>
               <p className="text-xs text-zinc-500">Each one lands on its owner's Home and daily report.</p>
             </div>
-            <button className="btn-ghost h-8 px-2 text-xs" onClick={findActions}><Sparkles size={14} aria-hidden="true" /> Find actions in notes</button>
+            <button className="btn-ghost h-8 px-2 text-xs" onClick={findActions}>Find actions in notes</button>
           </div>
           {found && (
             <div className="mx-5 my-3 rounded-lg border border-dashed border-zinc-700 p-3">

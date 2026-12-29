@@ -134,7 +134,7 @@ async function keyboard() {
     await go('/issues'); const before = await page.locator('main tbody tr').count()
     await page.getByRole('group', { name: 'Status' }).getByRole('button').nth(3).focus(); await press('Enter'); const after = await page.locator('main tbody tr').count()
     await go('/students'); await page.getByRole('button', { name: 'Cards' }).focus(); await press('Enter')
-    return after > 0 && after < before && await page.locator('main .cover-host .card-open').count() > 0
+    return after > 0 && after < before && await page.locator('main .card-open').count() > 0
   })
   for (const [path, name] of [['/students', 'Import from Excel'], ['/projects', 'New project']]) {
     await step(`${name} opens, passes the checks and gives focus back`, async () => {
@@ -164,11 +164,11 @@ async function keyboard() {
     return await page.evaluate(() => `${document.activeElement.dataset.cell} ${document.activeElement.getAttribute('aria-pressed')}`) === `1-1 ${before !== 'true'}`
   })
   await step('animations can be paused', async () => {
-    await go('/'); await page.getByRole('button', { name: /Owner/ }).click(); await page.getByRole('button', { name: 'Pause animations' }).click()
+    await go('/mission'); await page.getByRole('button', { name: 'Pause animations' }).click()
     return page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getTiming().iterations === Infinity).length === 0)
   })
   await step('page has its own title and takes focus after a link', async () => {
-    await page.keyboard.press('Escape'); await page.getByRole('link', { name: 'Courses', exact: true }).focus(); await press('Enter'); await page.waitForTimeout(400)
+    await go('/content'); await page.getByRole('link', { name: 'Courses', exact: true }).focus(); await press('Enter'); await page.waitForTimeout(400)
     return await page.title() === 'Courses | UWR WorkHub' && await focused() === 'main'
   })
   await page.context().close()

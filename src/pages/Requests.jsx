@@ -1,7 +1,7 @@
 // Heads ask for access or for something new in WorkHub. The owner decides here; an approved access request works at once.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Check, KeyRound, Lightbulb, Pencil, Plus, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react'
+import { ArrowRight, Check, KeyRound, Lightbulb, Pencil, Plus, ShieldCheck, Trash2, X } from 'lucide-react'
 import { useStore } from '../data/store'
 import { AREAS, areaOf, levelMeans, levelName, levelOf } from '../data/areas'
 import { accessTitle, higherLevels } from '../data/requests'
@@ -16,7 +16,7 @@ const day = (iso) => (iso ? fmtDate(iso.slice(0, 10)) : '')
 const opensRecords = (r) => r.kind === 'access' && areaOf(r.area)?.records && (['work', 'manage'].includes(r.level) || (r.level === 'view' && r.area !== 'competitions'))
 
 const Steps = ({ g }) => <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-zinc-200">{g.steps.map((s) => <li key={s}>{s}</li>)}</ol>
-const BOX = 'rounded-lg bg-sun/20 p-3.5'
+const BOX = 'rounded-lg bg-zinc-800 p-3.5'
 
 /** While a head writes: what WorkHub already does that looks like it, with the steps. */
 function AlreadyThere({ guides, onAccess, onClose }) {
@@ -124,10 +124,10 @@ function Decide({ request: r, yes, onClose }) {
 }
 
 const About = ({ r }) => {
-  const Icon = r.kind === 'access' ? KeyRound : Sparkles
+  const Icon = r.kind === 'access' ? KeyRound : Plus
   return <span className="inline-flex items-center gap-1.5"><Icon size={14} aria-hidden="true" />{r.kind === 'access' ? 'Access' : r.area ? `New in ${areaOf(r.area)?.label}` : 'New in the app'}</span>
 }
-const Title = ({ children, n }) => <h2 className="mb-3 font-display text-xl font-bold tracking-tight">{children}<span className="ml-2 text-base text-zinc-500">{n}</span></h2>
+const Title = ({ children, n }) => <h2 className="mb-3 text-base font-semibold">{children}<span className="ml-2 text-sm font-normal text-zinc-500">{n}</span></h2>
 
 function OwnerView({ list }) {
   const { memberName, update, previewing } = useStore()
@@ -138,9 +138,9 @@ function OwnerView({ list }) {
     <section className="mb-8">
       <Title n={waiting.length}>Waiting for you</Title>
       {waiting.length ? <ul className="grid items-start gap-4 lg:grid-cols-2">{waiting.map((r) => (
-        <li key={r.id} className="anim-item panel flex flex-col gap-3 p-5">
+        <li key={r.id} className="panel flex flex-col gap-3 p-5">
           <div className="flex items-center gap-3 text-sm"><Avatar name={memberName(r.memberId)} size="h-9 w-9" /><span className="min-w-0 flex-1"><span className="block font-medium text-zinc-100">{memberName(r.memberId)}</span><span className="block text-xs text-zinc-500">{day(r.createdAt)}</span></span><span className="text-xs text-zinc-400"><About r={r} /></span></div>
-          <h3 className="font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{r.title}</h3>
+          <h3 className="text-base font-semibold leading-snug text-zinc-100">{r.title}</h3>
           {r.detail && <p className="whitespace-pre-line break-words text-sm text-zinc-300">{r.detail}</p>}
           <OwnerHint request={r} />
           <div className="flex gap-2"><button type="button" className="btn-primary" disabled={!!previewing} aria-label={`Approve ${r.title}`} onClick={() => setDeciding([r, true])}><Check size={16} aria-hidden="true" /> Approve</button><button type="button" className="btn-ghost" disabled={!!previewing} aria-label={`Decline ${r.title}`} onClick={() => setDeciding([r, false])}><X size={16} aria-hidden="true" /> Decline</button></div>
@@ -170,7 +170,7 @@ function MyRequests({ list, onEdit }) {
   return (
     <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">{list.map((r) => (
       <li key={r.id} className="grid gap-x-8 gap-y-4 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div className="min-w-0"><p className="text-xs text-zinc-500"><About r={r} /></p><h2 className="mt-1 font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{r.title}</h2>{r.detail && <p className="mt-1 whitespace-pre-line break-words text-sm text-zinc-400">{r.detail}</p>}
+        <div className="min-w-0"><p className="text-xs text-zinc-500"><About r={r} /></p><h2 className="mt-1 text-base font-semibold leading-snug text-zinc-100">{r.title}</h2>{r.detail && <p className="mt-1 whitespace-pre-line break-words text-sm text-zinc-400">{r.detail}</p>}
           {r.status === 'New' && <div className="mt-3 flex gap-2"><CardButton aria-label={`Change ${r.title}`} onClick={() => onEdit(r)}><Pencil size={14} aria-hidden="true" /> Change</CardButton><CardButton aria-label={`Withdraw ${r.title}`} onClick={() => remove('requests', r.id)}><Trash2 size={14} aria-hidden="true" /> Withdraw</CardButton></div>}</div>
         <div><PathLine label={`Progress of ${r.title}`} steps={steps(r)} />{r.answer && <p className="mt-3 whitespace-pre-line break-words rounded-md bg-zinc-800 px-3 py-2 text-sm text-zinc-200">Answer: {r.answer}</p>}</div>
       </li>))}</ul>

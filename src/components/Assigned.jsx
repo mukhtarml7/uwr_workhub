@@ -68,8 +68,8 @@ export function GivenToMe() {
   if (!mine.length) return null
   const left = mine.filter((a) => !a.doneAt).length
   return (
-    <section aria-labelledby="given-to-me" className="anim-item panel p-5">
-      <h2 id="given-to-me" className="font-display text-xl font-bold tracking-tight text-zinc-100">Assigned to you <span className="ml-1 text-base text-zinc-500">{left ? `${left} to do` : 'all done'}</span></h2>
+    <section aria-labelledby="given-to-me" className="panel p-5">
+      <h2 id="given-to-me" className="text-base font-semibold text-zinc-100">Assigned to you <span className="ml-1 text-sm font-normal text-zinc-500">{left ? `${left} to do` : 'all done'}</span></h2>
       <ul className="mt-2 divide-y divide-zinc-800">
         {mine.map((a) => (
           <li key={a.id} className="flex items-start gap-2 py-2.5">
@@ -102,9 +102,9 @@ export function GivenByMe() {
   const open = given.filter((a) => !a.doneAt).sort(byDue)
   const done = given.filter((a) => a.doneAt && Date.parse(a.doneAt) > weekAgo).sort((a, b) => b.doneAt.localeCompare(a.doneAt))
   return (
-    <section aria-labelledby="given-by-me" className="anim-item panel p-5">
+    <section aria-labelledby="given-by-me" className="panel p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="given-by-me" className="font-display text-xl font-bold tracking-tight text-zinc-100">You assigned <span className="ml-1 text-base text-zinc-500">{open.length} open</span></h2>
+        <h2 id="given-by-me" className="text-base font-semibold text-zinc-100">You assigned <span className="ml-1 text-sm font-normal text-zinc-500">{open.length} open</span></h2>
         {people.length > 0 && <button type="button" className="btn-primary" disabled={!!previewing} onClick={() => setForm({})}><UserPlus size={16} aria-hidden="true" /> Assign a to-do</button>}
       </div>
       {!open.length && !done.length && <p className="mt-2 text-sm text-zinc-500">Give someone a to-do. They get an alert, and you get one when it is done.</p>}

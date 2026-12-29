@@ -1,15 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import BlurText from '../components/reactbits/BlurText'
-import { openCreate } from '../components/CreateIssue'
-import { CheckCircle2, FileText, CalendarCheck, Circle, Sparkles, Plus, Search, Users, NotebookPen, BellRing } from 'lucide-react'
-import Circuit, { circuitHost } from '../components/Circuit'
-import Robot from '../components/Robot'
+import { CheckCircle2, CalendarCheck, Circle, BellRing } from 'lucide-react'
 import OpsToday from '../components/OpsToday'
 import HomeTiles from '../components/HomeTiles'
-import CountUp from '../components/reactbits/CountUp'
 import { useStore } from '../data/store'
 import { daysFromToday, dueLabel, fmtDate, today, mondayOf } from '../data/dates'
+import Circuit from '../components/Circuit'
 import { Avatar, Badge, EmptyState } from '../components/ui'
 import { CONTENT_STAGES } from '../data/constants'
 import { useOpenIssue } from '../components/issues'
@@ -60,16 +56,16 @@ function YourDay() {
   const week = tasks.filter((t) => t.assigneeId === me && t.type !== 'Epic' && ((t.due >= mon && t.due <= t0) || (t.status === 'Done' && (t.updatedAt || '').slice(0, 10) >= mon)))
   const weekDone = week.filter((t) => t.status === 'Done').length
   return (
-    <section className="anim-item panel p-5">
+    <section className="panel p-5">
       <div className="mb-4 flex items-center gap-4">
         <Ring done={weekDone} total={week.length} />
         <div>
-          <h2 className="font-display text-base font-bold tracking-tight text-zinc-100">Your day</h2>
+          <h2 className="text-base font-semibold text-zinc-100">Your day</h2>
           <p className="mt-0.5 text-xs text-zinc-500">{week.length ? `${weekDone} of ${week.length} of this week's issues done` : 'No issues due this week yet'}</p>
         </div>
       </div>
       {items.length === 0 ? (
-        <p className="flex items-center gap-2 rounded-lg bg-white/[0.03] px-3 py-3 text-sm text-zinc-500"><Sparkles size={15} className="text-amber-400" /> Nothing scheduled for you today.</p>
+        <p className="flex items-center gap-2 rounded-lg bg-white/[0.03] px-3 py-3 text-sm text-zinc-500">Nothing scheduled for you today.</p>
       ) : (
         <ol className="relative space-y-1 before:absolute before:bottom-2 before:left-[52px] before:top-2 before:w-px before:bg-zinc-700/70">
           {items.map((it) => {
@@ -90,40 +86,33 @@ function YourDay() {
   )
 }
 
-const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
-
-function Hero({ firstName, stats, calm }) {
+function Top({ firstName, stats }) {
   const view = useStore()
   const open = (to) => canSee(NAV_ITEMS.find((n) => n.to === to) || {}, view.myself)
   const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
   return (
-    <section {...circuitHost} className="board circuit-host theme-dark anim-item relative mb-5 overflow-hidden rounded-xl">
-      <Circuit className="opacity-90" />
-      <div className="relative flex items-center justify-between gap-8 px-6 pb-7 pt-7 sm:px-9 sm:pt-9">
-        <div className="min-w-0">
-          <p className="mb-2 text-sm text-board-muted">{date}</p>
-          <h1 className="sr-only">Home, {greeting().toLowerCase()} {firstName}</h1>
-          <div aria-hidden="true"><BlurText key={firstName} text={`${greeting()}, ${firstName}`} delay={70} animateBy="words" direction="top" className="font-display text-4xl font-bold tracking-tight sm:text-5xl" /></div>
-          <div className="mt-6 flex flex-wrap gap-2">
-            {view.can('classes')
-              ? <Link to="/sessions" className="board-btn board-btn-primary"><CalendarCheck size={15} /> Book a session</Link>
-              : <button onClick={() => openCreate()} className="board-btn board-btn-primary"><Plus size={15} /> New issue</button>}
-            <Link to="/daily" className="board-btn"><NotebookPen size={15} /> My day</Link>
-            {open('/students') ? <Link to="/students" className="board-btn"><Users size={15} /> Students</Link> : open('/courses') && <Link to="/courses" className="board-btn"><FileText size={15} /> Courses</Link>}
-            <button onClick={() => window.dispatchEvent(new Event('wh:palette'))} className="board-btn"><Search size={15} /> Search</button>
-          </div>
+    <header className="board theme-dark relative mb-5 overflow-hidden rounded-xl">
+      <Circuit />
+      <div className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-4 px-6 pb-5 pt-6">
+        <div>
+          <h1 className="text-2xl font-semibold text-board-type">{date}</h1>
+          <p className="mt-1 text-sm text-board-muted">{`Hello ${firstName}, this is your work for today.`}</p>
         </div>
-        <Robot size={168} happy={calm} className="hidden md:block" />
+        <div className="flex flex-wrap gap-2">
+          {open('/students') && <Link to="/students" className="btn border border-board-line bg-board-2 text-board-type hover:bg-board">Students</Link>}
+          <Link to="/daily" className="btn border border-board-line bg-board-2 text-board-type hover:bg-board">My day</Link>
+          {view.can('classes') && <Link to="/sessions" className="btn bg-sun text-on-sun hover:bg-sun-strong"><CalendarCheck size={15} /> Book a session</Link>}
+        </div>
       </div>
-      <nav aria-label="Today in numbers" className="relative grid grid-cols-2 border-t border-board-line bg-board-2/85 sm:grid-cols-4">
+      <nav aria-label="Today in numbers" className="relative grid grid-cols-2 border-t border-board-line bg-board sm:grid-cols-4">
         {stats.map((s) => (
-          <Link key={s.l} to={s.to} className="group flex items-baseline gap-3 px-6 py-4 transition-colors hover:bg-board-tint sm:px-9">
-            <span className={`board-figure text-3xl ${s.warn ? 'text-sun' : ''}`}><CountUp to={s.n} duration={0.8} /></span>
-            <span className="text-sm text-board-muted group-hover:text-board-type">{s.l}</span>
+          <Link key={s.l} to={s.to} className="flex items-baseline gap-2.5 px-6 py-3.5 transition-colors hover:bg-board-2">
+            <span className={`figure text-2xl ${s.warn ? 'text-sun' : 'text-board-type'}`}>{s.n}</span>
+            <span className="text-sm text-board-muted">{s.l}</span>
           </Link>
         ))}
       </nav>
-    </section>
+    </header>
   )
 }
 
@@ -136,20 +125,20 @@ function MissingReports() {
   const late = [...sessions, ...trials].filter((s) => (head || s.trainerId === me) && reportLate(s)).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start))
   if (!late.length && !open) return null
   return (
-    <section aria-labelledby="late-reports" className="mb-5 rounded-lg bg-sun px-5 py-4 text-on-sun">
-      <h2 id="late-reports" className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-inherit"><BellRing size={18} aria-hidden="true" /> {late.length} class {late.length === 1 ? 'report is' : 'reports are'} missing</h2>
-      <ul className="mt-2 divide-y divide-on-sun/20">
+    <section aria-labelledby="late-reports" className="panel mb-5 px-5 py-4">
+      <h2 id="late-reports" className="flex items-center gap-2 text-base font-semibold"><BellRing size={17} className="text-amber-400" aria-hidden="true" /> {late.length} class {late.length === 1 ? 'report is' : 'reports are'} missing</h2>
+      <ul className="mt-2 divide-y divide-zinc-700/70">
         {late.slice(0, 5).map((s) => {
           const student = s.childName ? `${s.childName} (trial)` : students.find((x) => x.id === s.studentId)?.name ?? 'Student'
           return (
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 text-sm">
               <span className="min-w-0"><strong className="font-semibold">{student}</strong>, {fmtDate(s.date)} at {s.start}{s.trainerId !== me && `, with ${memberName(s.trainerId)}`}</span>
-              <button className="min-h-6 rounded font-semibold underline underline-offset-4" aria-label={`Fill in the report for ${student}, ${fmtDate(s.date)}`} onClick={() => setOpen(s)}>Fill in the report</button>
+              <button className="min-h-6 rounded font-medium text-brand-400 hover:underline" aria-label={`Fill in the report for ${student}, ${fmtDate(s.date)}`} onClick={() => setOpen(s)}>Fill in the report</button>
             </li>
           )
         })}
       </ul>
-      {late.length > 5 && <Link to="/sessions" className="mt-1 inline-block text-sm font-semibold underline underline-offset-4">See all {late.length} on Sessions</Link>}
+      {late.length > 5 && <Link to="/sessions" className="mt-1 inline-block text-sm font-medium text-brand-400 hover:underline">See all {late.length} on Sessions</Link>}
       {open && (open.childName ? <TrialReport trial={open} onClose={() => setOpen(null)} /> : <SessionFeedback session={open} onClose={() => setOpen(null)} />)}
     </section>
   )
@@ -187,7 +176,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <Hero firstName={firstName} calm={overdue.length === 0} stats={[
+      <Top firstName={firstName} stats={[
         { n: sessionsToday, l: sessionsToday === 1 ? 'session today' : 'sessions today', to: canSee(NAV_ITEMS.find((n) => n.to === '/sessions'), view.myself) ? '/sessions' : '/calendar' },
         { n: dueToday, l: 'due today', to: '/issues' },
         { n: overdue.length, l: 'overdue', warn: overdue.length > 0, to: '/issues' },
@@ -200,8 +189,8 @@ export default function Dashboard() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-        <section className="anim-item panel p-5">
-          <h2 className="mb-4 font-display text-base font-bold tracking-tight text-zinc-100">Due in the next 7 days</h2>
+        <section className="panel p-5">
+          <h2 className="mb-4 text-base font-semibold text-zinc-100">Due in the next 7 days</h2>
           {dueSoon.length === 0 ? <EmptyState text="Nothing due this week." /> : (
             <ul>
               {dueSoon.map((t) => {
@@ -222,8 +211,8 @@ export default function Dashboard() {
           )}
         </section>
 
-        {isOps && <section className="anim-item panel p-5">
-          <h2 className="mb-4 font-display text-base font-bold tracking-tight text-zinc-100">Team workload</h2>
+        {isOps && <section className="panel p-5">
+          <h2 className="mb-4 text-base font-semibold text-zinc-100">Team workload</h2>
           <div className="space-y-1">
             {load.map((m) => {
               const total = m.tasks + m.sessions + m.content
@@ -254,8 +243,8 @@ export default function Dashboard() {
         </div>
         <div className="space-y-6">
           <YourDay />
-        {upcomingTraining.length > 0 && <section className="anim-item panel p-5">
-          <h2 className="mb-4 font-display text-base font-bold tracking-tight text-zinc-100">Upcoming workshops</h2>
+        {upcomingTraining.length > 0 && <section className="panel p-5">
+          <h2 className="mb-4 text-base font-semibold text-zinc-100">Upcoming workshops</h2>
           {(
             <ul className="space-y-3">
               {upcomingTraining.slice(0, 5).map((s) => (
@@ -271,8 +260,8 @@ export default function Dashboard() {
           )}
         </section>}
 
-        {delivery && view.sees('content') && content.length > 0 && <section className="anim-item panel p-5">
-          <h2 className="mb-4 font-display text-base font-bold tracking-tight text-zinc-100">Content pipeline</h2>
+        {delivery && view.sees('content') && content.length > 0 && <section className="panel p-5">
+          <h2 className="mb-4 text-base font-semibold text-zinc-100">Content pipeline</h2>
           <div className="space-y-2">
             {CONTENT_STAGES.map((stage) => {
               const n = content.filter((c) => c.stage === stage).length

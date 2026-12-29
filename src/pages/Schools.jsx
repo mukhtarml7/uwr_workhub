@@ -71,7 +71,7 @@ function PhotoPicker({ files, setFiles, disabled }) {
   return (
     <div><p className="label">Photos (optional)</p>
       <div className="flex flex-wrap items-center gap-2">
-        {files.map((f, i) => <span key={f.name + i} className="inline-flex min-h-7 max-w-56 items-center gap-1 rounded-full bg-zinc-800 pl-3 pr-1 text-xs text-zinc-200"><span className="truncate">{f.name}</span><button type="button" className="rounded-full p-1.5 hover:bg-white/10" aria-label={`Leave out ${f.name}`} onClick={() => setFiles(files.filter((_, k) => k !== i))}><X size={12} /></button></span>)}
+        {files.map((f, i) => <span key={f.name + i} className="inline-flex min-h-7 max-w-56 items-center gap-1 rounded bg-zinc-800 pl-3 pr-1 text-xs text-zinc-200"><span className="truncate">{f.name}</span><button type="button" className="rounded-full p-1.5 hover:bg-white/10" aria-label={`Leave out ${f.name}`} onClick={() => setFiles(files.filter((_, k) => k !== i))}><X size={12} /></button></span>)}
         <button type="button" disabled={disabled} className="btn-ghost h-9 border border-white/10 px-3 text-sm" onClick={() => input.current?.click()}><ImagePlus size={15} aria-hidden="true" /> Add photos</button>
         <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { const more = [...e.target.files]; e.target.value = ''; setFiles([...files, ...more]) }} />
       </div>
@@ -168,12 +168,12 @@ function Timetable({ list }) {
   return (<>
     <div className="mb-3 flex items-center gap-2">
       <button type="button" className="btn-ghost h-9 w-9 justify-center p-0" onClick={() => setWeek(addDaysIso(week, -7))} aria-label="Previous week"><ChevronLeft size={16} /></button>
-      <h2 className="font-display text-xl font-bold tracking-tight" aria-live="polite">{week === mondayOf(t0) ? 'This week' : `${fmtDate(week)} – ${fmtDate(addDaysIso(week, 6))}`}</h2>
+      <h2 className="text-base font-semibold" aria-live="polite">{week === mondayOf(t0) ? 'This week' : `${fmtDate(week)} – ${fmtDate(addDaysIso(week, 6))}`}</h2>
       <button type="button" className="btn-ghost h-9 w-9 justify-center p-0" onClick={() => setWeek(addDaysIso(week, 7))} aria-label="Next week"><ChevronRight size={16} /></button>
     </div>
     <ol className="panel grid auto-cols-fr divide-y divide-zinc-700/70 overflow-hidden lg:grid-flow-col lg:divide-x lg:divide-y-0">
       {shown.map(([name, d]) => (
-        <li key={d} className={`min-w-0 p-3 lg:min-h-56 ${d === t0 ? 'bg-sun/20' : ''}`}>
+        <li key={d} className={`min-w-0 p-3 lg:min-h-56 ${d === t0 ? 'bg-brand-500/[0.07]' : ''}`}>
           <p className="mb-2 flex items-baseline gap-1.5 text-sm text-zinc-500">{name}<span className="font-display text-lg font-bold text-zinc-100">{Number(d.slice(8))}</span>{d === t0 && <span className="text-xs">today</span>}</p>
           {on(d).length ? <ul className="space-y-2">{on(d).map((g) => { const [text, tone] = stateOf(g, d); return (
             <li key={g.id}><Link to={`/schools/${g.id}`} className="block rounded-md border-l-4 bg-zinc-800 p-2.5 transition-colors hover:bg-zinc-700" style={{ borderColor: tint(g.school) }}>
@@ -184,7 +184,7 @@ function Timetable({ list }) {
         </li>
       ))}
     </ol>
-    {rest.length > 0 && <section className="mt-6"><h2 className="mb-3 font-display text-xl font-bold tracking-tight">Not on this week</h2>
+    {rest.length > 0 && <section className="mt-6"><h2 className="mb-3 text-base font-semibold">Not on this week</h2>
       <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">{rest.map((g) => <li key={g.id}><Link to={`/schools/${g.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-sm hover:bg-white/[0.03]"><span className="min-w-48 flex-1"><span className="font-medium text-zinc-100">{g.name}</span><span className="text-zinc-500">, {g.school}</span></span><span className="text-zinc-500">{scheduleText(g) || 'No days set'}</span><Badge value={g.status} /></Link></li>)}</ul></section>}
   </>)
 }
@@ -197,9 +197,9 @@ function Programs({ list }) {
       {list.map((g) => {
         const last = lastPeriods(g.reportEvery).filter((d, i) => !i || (g.reportEvery === 'week' ? addDaysIso(d, 6) : `${d.slice(0, 7)}-31`) >= [g.startDate || '', (g.createdAt || '').slice(0, 10)].sort().at(-1)).reverse()
         return (
-          <li key={g.id} className="anim-item relative grid items-center gap-x-6 gap-y-3 p-5 transition-colors hover:bg-white/[0.03] lg:grid-cols-[minmax(0,1fr)_auto]">
-            <div className="flex min-w-0 items-center gap-4"><span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-on-sun" style={{ background: tint(g.school) }}><School size={22} /></span>
-              <div className="min-w-0"><Link to={`/schools/${g.id}`} className="card-open font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{g.school}</Link><p className="text-sm text-zinc-500">{[g.name, g.grades, g.trainerIds.map(memberName).join(' and ')].filter(Boolean).join(', ')}</p>{g.status !== 'Active' && <Badge value={g.status} />}</div></div>
+          <li key={g.id} className="relative grid items-center gap-x-6 gap-y-3 p-5 transition-colors hover:bg-white/[0.03] lg:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="flex min-w-0 items-center gap-4"><span aria-hidden="true" className="shrink-0 text-zinc-500"><School size={22} /></span>
+              <div className="min-w-0"><Link to={`/schools/${g.id}`} className="card-open text-base font-semibold leading-snug text-zinc-100">{g.school}</Link><p className="text-sm text-zinc-500">{[g.name, g.grades, g.trainerIds.map(memberName).join(' and ')].filter(Boolean).join(', ')}</p>{g.status !== 'Active' && <Badge value={g.status} />}</div></div>
             {g.status === 'Active' && <ol aria-label={`Latest reports, ${g.school}`} className="flex flex-wrap gap-2">{last.map((d, i) => { const ok = schoolLogs.some((l) => l.groupId === g.id && l.kind === g.reportEvery && l.date === d), now = i === last.length - 1; return (
               <li key={d} className={`flex min-w-24 items-center gap-2 rounded-md px-3 py-2 text-xs ${ok ? 'bg-emerald-500/15 text-emerald-400' : now ? 'bg-zinc-800 text-zinc-300' : 'bg-rose-500/10 text-rose-400'}`}>{ok ? <Check size={14} aria-hidden="true" /> : now ? <CalendarClock size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />}<span><span className="block font-medium">{g.reportEvery === 'week' ? fmtDate(d) : new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { month: 'short' })}</span>{ok ? 'Report in' : now ? 'Due now' : 'Missing'}</span></li>) })}</ol>}
           </li>
@@ -263,7 +263,7 @@ function Roster({ g, logs, mayEdit }) {
   const save = async (e) => { e.preventDefault(); if (await update('schoolGroups', g.id, { students: names(text) })) setText(null); else setProblem('That did not save. Try again.') }
   return (
     <section className="panel p-5">
-      <div className="flex items-center justify-between gap-2"><h2 className="font-display text-lg font-bold tracking-tight text-zinc-100">{all.length ? 'Attendance' : 'Students'} <span className="text-base text-zinc-500">{g.students.length}</span></h2>{mayEdit && text === null && <button type="button" className="btn-ghost h-8 px-2 text-xs print:hidden" onClick={() => setText(g.students.join('\n'))}><Pencil size={13} aria-hidden="true" /> Edit list</button>}</div>
+      <div className="flex items-center justify-between gap-2"><h2 className="text-base font-semibold text-zinc-100">{all.length ? 'Attendance' : 'Students'} <span className="text-base text-zinc-500">{g.students.length}</span></h2>{mayEdit && text === null && <button type="button" className="btn-ghost h-8 px-2 text-xs print:hidden" onClick={() => setText(g.students.join('\n'))}><Pencil size={13} aria-hidden="true" /> Edit list</button>}</div>
       {text !== null ? <form onSubmit={save} className="mt-3 space-y-2"><label className="label" htmlFor="ro-names">One name per line</label><textarea id="ro-names" rows={10} className="input" value={text} onChange={(e) => setText(e.target.value)} />{problem && <Problem>{problem}</Problem>}<div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={() => setText(null)}>Cancel</button><button type="submit" className="btn-primary">Save list</button></div></form>
         : all.length ? (
           <div tabIndex={0} role="region" aria-label="Attendance sheet" className="mt-3 overflow-x-auto">
@@ -311,7 +311,7 @@ export function SchoolDetail() {
         {activity && <Roster g={g} logs={logs} mayEdit={runs || mine} />}
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <section className="panel p-5">
-            <h2 className="font-display text-lg font-bold tracking-tight text-zinc-100">{activity ? 'Sessions' : 'Weekly and monthly reports'} <span className="text-base text-zinc-500">{logs.length}</span></h2>
+            <h2 className="text-base font-semibold text-zinc-100">{activity ? 'Sessions' : 'Weekly and monthly reports'} <span className="text-base text-zinc-500">{logs.length}</span></h2>
             {logs.length ? <ul className="divide-y divide-zinc-800">{logs.map((l) => <Report key={l.id} l={l} onEdit={setOpenLog} />)}</ul> : <p className="mt-2 text-sm text-zinc-500">No reports yet.</p>}
           </section>
           <Materials owner={{ groupId: g.id }} mayAdd={(runs || mine) && !previewing} />

@@ -17,24 +17,24 @@ const ago = (iso) => {
   return `${Math.round(m / 1440)}d ago`
 }
 
-/** What kind of thing sets the rule off, as a coloured tile. */
-const KIND = { task: [CircleCheckBig, '#8ccbf5'], lead: [PhoneCall, '#ffcf45'], session: [CalendarDays, '#8fe0b8'], person: [FileText, '#c3b3f5'] }
+/** What kind of thing sets the rule off. */
+const KIND = { task: CircleCheckBig, lead: PhoneCall, session: CalendarDays, person: FileText }
 
 const DO = { notify: Bell, close_subtasks: CircleCheckBig, set_status: ArrowRightLeft, assign: UserRoundCheck, comment: MessageSquareText, create_task: Plus }
 function RuleRow({ rule, onEdit }) {
   const { update, remove, memberName, projects } = useStore()
   const projectName = (id) => projects.find((p) => p.id === id)?.name ?? 'a project'
   const { when, then } = describe(rule, { memberName, projectName })
-  const [Icon, ground] = KIND[TRIGGERS[rule.trigger]?.kind] || [Zap, '#ffab7a']
+  const Icon = KIND[TRIGGERS[rule.trigger]?.kind] || Zap
   const Do = DO[rule.action] || Zap
   return (
-    <li className="anim-item grid items-center gap-x-5 gap-y-3 px-5 py-4 lg:grid-cols-[3rem_minmax(0,1fr)_auto]">
+    <li className="grid items-center gap-x-5 gap-y-3 px-5 py-4 lg:grid-cols-[3rem_minmax(0,1fr)_auto]">
       <Switch label={`${rule.name || 'Automation'}, on or off`} isLabelHidden value={!!rule.enabled} onChange={(v) => update('automations', rule.id, { enabled: v })} />
       <div className="min-w-0">
         <p className="font-medium text-zinc-100">{rule.name || `${when}, ${then}`}</p>
         <div className={`mt-2 flex flex-col gap-1 text-sm sm:flex-row sm:items-stretch ${rule.enabled ? '' : 'grayscale'}`}>
-          <p className="flex flex-1 items-center gap-2.5 rounded-md px-3 py-2 text-on-sun" style={{ background: ground }}><Icon size={17} aria-hidden="true" className="shrink-0" />{when}</p>
-          <span aria-hidden="true" className="mx-auto h-3 w-1 bg-zinc-600 sm:my-auto sm:h-1 sm:w-6" />
+          <p className="flex flex-1 items-center gap-2.5 rounded-md border border-zinc-700 px-3 py-2 text-zinc-200"><Icon size={17} aria-hidden="true" className="shrink-0" />{when}</p>
+          <span aria-hidden="true" className="mx-auto h-3 w-px bg-zinc-600 sm:my-auto sm:h-px sm:w-6" />
           <p className="flex flex-1 items-center gap-2.5 rounded-md bg-zinc-800 px-3 py-2 text-zinc-200"><Do size={17} aria-hidden="true" className="shrink-0" />{then}</p>
         </div>
       </div>
@@ -122,7 +122,7 @@ function Builder({ rule, onClose }) {
               {who.filter((w) => members.some((m) => m.id === w)).length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {who.filter((w) => members.some((m) => m.id === w)).map((w) => (
-                    <button type="button" key={w} onClick={() => toggleWho(w)} className="rounded-full bg-white/[0.06] px-2.5 py-1 text-xs text-zinc-300 hover:bg-white/10" aria-label={`Remove ${memberName(w)}`}>{memberName(w)} ×</button>
+                    <button type="button" key={w} onClick={() => toggleWho(w)} className="rounded bg-white/[0.06] px-2.5 py-1 text-xs text-zinc-300 hover:bg-white/10" aria-label={`Remove ${memberName(w)}`}>{memberName(w)} ×</button>
                   ))}
                 </div>
               )}
@@ -173,7 +173,7 @@ export default function Automations() {
 
   return (
     <>
-      <PageHeader title="Automations" subtitle={`Simple rules: when something happens, WorkHub does the next step for you. ${on} of ${automations.length} switched on. Alerts appear in the Inbox.`}
+      <PageHeader title="Automations" subtitle={`${on} of ${automations.length} switched on. Alerts appear in the Inbox.`}
         action={(
           <div className="flex flex-wrap items-center gap-2">
             <Button label="Run checks now" icon={<Play size={15} />} isLoading={running} onClick={runNow} />
@@ -184,7 +184,7 @@ export default function Automations() {
 
       {[['Switched on', automations.filter((a) => a.enabled)], ['Switched off', automations.filter((a) => !a.enabled)]].map(([title, list]) => list.length > 0 && (
         <section key={title} className="mb-6">
-          <h2 className="mb-3 font-display text-xl font-bold tracking-tight">{title}<span className="ml-2 text-base text-zinc-500">{list.length}</span></h2>
+          <h2 className="mb-3 text-base font-semibold">{title}<span className="ml-2 text-sm font-normal text-zinc-500">{list.length}</span></h2>
           <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">{[...list].sort((a, b) => !!b.preset - !!a.preset).map((r) => <RuleRow key={r.id} rule={r} onEdit={setEditing} />)}</ul>
         </section>
       ))}

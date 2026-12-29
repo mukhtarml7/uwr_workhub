@@ -2,8 +2,7 @@
 // No AI service is behind it, because Mukhtar wants no paid AI.
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { RotateCcw, SendHorizontal, X } from 'lucide-react'
-import Robot from './Robot'
+import { MessageCircleQuestion, RotateCcw, SendHorizontal, X } from 'lucide-react'
 import { useStore } from '../data/store'
 import { areaOf } from '../data/areas'
 import { search } from '../data/ask'
@@ -46,9 +45,8 @@ const answerTo = (question, page, m) => {
 
 const STARTERS = ['Book a class', 'Fill in a class report with feedback', 'Free trials', 'Add an enquiry', 'Plan posts', 'Find teaching files', 'Start a project', 'Give a task to someone', 'Own to-do list with subtasks', 'End-of-day report', 'Meeting minutes and actions']
 
-const Choices = ({ titles, onAsk }) => <ul className="flex flex-col items-start gap-2">{titles.map((t) => <li key={t}><button type="button" onClick={() => onAsk(t)} className="min-h-8 rounded-full bg-zinc-800 px-3.5 py-1.5 text-left text-sm text-zinc-100 transition-colors hover:bg-zinc-700">{t}</button></li>)}</ul>
+const Choices = ({ titles, onAsk }) => <ul className="flex flex-col items-start gap-2">{titles.map((t) => <li key={t}><button type="button" onClick={() => onAsk(t)} className="min-h-8 rounded-md border border-zinc-700 px-3 py-1.5 text-left text-sm text-zinc-100 transition-colors hover:bg-zinc-800">{t}</button></li>)}</ul>
 
-// It sits above the badge that Netlify puts in the bottom right corner of the live site.
 export default function AskWorkHub() {
   const { myself, previewing } = useStore()
   const { pathname } = useLocation()
@@ -75,17 +73,16 @@ export default function AskWorkHub() {
 
   return (
     <div className="print:hidden">
-      <button ref={opener} type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={`fixed bottom-16 right-5 z-30 flex h-14 items-center gap-2 rounded-full bg-board py-1.5 pl-2 pr-5 font-display text-base font-bold text-board-type shadow-xl transition-transform hover:-translate-y-0.5 ${open ? 'max-sm:hidden' : ''}`}>
-        <Robot size={40} /> Ask
+      <button ref={opener} type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Ask" title="Ask how to do something" className="btn-ghost px-2.5">
+        <MessageCircleQuestion size={18} aria-hidden="true" /><span className="hidden sm:inline">Ask</span>
       </button>
       {open && (
         <section role="dialog" aria-label="Ask WorkHub" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }}
-          className="anim-pop panel fixed inset-x-3 bottom-14 z-40 flex h-[min(36rem,calc(100dvh-8rem))] flex-col overflow-hidden shadow-xl sm:inset-x-auto sm:bottom-32 sm:h-[min(36rem,calc(100dvh-13rem))] sm:right-5 sm:w-[25rem]">
-          <header className="flex items-center gap-2 bg-board px-4 py-3 text-board-type">
-            <Robot size={32} />
-            <h2 className="flex-1 font-display text-lg font-bold tracking-tight text-inherit">Ask WorkHub</h2>
-            {chat.length > 0 && <button type="button" onClick={clear} aria-label="Start again" className="rounded-md p-2 hover:bg-white/10"><RotateCcw size={16} /></button>}
-            <button type="button" onClick={close} aria-label="Close Ask WorkHub" className="rounded-md p-2 hover:bg-white/10"><X size={18} /></button>
+          className="anim-pop panel fixed inset-x-3 top-16 z-40 flex h-[min(36rem,calc(100dvh-8rem))] flex-col overflow-hidden shadow-xl sm:inset-x-auto sm:right-6 sm:w-[25rem]">
+          <header className="flex items-center gap-1 border-b border-zinc-700 py-2 pl-4 pr-2">
+            <h2 className="flex-1 text-base font-semibold">Ask WorkHub</h2>
+            {chat.length > 0 && <button type="button" onClick={clear} aria-label="Start again" className="rounded-md p-2 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100"><RotateCcw size={16} /></button>}
+            <button type="button" onClick={close} aria-label="Close Ask WorkHub" className="rounded-md p-2 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100"><X size={18} /></button>
           </header>
           <div className="flex-1 overflow-y-auto p-4 text-sm leading-relaxed text-zinc-200" tabIndex={0} role="region" aria-label="Questions and answers">
             <p>What do you want to do? Write it in your own words and I’ll show you the steps.</p>
@@ -93,7 +90,7 @@ export default function AskWorkHub() {
             <div role="log" aria-label="Chat" className="mt-4 space-y-4">
               {chat.map((m, i) => (
                 <div key={i} ref={i === chat.length - 1 ? end : null} className="scroll-mt-3 space-y-3">
-                  <p className="ml-auto w-fit max-w-[85%] whitespace-pre-line break-words rounded-lg bg-sun px-3.5 py-2 text-on-sun"><span className="sr-only">You: </span>{m.q}</p>
+                  <p className="ml-auto w-fit max-w-[85%] whitespace-pre-line break-words rounded-lg bg-brand-500/10 px-3 py-2 text-zinc-100"><span className="sr-only">You: </span>{m.q}</p>
                   <div className="space-y-2 break-words"><span className="sr-only">WorkHub: </span><Answer text={m.text} onGo={onGo} /></div>
                   {m.more.length > 0 && <div><p className="mb-1.5 text-xs text-zinc-500">{m.text.startsWith('**') ? 'You can also ask' : 'Press the one you mean'}</p><Choices titles={m.more} onAsk={ask} /></div>}
                 </div>

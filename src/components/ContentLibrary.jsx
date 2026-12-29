@@ -2,7 +2,6 @@
 // It looks and moves like the Courses page: course folders are cards with a drawn cover, files are cards with a picture of their kind.
 // The database holds names and links only. Google still decides who can open each file.
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft, ChevronRight, ExternalLink, Folder, FolderPlus, Loader2, RefreshCw, Search, Unplug } from 'lucide-react'
 import { useStore } from '../data/store'
 import { supabase } from '../data/supabase'
@@ -10,15 +9,14 @@ import { connectGoogle, contentCall, takeGoogleResult } from '../data/google'
 import { fmtDate } from '../data/dates'
 import { DEMO_FILES, DEMO_SOURCES } from '../data/demoContent'
 import { LEVELS, kindOfName } from '../data/courseArt'
-import CourseCover, { coverGround, coverInk } from './CourseCover'
-import { FileArt, FolderArt, fileKind, shelfGround } from './FileArt'
+import CourseCover from './CourseCover'
+import { FileArt, FolderArt, fileKind } from './FileArt'
 import { useOpenParam } from './useOpenParam'
-import { EmptyState, Modal, Pills } from './ui'
+import { EmptyState, Modal, PageHeader, Pills } from './ui'
 
 const PAGE = 48
 const VIEW_KEY = 'wh-content-view'
 const NONE = []
-const EASE = [0.16, 1, 0.3, 1]
 const some = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })
 
@@ -54,13 +52,7 @@ function indexFiles(rows, sources) {
   return { byId, trail, kindOf, files: (id) => (kids.get(id) || NONE).filter((f) => !f.is_folder), folders: (id) => (kids.get(id) || NONE).filter((f) => f.is_folder), count: (id) => count.get(id) || 0 }
 }
 
-/** Cards slide to their new place when the list is filtered, and come in one after another when a folder opens. */
-const Item = ({ i, children }) => (
-  <motion.li layout initial={{ opacity: 0, y: 18, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.34, ease: EASE, delay: Math.min(i, 10) * 0.03 } }} exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.18 } }} transition={{ duration: 0.3, ease: EASE }}>
-    {children}
-  </motion.li>
-)
-const CARD = 'cover-host panel flex h-full w-full flex-col text-left transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[var(--shadow-stock-lift)]'
+const CARD = 'lift panel flex h-full w-full flex-col text-left'
 const GRID = 'mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
 
 function FolderCover({ f, ix, className, align }) {
@@ -78,7 +70,7 @@ function FolderCard({ f, ix, small, where, onOpen }) {
         {session && <span aria-hidden="true" className="absolute bottom-3 left-3 flex h-11 min-w-11 items-center justify-center rounded-md bg-zinc-900 px-2 font-display text-xl font-bold text-zinc-100">{session}</span>}
       </span>
       <span className="flex w-full flex-1 flex-col gap-1 p-4">
-        <span className="break-words font-display text-lg font-bold leading-snug tracking-tight text-zinc-100">{f.name}</span>
+        <span className="break-words text-base font-semibold leading-snug text-zinc-100">{f.name}</span>
         {where && <span className="text-sm text-zinc-500">{where}</span>}
         <span className="mt-auto flex items-center gap-1.5 pt-2 text-xs text-zinc-400"><Folder size={13} aria-hidden="true" />{[some(ix.count(f.id), 'file'), inside > 0 && some(inside, 'folder')].filter(Boolean).join(', ')}</span>
       </span>
@@ -129,14 +121,14 @@ function Files({ files, title, view, setView, where, onOpen }) {
   return (
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-xl font-bold tracking-tight">{title}</h2>
+        <h2 className="text-base font-semibold">{title}</h2>
         <div className="flex max-w-full flex-wrap items-center gap-3">
         {files.length > 6 && kinds.length > 1 && <Pills label="Kind of file" value={picked} onChange={setKind} options={[['', 'All', files.length], ...kinds.map((k) => [k, k, files.filter((f) => fileKind(f.mime).label === k).length])]} />}
         <Pills label="Show files as" value={view} onChange={setView} options={[['cards', 'Cards'], ['list', 'List']]} />
         </div>
       </div>
       {view === 'list' ? <ul className="panel mb-6 divide-y divide-zinc-700/70">{list.slice(0, shown).map((f) => <li key={f.id}><FileRow f={f} where={where?.(f)} onOpen={onOpen} /></li>)}</ul> : (
-        <ul className={GRID}><AnimatePresence mode="popLayout">{list.slice(0, shown).map((f, i) => <Item key={f.id} i={i}><FileCard f={f} where={where?.(f)} onOpen={onOpen} /></Item>)}</AnimatePresence></ul>
+        <ul className={GRID}>{list.slice(0, shown).map((f) => <li key={f.id}><FileCard f={f} where={where?.(f)} onOpen={onOpen} /></li>)}</ul>
       )}
       {list.length > shown && <button className="btn-ghost mb-8" onClick={() => setShown((n) => n + PAGE)}>Show {Math.min(PAGE, list.length - shown)} more of {list.length}</button>}
     </section>
@@ -144,7 +136,7 @@ function Files({ files, title, view, setView, where, onOpen }) {
 }
 
 const Loading = () => <p role="status" className="flex items-center gap-2 text-sm text-zinc-500"><Loader2 size={15} className="animate-spin" /> Loading the library</p>
-const Folders = ({ id, children }) => <ul key={id} className={GRID}><AnimatePresence mode="popLayout">{children}</AnimatePresence></ul>
+const Folders = ({ id, children }) => <ul key={id} className={GRID}>{children}</ul>
 
 export default function ContentLibrary() {
   const { live, isContent, members, me, previewing } = useStore()
@@ -232,12 +224,12 @@ export default function ContentLibrary() {
   const tabs = !here && !find && groups.length > 1
 
   const home = () => {
-    if (!only) return <Folders id="sources">{sources.map((s, i) => <Item key={s.id} i={i}><FolderCard f={ix.byId.get(s.folder_id)} ix={ix} onOpen={go} /></Item>)}</Folders>
+    if (!only) return <Folders id="sources">{sources.map((s) => <li key={s.id}><FolderCard f={ix.byId.get(s.folder_id)} ix={ix} onOpen={go} /></li>)}</Folders>
     const cards = [...groups.filter((g) => !on || g === on).flatMap((g) => ix.folders(g.id).map((f) => [f, g])), ...(on ? NONE : top.filter((f) => !groups.includes(f)).map((f) => [f, null]))]
     const loose = [...(on ? NONE : ix.files(only.folder_id)), ...groups.filter((g) => !on || g === on).flatMap((g) => ix.files(g.id))]
     return (
       <>
-        {cards.length > 0 && <Folders id="home">{cards.map(([f, g], i) => <Item key={f.id} i={i}><FolderCard f={f} ix={ix} where={[ix.kindOf(f)?.label, g && label(g)].filter(Boolean).join(', ')} onOpen={go} /></Item>)}</Folders>}
+        {cards.length > 0 && <Folders id="home">{cards.map(([f, g]) => <li key={f.id}><FolderCard f={f} ix={ix} where={[ix.kindOf(f)?.label, g && label(g)].filter(Boolean).join(', ')} onOpen={go} /></li>)}</Folders>}
         <Files key={group} files={loose} title={cards.length ? 'Other files' : 'Files'} view={view} setView={setView} onOpen={setOpen} />
         {!cards.length && !loose.length && <EmptyState text="This folder is empty." />}
       </>
@@ -247,7 +239,7 @@ export default function ContentLibrary() {
     const folders = ix.folders(here.id), files = ix.files(here.id)
     return (
       <>
-        {folders.length > 0 && <Folders id={here.id}>{folders.map((f, i) => <Item key={f.id} i={i}><FolderCard f={f} ix={ix} small={folders.length > 6} onOpen={go} /></Item>)}</Folders>}
+        {folders.length > 0 && <Folders id={here.id}>{folders.map((f) => <li key={f.id}><FolderCard f={f} ix={ix} small={folders.length > 6} onOpen={go} /></li>)}</Folders>}
         <Files key={here.id} files={files} title={folders.length ? 'Files in this folder' : 'Files'} view={view} setView={setView} onOpen={setOpen} />
         {!folders.length && !files.length && <EmptyState text="This folder is empty." />}
       </>
@@ -258,28 +250,22 @@ export default function ContentLibrary() {
     return (
       <>
         <p role="status" className="mb-4 text-sm text-zinc-400">{hits.length ? `${[folders.length && some(folders.length, 'folder'), files.length && some(files.length, 'file')].filter(Boolean).join(' and ')} with “${q.trim()}”` : ''}</p>
-        {folders.length > 0 && <Folders id="find">{folders.slice(0, 12).map((f, i) => <Item key={f.id} i={i}><FolderCard f={f} ix={ix} small where={whereIs(f)} onOpen={go} /></Item>)}</Folders>}
+        {folders.length > 0 && <Folders id="find">{folders.slice(0, 12).map((f) => <li key={f.id}><FolderCard f={f} ix={ix} small where={whereIs(f)} onOpen={go} /></li>)}</Folders>}
         <Files files={files} title="Files" view={view} setView={setView} where={whereIs} onOpen={setOpen} />
         {!hits.length && <EmptyState text="No files match. Try fewer or shorter words." />}
       </>
     )
   }
-  const ground = here && (ix.kindOf(here) ? coverGround(here, ix.kindOf(here).key) : shelfGround(here.name))
-  const ink = here && (ix.kindOf(here) ? coverInk(here, ix.kindOf(here).key) : '#ffffff')
   const source = here ? trail[0]?.source : only
 
   return (
     <>
       {here && <>
         <button className="btn-ghost -ml-3 mb-2" onClick={() => { setQ(''); if (trail.length > (only ? 2 : 1)) go(trail[trail.length - 2].id); else setFolderId('') }}><ArrowLeft size={15} aria-hidden="true" /> {trail.length > (only ? 2 : 1) ? trail[trail.length - 2].name : 'All content'}</button>
-        <header key={here.id} className="cover-host anim-item relative mb-5 overflow-hidden rounded-xl" style={{ background: ground, color: ink }}>
-          <FolderCover f={here} ix={ix} align="xMaxYMid" className="h-32 md:absolute md:inset-y-0 md:right-0 md:h-auto md:w-[46%]" />
-          <div className="relative flex flex-col justify-end px-6 py-6 sm:px-9 md:min-h-48 md:w-[58%]">
-            {ix.kindOf(here) && <p className="text-sm font-medium text-inherit">{ix.kindOf(here).label}</p>}
-            <h1 className="mt-1 break-words font-display text-3xl font-bold leading-[1.08] tracking-tight text-balance text-inherit sm:text-4xl">{here.name}</h1>
-            <p className="mt-2 text-sm text-inherit">{[some(ix.count(here.id), 'file'), ix.folders(here.id).length > 0 && some(ix.folders(here.id).length, 'folder')].filter(Boolean).join(', ')}</p>
-          </div>
-        </header>
+        <div className="flex gap-5">
+          <FolderCover f={here} ix={ix} className="mb-5 hidden h-16 w-28 shrink-0 rounded-md sm:block" />
+          <PageHeader title={here.name} subtitle={[ix.kindOf(here)?.label, some(ix.count(here.id), 'file'), ix.folders(here.id).length > 0 && some(ix.folders(here.id).length, 'folder')].filter(Boolean).join(', ')} />
+        </div>
         {trail.length > 2 && <nav aria-label="Folder" className="mb-4 flex flex-wrap items-center gap-1 text-sm">
           {trail.slice(only ? 1 : 0, -1).map((p) => <span key={p.id} className="flex items-center gap-1"><button className="rounded px-1 py-1 text-zinc-400 hover:underline" onClick={() => go(p.id)}>{p.name}</button><ChevronRight size={14} aria-hidden="true" className="text-zinc-500" /></span>)}
           <span aria-current="page" className="px-1 text-zinc-300">{here.name}</span>
@@ -289,7 +275,7 @@ export default function ContentLibrary() {
         <label className="relative min-w-52 flex-1 sm:max-w-xs">
           <span className="sr-only">Search all files</span>
           <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
-          <input aria-label="Search all files" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search all files" className="input h-10 rounded-full pl-10" />
+          <input aria-label="Search all files" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search all files" className="input h-10 pl-10" />
         </label>
         {tabs && <Pills label="Level" value={on?.id ?? ''} onChange={setGroup} options={[['', 'All', allCards], ...groups.map((g) => [g.id, label(g), ix.folders(g.id).length])]} />}
         {!here && <span className="flex flex-wrap items-center gap-2 lg:ml-auto">
@@ -302,9 +288,9 @@ export default function ContentLibrary() {
 
       {!sources.length ? (
         <div className="panel flex flex-col items-start gap-4 p-6">
-          <span className="flex h-14 w-14 items-center justify-center rounded-md text-on-sun" style={{ background: '#ffcf45' }}><FolderPlus size={26} aria-hidden="true" /></span>
+          <span className="flex h-14 w-14 items-center justify-center rounded-md bg-zinc-800 text-zinc-400"><FolderPlus size={26} aria-hidden="true" /></span>
           <div className="max-w-xl">
-            <h2 className="font-display text-xl font-bold tracking-tight">Bring your Drive content here</h2>
+            <h2 className="text-base font-semibold">Bring your Drive content here</h2>
             <p className="mt-1 text-sm text-zinc-400">{manage ? 'Choose the Google Drive folder that holds your teaching content. Everyone who teaches can then browse, search and open it from this page.' : 'The head of content has not added the Drive folder yet.'}</p>
           </div>
           {manage && <button className="btn-primary" onClick={() => setAdding(true)}><FolderPlus size={16} /> Add Drive folder</button>}

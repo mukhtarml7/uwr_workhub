@@ -28,7 +28,7 @@ export const CONTENT_TYPES = ['Curriculum', 'Lesson plan', 'Video', 'Worksheet',
 const VARIANT = { gray: 'neutral', blue: 'info', green: 'success', amber: 'warning', red: 'error', violet: 'purple' }
 const T = (t) => ({ variant: VARIANT[t] })
 
-export const PRIORITY_STYLE = { Low: T('gray'), Medium: T('blue'), High: T('amber'), Urgent: T('red') }
+export const PRIORITY_STYLE = { Low: T('gray'), Medium: T('gray'), High: T('amber'), Urgent: T('red') }
 
 export const STATUS_STYLE = {
   Planning: T('gray'), Active: T('green'), 'On hold': T('amber'), Completed: T('blue'),

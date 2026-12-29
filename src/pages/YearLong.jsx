@@ -48,9 +48,9 @@ export default function YearLong() {
             const on = all.filter((x) => x.row.planId === p.id && ['Active', 'Paused'].includes(x.row.status))
             const at = (id) => on.filter((x) => (x.st.now || x.st.next)?.id === id).map((x) => x.s.name)
             return (
-              <li key={p.id} className="anim-item panel p-5">
+              <li key={p.id} className="panel p-5">
                 <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0"><h2 className="font-display text-xl font-bold leading-snug tracking-tight text-zinc-100">{p.name}</h2><p className="text-sm text-zinc-500">{[p.audience, `${p.courseIds.length} courses`, `${on.length} ${on.length === 1 ? 'student' : 'students'} now`].filter(Boolean).join(', ')}</p>{p.note && <p className="mt-1 text-sm text-zinc-400">{p.note}</p>}</div>
+                  <div className="min-w-0"><h2 className="text-base font-semibold leading-snug text-zinc-100">{p.name}</h2><p className="text-sm text-zinc-500">{[p.audience, `${p.courseIds.length} courses`, `${on.length} ${on.length === 1 ? 'student' : 'students'} now`].filter(Boolean).join(', ')}</p>{p.note && <p className="mt-1 text-sm text-zinc-400">{p.note}</p>}</div>
                   <div className="flex flex-wrap gap-2">
                     {on.length > 0 && <CardButton onClick={() => { setPlan(p.id); setShow('current'); setParams({}) }} aria-label={`See students on ${p.name}`}>See students</CardButton>}
                     {runs && <><CardButton onClick={() => setPutting({ planId: p.id })} aria-label={`Add students to ${p.name}`}><UserPlus size={14} /> Add students</CardButton><CardButton onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`}><Pencil size={14} /> Edit</CardButton></>}
@@ -64,7 +64,7 @@ export default function YearLong() {
       ) : rows.length === 0 ? <EmptyState text={show === 'need' ? 'Nobody is waiting for the next course.' : runs ? 'No students here yet. Press Add students.' : 'No students here yet.'} /> : (
         <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">
           {rows.map(({ row, s, st }) => (
-            <li key={row.id} className="anim-item grid gap-x-6 gap-y-4 p-5 xl:grid-cols-[13rem_minmax(0,1fr)_auto]">
+            <li key={row.id} className="grid gap-x-6 gap-y-4 p-5 xl:grid-cols-[13rem_minmax(0,1fr)_auto]">
               <div className="flex min-w-0 items-start gap-3">
                 <Avatar name={s.name} size="h-10 w-10" />
                 <div className="min-w-0"><Link to={`/students/${s.id}`} className="block font-display text-base font-bold leading-snug tracking-tight text-zinc-100 hover:underline">{s.name}</Link>

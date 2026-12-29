@@ -4,7 +4,6 @@ import { useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, CalendarPlus, AlertCircle, Plus } from 'lucide-react'
 import { useStore } from '../data/store'
 import { Avatar, Badge, PageHeader } from '../components/ui'
-import CourseCover from '../components/CourseCover'
 import { BookSession, SessionFeedback, BookingAlert } from '../components/SessionDialogs'
 import { BookTrial, TrialCard, TrialReport, TrialRequests } from '../components/TrialDialogs'
 import { SessionDetails, TrialDetails } from '../components/SessionDetails'
@@ -45,11 +44,10 @@ export default function Sessions() {
     const canLog = runs || x.trainerId === me
     const c = courseOf(x)
     return (
-      <div className={`cover-host lift relative cursor-pointer overflow-hidden rounded-lg bg-zinc-900 text-xs shadow-[var(--shadow-stock)] ${due ? 'ring-2 ring-amber-500' : ''}`}>
-        {c && <CourseCover course={c} className="h-14" />}
+      <div className={`lift relative cursor-pointer rounded-lg bg-zinc-900 text-xs shadow-[var(--shadow-stock)] ${due ? 'ring-1 ring-amber-500' : ''}`}>
         <div className="p-3">
           <div className="flex flex-wrap items-center justify-between gap-1"><span className="font-semibold tabular-nums text-zinc-200">{x.start}–{x.end}</span>{x.status !== 'Scheduled' && <Badge value={x.status} />}</div>
-          <button type="button" onClick={() => openIt(x.id)} className="mt-1 block w-full truncate text-left font-display text-base font-bold tracking-tight text-zinc-100 after:absolute after:inset-0 after:rounded-lg hover:underline">{name(x.studentId)}<span className="sr-only">, open the class</span></button>
+          <button type="button" onClick={() => openIt(x.id)} className="mt-1 block w-full truncate text-left text-sm font-semibold text-zinc-100 after:absolute after:inset-0 after:rounded-lg hover:underline">{name(x.studentId)}<span className="sr-only">, open the class</span></button>
           <p className="truncate text-zinc-500">{c?.name}</p>
           <p className="mt-2 flex items-center gap-1.5 truncate text-zinc-400"><Avatar name={memberName(x.trainerId)} size="h-5 w-5" />{memberName(x.trainerId)}</p>
           {x.location && <p className="mt-1 truncate text-zinc-500">{x.location}</p>}
@@ -62,7 +60,7 @@ export default function Sessions() {
 
   return (
     <>
-      <PageHeader title="Sessions" subtitle={runs ? 'Every student session this week. Book new ones with a live trainer availability check.' : all ? 'Every student session this week. You can look; whoever books classes changes them.' : 'Your sessions. Log feedback after each one: it builds the student’s report.'}
+      <PageHeader title="Sessions" subtitle={runs ? 'Every class and trial this week.' : all ? 'Every student session this week. You can look; whoever books classes changes them.' : 'Your sessions. Log feedback after each one: it builds the student’s report.'}
         action={<div className="flex flex-wrap items-center gap-2">
           <button className="btn-ghost p-2" onClick={() => setWeek(addDaysIso(week, -7))} aria-label="Previous week"><ChevronLeft size={16} /></button>
           <span className="w-40 text-center text-sm font-medium">{fmtDate(week)} – {fmtDate(addDaysIso(week, 6))}</span>
@@ -89,10 +87,10 @@ export default function Sessions() {
           const date = addDaysIso(week, i)
           const items = [...inWeek, ...trialsInWeek].filter((x) => x.date === date).sort((a, b) => a.start.localeCompare(b.start))
           return (
-            <div key={d} className={`flex min-h-44 flex-col rounded-lg p-2 ${date === t0 ? 'bg-sun/25' : 'bg-zinc-800/60'}`}>
-              <h2 className={`mb-2 flex items-baseline justify-between rounded-md px-2.5 py-1.5 text-sm font-medium ${date === t0 ? 'bg-sun text-on-sun' : 'text-zinc-400'}`}>{d}<span className={`font-display text-lg font-bold ${date === t0 ? '' : 'text-zinc-200'}`} title={fmtDate(date)}>{Number(date.slice(8))}</span></h2>
+            <div key={d} className={`flex min-h-44 flex-col rounded-lg p-2 ${date === t0 ? 'bg-brand-500/[0.07]' : 'bg-zinc-800/60'}`}>
+              <h2 className={`mb-2 flex items-baseline justify-between rounded-md px-2.5 py-1.5 text-sm font-medium ${date === t0 ? 'font-semibold text-brand-400' : 'text-zinc-400'}`}>{d}<span className={`font-display text-lg font-bold ${date === t0 ? '' : 'text-zinc-200'}`} title={fmtDate(date)}>{Number(date.slice(8))}</span></h2>
               <div className="space-y-2">{items.map((x) => (x.childName ? <TrialCard key={x.id} t={x} onReport={setReport} onOpen={openIt} /> : <Card key={x.id} x={x} />))}</div>
-              {runs && date >= t0 ? <button type="button" onClick={() => setBooking(date)} aria-label={`Book a class on ${d} ${fmtDate(date)}`} className={`flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-zinc-500 py-2 text-xs font-medium text-zinc-400 transition-colors hover:border-brand-500 hover:bg-zinc-900 hover:text-zinc-100 ${items.length ? 'mt-2' : 'flex-1'}`}><Plus size={14} aria-hidden="true" /> Book a class</button>
+              {runs && date >= t0 ? <button type="button" onClick={() => setBooking(date)} aria-label={`Book a class on ${d} ${fmtDate(date)}`} className={`flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-zinc-600 py-2 text-xs font-medium text-zinc-400 transition-colors hover:border-brand-500 hover:bg-zinc-900 hover:text-zinc-100 ${items.length ? 'mt-2' : ''}`}><Plus size={14} aria-hidden="true" /> Book a class</button>
                 : !items.length && <p className="px-2.5 text-xs text-zinc-400">{date < t0 ? 'No classes' : 'Free'}</p>}
             </div>
           )

@@ -5,13 +5,11 @@ import { Banknote, CalendarClock, CalendarDays, ExternalLink, MapPin, Pencil, Pl
 import { useStore } from '../data/store'
 import { Avatar, Badge, EmptyState, Modal, PageHeader, Pills, RecordForm } from '../components/ui'
 import { Facts } from '../components/ui/card'
-import { pageArt } from '../components/PageArt'
 import { AddEntrants } from '../components/Competing'
 import { ENTRY_STATUSES, closing, inOrder, isOver, phaseOf } from '../data/competitions'
 import { isTrainer } from '../data/training'
 import { daysFromToday, fmtDate, fmtDay } from '../data/dates'
 
-const PodiumArt = pageArt('/competitions').Art
 
 const many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
 const useCoaches = () => useStore().members.filter((m) => isTrainer(m) || ['ops', 'admin'].includes(m.access) || (m.alsoTeams || []).includes('Competitions')).map((m) => ({ value: m.id, label: m.name }))
@@ -41,28 +39,27 @@ export default function Competitions() {
         action={runs && <button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> Add competition</button>} />
       <div className="mb-5"><Pills label="When" value={show} onChange={setShow} options={[['coming', 'Coming up'], ['past', 'Finished']]} /></div>
       {!list.length ? <EmptyState text={show === 'past' ? 'No finished competitions yet.' : runs ? 'No competitions yet. Press Add competition, for example FTC or WRO.' : 'No competitions coming up.'} /> : (
-        <ul className="space-y-5">
+        <ul className="space-y-3">
           {list.map((c) => {
             const inIt = entries.filter((e) => e.competitionId === c.id && e.status !== 'Withdrawn'), waiting = inIt.filter((e) => e.status === 'To register').length
             const teams = compTeams.filter((t) => t.competitionId === c.id), close = closing(c, waiting), done = inIt.length - waiting
             const days = daysFromToday(c.eventDate), over = isOver(c), won = teams.filter((t) => t.result)
             return (
-              <li key={c.id} className="cover-host anim-item lift panel relative grid overflow-hidden md:grid-cols-[15rem_minmax(0,1fr)]">
-                <div className={`relative flex min-h-36 flex-col justify-center overflow-hidden px-6 py-5 text-snow ${over ? 'bg-board' : 'bg-brick'}`}>
-                  <svg aria-hidden="true" viewBox="70 0 330 200" preserveAspectRatio="xMaxYMax meet" className="absolute inset-y-0 right-0 h-full w-3/5 opacity-40"><PodiumArt /></svg>
-                  <span className="relative font-display text-6xl font-bold leading-none tracking-tight tabular-nums">{!c.eventDate ? '?' : over ? fmtDate(c.eventDate).split(' ').at(-1) : Math.max(0, days)}</span>
-                  <span className="relative mt-1 text-sm font-medium">{!c.eventDate ? 'No date yet' : over ? new Date(`${c.eventDate}T00:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : days <= 0 ? 'On now' : days === 1 ? 'day to go' : 'days to go'}</span>
+              <li key={c.id} className="lift panel relative grid md:grid-cols-[8rem_minmax(0,1fr)]">
+                <div className="flex items-baseline gap-2 px-5 pt-4 md:flex-col md:justify-center md:gap-0 md:border-r md:border-zinc-700 md:py-4">
+                  <span className="figure text-3xl leading-none text-zinc-100">{!c.eventDate ? '?' : over ? fmtDate(c.eventDate).split(' ').at(-1) : Math.max(0, days)}</span>
+                  <span className="text-sm text-zinc-500 md:mt-1">{!c.eventDate ? 'No date yet' : over ? new Date(`${c.eventDate}T00:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : days <= 0 ? 'On now' : days === 1 ? 'day to go' : 'days to go'}</span>
                 </div>
-                <div className="flex min-w-0 flex-col gap-4 p-5">
+                <div className="flex min-w-0 flex-col gap-3 p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0"><h2><Link to={`/competitions/${c.id}`} className="card-open font-display text-2xl font-bold leading-tight tracking-tight text-zinc-100">{c.name}</Link></h2>
+                    <div className="min-w-0"><h2><Link to={`/competitions/${c.id}`} className="card-open text-lg font-semibold leading-tight text-zinc-100">{c.name}</Link></h2>
                       <p className="mt-1 text-sm text-zinc-500">{[c.season, c.eventDate && fmtDay(c.eventDate), c.location, c.coachId && `coach ${memberName(c.coachId)}`].filter(Boolean).join(', ')}</p></div>
                     <Badge value={phaseOf(c)} />
                   </div>
                   {over ? <p className="text-sm text-zinc-300">{won.length ? won.map((t) => `${t.name}: ${t.result}`).join(', ') : `${many(inIt.length, 'student')} took part. No result added.`}</p> : (
                     <div className="mt-auto grid items-end gap-x-8 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto]">
                       <div><p className="flex justify-between gap-3 text-sm"><span className="font-medium text-zinc-200">{inIt.length ? `${done} of ${inIt.length} students registered` : 'No students added yet'}</span>{close && <span className={close.tone}>{close.text}</span>}</p>
-                        <span aria-hidden="true" className="mt-2 block h-2.5 overflow-hidden rounded-full bg-zinc-700"><span className="block h-full rounded-full bg-brand-500" style={{ width: `${inIt.length ? (done / inIt.length) * 100 : 0}%` }} /></span></div>
+                        <span aria-hidden="true" className="mt-2 block h-2 overflow-hidden rounded-full bg-zinc-700"><span className="block h-full rounded-full bg-brand-500" style={{ width: `${inIt.length ? (done / inIt.length) * 100 : 0}%` }} /></span></div>
                       <p className="text-sm text-zinc-300">{teams.length ? `Teams: ${teams.map((t) => t.name).join(', ')}` : 'No teams yet'}</p>
                     </div>
                   )}
@@ -101,7 +98,7 @@ function TeamSheet({ team, title, list, teams, mayEdit, mayMove, onEdit }) {
   const { memberName } = useStore()
   const ready = list.filter((e) => e.consent && e.feePaid && !['To register', 'Withdrawn'].includes(e.status)).length
   return (
-    <section className="anim-item panel overflow-hidden">
+    <section className="panel overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-zinc-700/70 bg-zinc-800/60 px-5 py-3.5">
         {team?.coachId && <Avatar name={memberName(team.coachId)} size="h-10 w-10" />}
         <div className="min-w-0 flex-1"><h2 className="font-display text-lg font-bold leading-tight tracking-tight text-zinc-100">{title}</h2>

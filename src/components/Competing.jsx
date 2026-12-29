@@ -41,7 +41,7 @@ export function StudentCompetitions({ studentId }) {
   if (!mine.length && !runs) return null
   return (
     <section className="panel p-5">
-      <div className="mb-3 flex items-center justify-between"><h2 className="font-display text-base font-bold tracking-tight">Competitions</h2>{runs && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setAdding(true)}><Plus size={14} /> Add to a competition</button>}</div>
+      <div className="mb-3 flex items-center justify-between"><h2 className="text-base font-semibold">Competitions</h2>{runs && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setAdding(true)}><Plus size={14} /> Add to a competition</button>}</div>
       {!mine.length ? <p className="text-sm text-zinc-500">Not in a competition.</p> : (
         <ul className="divide-y divide-zinc-700/70">
           {mine.map((e) => {

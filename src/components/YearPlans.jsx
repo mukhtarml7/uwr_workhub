@@ -10,14 +10,14 @@ import { addDaysIso, fmtDay, today } from '../data/dates'
 
 const NOTE = { done: 'finished', now: 'now', next: 'next', later: 'later' }
 const CHIP = {
-  done: 'bg-zinc-800 text-zinc-300', now: 'bg-board text-snow', next: 'bg-sun text-on-sun', later: 'bg-zinc-900 text-zinc-400 ring-1 ring-inset ring-zinc-600',
+  done: 'bg-zinc-800 text-zinc-300', now: 'bg-zinc-100 text-zinc-900', next: 'bg-zinc-800 text-zinc-100 ring-1 ring-inset ring-zinc-500', later: 'bg-zinc-900 text-zinc-400 ring-1 ring-inset ring-zinc-600',
 }
 /** The courses in order: finished, now, next, later. */
 export function PlanPath({ steps }) {
   return (
     <ol className="flex flex-wrap gap-1.5" aria-label="Courses in order">
       {steps.map((s, i) => (
-        <li key={s.id} className={`flex min-h-6 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${CHIP[s.state]}`}>
+        <li key={s.id} className={`flex min-h-6 items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium ${CHIP[s.state]}`}>
           {s.state === 'done' ? <Check size={13} aria-hidden="true" /> : <span className="tabular-nums" aria-hidden="true">{i + 1}</span>}
           {s.course.name}{s.state === 'now' && s.p ? <span className="tabular-nums">{s.p.done}/{s.p.planned}</span> : null}<span className={['now', 'next'].includes(s.state) ? '' : 'sr-only'}>({NOTE[s.state]})</span>
         </li>
@@ -226,7 +226,7 @@ export function StudentPlan({ studentId }) {
   return (
     <section className="panel p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-base font-bold tracking-tight">Year-long plan</h2>
+        <h2 className="text-base font-semibold">Year-long plan</h2>
         {runs && (row ? <span className="flex gap-1"><button className="btn-ghost h-8 px-2 text-xs" onClick={() => setMode('edit')}>Change plan</button>{st.next && row.status === 'Active' && <button className={`${st.need ? 'btn-primary' : 'btn-ghost'} h-8 px-3 text-xs`} onClick={() => setMode('start')}>Start next course</button>}</span>
           : <button className="btn-ghost h-8 px-2 text-xs" onClick={() => setMode('put')}><Plus size={14} /> Put on a plan</button>)}
       </div>

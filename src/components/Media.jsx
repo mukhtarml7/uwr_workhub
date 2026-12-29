@@ -100,7 +100,7 @@ export function Materials({ owner, mayAdd }) {
       onDragOver={(e) => { if (mayAdd && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true) } }} onDragLeave={() => setOver(false)}
       onDrop={(e) => { if (!mayAdd) return; e.preventDefault(); setOver(false); upload([...e.dataTransfer.files]) }}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="materials" className="font-display text-lg font-bold tracking-tight text-zinc-100">Slides and materials</h2>
+        <h2 id="materials" className="text-base font-semibold text-zinc-100">Slides and materials</h2>
         {mayAdd && <span className="flex gap-2 print:hidden">
           <button type="button" className="btn-ghost h-9 border border-white/10 px-3 text-sm" onClick={() => setLink(link ? null : { url: '', name: '' })} aria-expanded={!!link}><Link2 size={15} aria-hidden="true" /> Add link</button>
           <button type="button" className="btn-primary h-9 px-3 text-sm" disabled={!!busy} onClick={() => input.current?.click()}>{busy ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Upload size={15} aria-hidden="true" />}<span role="status">{busy || 'Upload files'}</span></button>

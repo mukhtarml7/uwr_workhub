@@ -1,7 +1,5 @@
 // The live tiles on Home: each one is a door into a part of WorkHub, with a small picture of how it stands.
 import { Link } from 'react-router-dom'
-import { ArrowUpRight } from 'lucide-react'
-import CountUp from './reactbits/CountUp'
 import { Avatar } from './ui'
 import { useStore } from '../data/store'
 import { NAV_ITEMS, canSee } from '../data/nav'
@@ -17,7 +15,7 @@ function WeekBars({ counts }) {
     <div className="flex h-16 items-end gap-1.5" role="img" aria-label={counts.map((n, i) => `${DAY_NAMES[i]} ${n}`).join(', ')}>
       {counts.map((n, i) => (
         <div key={DAY_NAMES[i]} className="flex flex-1 flex-col items-center gap-1" title={`${DAY_NAMES[i]}: ${n}`}>
-          <div className={`bar-grow w-full rounded-sm ${n ? (i === now ? 'bg-sun' : 'bg-brand-500') : 'bg-zinc-800'}`} style={{ height: n ? 10 + (n / top) * 32 : 5, animationDelay: `${i * 45}ms` }} />
+          <div className={`w-full rounded-sm ${n ? (i === now ? 'bg-brand-500' : 'bg-brand-500/40') : 'bg-zinc-800'}`} style={{ height: n ? 10 + (n / top) * 32 : 5 }} />
           <span className={`text-[10px] ${i === now ? 'font-semibold text-zinc-100' : 'text-zinc-500'}`}>{DAY_NAMES[i][0]}</span>
         </div>
       ))}
@@ -31,7 +29,7 @@ function Split({ parts, empty }) {
   if (!total) return <p className="text-xs text-zinc-500">{empty}</p>
   return (
     <div>
-      <div className="flex h-3 gap-0.5 overflow-hidden rounded-full">
+      <div className="flex h-2 gap-0.5 overflow-hidden rounded-full">
         {parts.filter((p) => p.n).map((p) => <span key={p.label} title={`${p.label}: ${p.n}`} className="h-full min-w-1.5" style={{ flexGrow: p.n, background: p.color }} />)}
       </div>
       <ul className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-500">
@@ -41,7 +39,7 @@ function Split({ parts, empty }) {
   )
 }
 
-const HUE = { gray: 'var(--color-border-emphasized)', sun: 'var(--color-sun)', green: 'var(--color-accent)', blue: 'var(--color-icon-blue)', red: 'var(--color-icon-red)' }
+const HUE = { gray: 'var(--color-border-emphasized)', sun: 'var(--color-amber-500)', green: 'var(--color-accent)', blue: 'var(--color-icon-blue)', red: 'var(--color-icon-red)' }
 
 export default function HomeTiles() {
   const view = useStore()
@@ -60,7 +58,7 @@ export default function HomeTiles() {
   const tiles = [
     { to: '/sessions', label: 'Sessions this week', n: week.reduce((a, b) => a + b, 0), art: <WeekBars counts={week} /> },
     { to: '/students', label: 'Active students', n: active.length, art: active.length
-      ? <div className="flex items-center -space-x-2">{active.slice(0, 7).map((s) => <span key={s.id} className="rounded-full ring-2 ring-zinc-900 transition-transform duration-200 group-hover:-translate-y-1"><Avatar name={s.name} size="h-9 w-9" /></span>)}{active.length > 7 && <span className="pl-4 text-xs text-zinc-500">and {active.length - 7} more</span>}</div>
+      ? <div className="flex items-center -space-x-2">{active.slice(0, 7).map((s) => <span key={s.id} className="rounded-full ring-2 ring-zinc-900"><Avatar name={s.name} size="h-9 w-9" /></span>)}{active.length > 7 && <span className="pl-4 text-xs text-zinc-500">and {active.length - 7} more</span>}</div>
       : <p className="text-xs text-zinc-500">Add your first student to start booking.</p> },
     { to: '/sales', label: 'Open enquiries', n: openLeads.length, art: <Split empty="No open enquiries right now." parts={[
       { label: 'New', n: openLeads.filter((l) => l.status === 'New').length, color: HUE.red },
@@ -74,19 +72,11 @@ export default function HomeTiles() {
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {tiles.map((t, i) => (
-        <div key={t.to} className="anim-item" style={{ animationDelay: `${i * 60}ms` }}>
-          <Link to={t.to} className="panel lift group flex h-full min-h-44 flex-col justify-between gap-5 p-5">
-            <span className="flex items-start justify-between">
-              <span>
-                <span className="block text-sm text-zinc-500">{t.label}</span>
-                <CountUp to={t.n} duration={0.8} className="figure mt-1 block text-4xl text-zinc-100" />
-              </span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-800 text-zinc-400 transition-colors duration-200 group-hover:bg-sun group-hover:text-on-sun"><ArrowUpRight size={17} aria-hidden="true" /></span>
-            </span>
-            {t.art}
-          </Link>
-        </div>
+      {tiles.map((t) => (
+        <Link key={t.to} to={t.to} className="panel lift flex flex-col justify-between gap-4 p-4">
+          <span><span className="block text-sm text-zinc-500">{t.label}</span><span className="figure block text-2xl text-zinc-100">{t.n}</span></span>
+          {t.art}
+        </Link>
       ))}
     </div>
   )

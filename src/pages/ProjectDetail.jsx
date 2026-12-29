@@ -72,7 +72,7 @@ export default function ProjectDetail() {
   return (
     <>
       <PageHeader
-        title={<span className="flex flex-wrap items-center gap-3">{project.name}<span className="rounded-full bg-sun px-3 py-1 text-sm font-semibold text-on-sun">{project.key}</span></span>}
+        title={<span className="flex flex-wrap items-center gap-3">{project.name}<span className="text-base font-normal text-zinc-500">{project.key}</span></span>}
         subtitle={[project.client, project.team, !project.ownerId && 'no lead yet', project.start && project.due && `${fmtDate(project.start)} to ${fmtDate(project.due)}`, `${done} of ${counted.length} tasks done`].filter(Boolean).join(', ')}
         action={
           <div className="flex flex-wrap items-center gap-2 pl-2">
