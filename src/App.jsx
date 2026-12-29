@@ -99,7 +99,7 @@ function UserMenu({ compact = false, up = false }) {
             <p className="px-2.5 py-2 text-xs text-zinc-500">{live ? 'Live workspace, shared with the team' : 'Demo data, saved in this browser'}</p>
             <div className="px-1.5 pb-1.5"><ThemeSwitch /></div>
             <button onClick={() => setStill(!still)} aria-pressed={still} className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-sm text-zinc-300 hover:bg-white/[0.06]">{still ? <Play size={15} /> : <Pause size={15} />} {still ? 'Play animations' : 'Pause animations'}</button>
-            <button onClick={() => { setOpen(false); openShortcuts() }} className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-sm text-zinc-300 hover:bg-white/[0.06]"><Keyboard size={15} /> Keyboard shortcuts <kbd className="ml-auto rounded border border-zinc-700 px-1.5 font-sans text-[10px] text-zinc-500">?</kbd></button>
+            <button onClick={() => { setOpen(false); openShortcuts() }} className="hidden w-full items-center gap-2 rounded-md px-2.5 py-2 text-sm text-zinc-300 hover:bg-white/[0.06] md:flex"><Keyboard size={15} /> Keyboard shortcuts <kbd className="ml-auto rounded border border-zinc-700 px-1.5 font-sans text-[10px] text-zinc-500">?</kbd></button>
             {live && <button onClick={logout} className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-sm text-zinc-300 hover:bg-white/[0.06]"><LogOut size={15} /> Log out</button>}
           </div>
         </>
@@ -156,7 +156,7 @@ export default function App() {
         <div className={`relative border-t border-white/[0.08] ${collapsed ? 'p-2' : 'p-3'}`}>
           <UserMenu compact={collapsed} up />
           {!collapsed && <div className="mt-2 flex items-center justify-between px-1.5 text-[11px] text-zinc-500">
-            <span>v5.7</span>
+            <span>v5.8</span>
             <button onClick={openShortcuts} className="flex items-center gap-1 hover:text-zinc-300"><Keyboard size={12} /> Shortcuts</button>
           </div>}
         </div>
@@ -172,6 +172,7 @@ export default function App() {
               <Search size={15} /> Search or jump to…
               <kbd className="ml-auto rounded border border-zinc-700 px-1.5 font-sans text-[10px] text-zinc-500">{isMac ? '⌘' : 'Ctrl'} K</kbd>
             </button>
+            <button type="button" aria-label="Search" onClick={() => window.dispatchEvent(new Event('wh:palette'))} className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/[0.06] hover:text-zinc-100 sm:hidden"><Search size={18} aria-hidden="true" /></button>
             <Inbox />
             <span className="ml-1"><Button variant="primary" label="Create" icon={<Plus size={16} />} onClick={() => openCreate()} /></span>
             <div className="md:hidden"><UserMenu compact /></div>

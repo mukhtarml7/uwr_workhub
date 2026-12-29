@@ -71,12 +71,12 @@ export function FilterBar({ filter, setFilter, showProject = false, extra }) {
   const { members, projects } = useStore()
   const set = (k, v) => setFilter((p) => ({ ...p, [k]: v }))
   const toggleA = (id) => set('assignees', filter.assignees.includes(id) ? filter.assignees.filter((x) => x !== id) : [...filter.assignees, id])
-  const sel = 'h-8 cursor-pointer appearance-none rounded-md border border-field bg-zinc-900 bg-[url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2710%27 height=%276%27%3E%3Cpath d=%27M1 1l4 4 4-4%27 stroke=%27%236c7280%27 fill=%27none%27 stroke-width=%271.5%27/%3E%3C/svg%3E")] bg-[length:10px_6px] bg-[right_10px_center] bg-no-repeat pl-2.5 pr-7 text-[13px] text-zinc-300 outline-none transition hover:border-white/15 focus:border-brand-500'
+  const sel = 'select h-8 cursor-pointer rounded-md border border-field bg-zinc-900 pl-2.5 text-[13px] text-zinc-300 outline-none transition hover:border-white/15 focus:border-brand-500 max-sm:h-10 max-sm:max-w-full max-sm:grow'
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
-      <label className="relative">
+      <label className="relative max-sm:w-full">
         <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
-        <input aria-label="Search issues" value={filter.q} onChange={(e) => set('q', e.target.value)} placeholder="Search issues" className="h-8 w-44 rounded-md border border-field bg-zinc-900 pl-8 pr-2 text-[13px] outline-none transition placeholder:text-zinc-500 hover:border-white/15 focus:border-brand-500" />
+        <input aria-label="Search issues" value={filter.q} onChange={(e) => set('q', e.target.value)} placeholder="Search issues" className="h-8 w-44 rounded-md max-sm:h-10 max-sm:w-full border border-field bg-zinc-900 pl-8 pr-2 text-[13px] outline-none transition placeholder:text-zinc-500 hover:border-white/15 focus:border-brand-500" />
       </label>
       <div role="group" aria-label="Assignee" className="flex flex-wrap gap-1">
         {members.map((m) => (
@@ -89,7 +89,7 @@ export function FilterBar({ filter, setFilter, showProject = false, extra }) {
           className={`flex h-7 w-7 items-center justify-center rounded-full bg-zinc-800 ring-2 ${filter.assignees.includes('none') ? 'z-10 ring-brand-400' : 'ring-transparent hover:ring-zinc-600'}`}><User size={13} /></button>
       </div>
       {showProject && (
-        <select aria-label="Project" value={filter.projectId} onChange={(e) => set('projectId', e.target.value)} className={`${sel} max-w-52`}>
+        <select aria-label="Project" value={filter.projectId} onChange={(e) => set('projectId', e.target.value)} className={`${sel} max-w-52 max-sm:max-w-full max-sm:basis-full`}>
           <option value="">All projects</option>
           {projects.map((p) => <option key={p.id} value={p.id}>{p.key} {p.name}</option>)}
         </select>
@@ -138,8 +138,8 @@ export function IssueList({ issues, showProject = false }) {
   if (!issues.length) return <div className="rounded-lg border border-dashed border-white/10 p-8 text-center text-sm text-zinc-500">No issues match.</div>
   return (
     <div className="panel overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
+      <table className="w-full text-sm max-sm:block">
+        <thead className="max-sm:hidden">
           <tr className="border-b border-white/10 text-left text-xs text-zinc-500">
             {COLS.map((c) => (
               <th key={c.key} className="px-3 py-2.5 font-medium">
@@ -150,23 +150,23 @@ export function IssueList({ issues, showProject = false }) {
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="max-sm:block">
           {rows.map(({ t, depth }) => {
             const due = dueLabel(t.due, t.status === 'Done')
             return (
-              <tr key={t.id} onClick={() => open(t.id)} className="cursor-pointer border-b border-white/[0.04] transition-colors hover:bg-white/[0.025]">
-                <td className="whitespace-nowrap px-3 py-2"><span className="flex items-center gap-2 font-mono text-xs text-zinc-400" style={{ paddingLeft: depth * 16 }}><TypeIcon type={t.type} />{issueKey(t)}</span></td>
-                <td className="px-3 py-2">
+              <tr key={t.id} onClick={() => open(t.id)} className="cursor-pointer border-b border-white/[0.04] transition-colors hover:bg-white/[0.025] max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-2.5 max-sm:gap-y-2 max-sm:border-zinc-700/70 max-sm:px-4 max-sm:py-3.5 max-sm:last:border-0">
+                <td className="whitespace-nowrap px-3 py-2 max-sm:p-0"><span className="flex items-center gap-2 font-mono text-xs text-zinc-400" style={{ paddingLeft: depth * 16 }}><TypeIcon type={t.type} />{issueKey(t)}</span></td>
+                <td className="px-3 py-2 max-sm:order-2 max-sm:w-full max-sm:p-0 max-sm:text-[15px]">
                   <button type="button" className={`text-left hover:underline ${t.status === 'Done' ? 'text-zinc-500 line-through' : ''}`}>{t.title}</button>
                   <span className="ml-2"><SubtaskCount tasks={store.tasks} id={t.id} /></span>
                   {showProject && <span className="ml-2 text-xs text-zinc-500">{projects.find((p) => p.id === t.projectId)?.name}</span>}
                   {(t.labels || []).map((l) => <span key={l} className="ml-1.5 rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-zinc-400">{l}</span>)}
                 </td>
-                <td className="px-3 py-2"><Badge value={t.status} /></td>
-                <td className="px-3 py-2"><Badge value={t.priority} kind="priority" /></td>
-                <td className="px-3 py-2"><span className="flex items-center gap-2 whitespace-nowrap"><Avatar name={memberName(t.assigneeId)} size="h-6 w-6" />{memberName(t.assigneeId)}</span></td>
-                <td className="whitespace-nowrap px-3 py-2 text-zinc-400">{fmtDate(t.start)}</td>
-                <td className={`whitespace-nowrap px-3 py-2 ${due.tone}`}>{due.text}</td>
+                <td className="px-3 py-2 max-sm:order-3 max-sm:p-0"><Badge value={t.status} /></td>
+                <td className="px-3 py-2 max-sm:order-3 max-sm:p-0"><Badge value={t.priority} kind="priority" /></td>
+                <td className="px-3 py-2 max-sm:order-3 max-sm:ml-auto max-sm:p-0"><span className="flex items-center gap-2 whitespace-nowrap"><Avatar name={memberName(t.assigneeId)} size="h-6 w-6" />{memberName(t.assigneeId)}</span></td>
+                <td className="whitespace-nowrap px-3 py-2 text-zinc-400 max-sm:hidden">{fmtDate(t.start)}</td>
+                <td className={`whitespace-nowrap px-3 py-2 max-sm:order-1 max-sm:ml-auto max-sm:p-0 max-sm:text-xs ${due.tone}`}>{due.text}</td>
               </tr>
             )
           })}

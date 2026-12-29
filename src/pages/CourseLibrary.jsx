@@ -326,7 +326,7 @@ export function CourseSheet() {
 
   return (
     <>
-      <Link to="/courses" className="btn-ghost -ml-3 mb-2 print:hidden"><ArrowLeft size={15} /> All courses</Link>
+      <Link to="/courses" className="btn-ghost -ml-3 mb-2 max-md:hidden print:hidden"><ArrowLeft size={15} /> All courses</Link>
       <header className="cover-host anim-item relative mb-5 overflow-hidden rounded-xl" style={{ background: coverGround(c), color: ink }}>
         <CourseCover course={c} align="xMaxYMid" className="h-36 md:absolute md:inset-y-0 md:right-0 md:h-auto md:w-[46%]" />
         <div className="relative flex flex-col justify-end md:min-h-56 px-6 py-7 sm:px-9 md:w-[58%]">
@@ -339,7 +339,7 @@ export function CourseSheet() {
       <div className="mb-5 flex flex-wrap items-center gap-2 print:hidden">
         <Button variant="primary" label={copied ? 'Copied' : 'Copy for WhatsApp'} icon={copied ? <Check size={15} /> : <Copy size={15} />} onClick={copy} />
         <Button label="Print or save PDF" icon={<Printer size={15} />} onClick={() => window.print()} />
-        {runs && <span className="ml-auto flex items-center gap-2">
+        {runs && <span className="flex items-center gap-2 sm:ml-auto">
           <Button label="Edit" icon={<Pencil size={15} />} onClick={() => edit(c)} />
           {heads('courses') && <button className="btn text-rose-300 hover:bg-rose-500/10" onClick={() => setDeleting(true)}><Trash2 size={15} /> Delete</button>}
         </span>}

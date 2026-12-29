@@ -67,7 +67,7 @@ export default function ClassOverview() {
     <>
       <PageHeader title="Class overview" subtitle={runs ? 'Students, sessions and trainers at a glance.' : 'Your students and sessions at a glance.'} />
       <OpsToday />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="stat-grid grid grid-cols-2 gap-4 xl:grid-cols-5">
         <Stat label="Active students" value={activeStudents.length} hint={`${enrolments.filter((e) => e.status === 'Active').length} active enrolments`} icon={Users} to="/students" />
         <Stat label="Sessions this week" value={thisWeek.length} hint={`${thisWeek.filter((x) => x.status === 'Completed').length} completed so far`} icon={CalendarCheck} tone="text-brand-400" to="/sessions" />
         <Stat label="Feedback to log" value={feedbackDue.length} hint={feedbackDue.length ? `Oldest ${fmtDate(feedbackDue.map((x) => x.date).sort()[0])}` : 'All caught up'} icon={MessageSquareWarning} tone={feedbackDue.length ? 'text-amber-400' : 'text-emerald-400'} to="/sessions" />

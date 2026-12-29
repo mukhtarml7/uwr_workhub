@@ -96,8 +96,20 @@ async function sweep(theme, width, list) {
     if (width === 320) {
       const wide = await page.evaluate(() => [document.documentElement, document.querySelector('main')].filter(Boolean).some((el) => el.scrollWidth > el.clientWidth + 1))
       if (wide) problems.push(`320px ${path} scrolls sideways`)
+      // iPhones zoom the page in when a field with smaller text is touched.
+      const small = await page.evaluate(() => [...document.querySelectorAll('input:not([type=checkbox], [type=radio]), select, textarea')].filter((el) => el.offsetWidth > 1 && parseFloat(getComputedStyle(el).fontSize) < 16).length)
+      if (small) problems.push(`320px ${path} has ${small} fields that make an iPhone zoom in`)
     }
   }
+  await page.context().close()
+}
+
+// On a phone, the Inbox opens inside the screen.
+async function phone() {
+  const page = await open('light', 390)
+  await page.goto(BASE + '/'); await page.getByRole('button', { name: /^Inbox/ }).click(); await page.waitForTimeout(400)
+  const box = await page.getByText('Inbox', { exact: true }).last().locator('xpath=../..').boundingBox()
+  if (!box || box.x < 0 || box.x + box.width > 390) problems.push('390px Inbox runs off the screen')
   await page.context().close()
 }
 
@@ -180,7 +192,7 @@ async function keyboard() {
 
 const half = Math.ceil(PAGES.length / 2)
 const parts = [PAGES.slice(0, half), PAGES.slice(half)]
-await Promise.all([keyboard(), ...parts.flatMap((l) => [sweep('light', 1360, l), sweep('dark', 1360, l), sweep('light', 320, l)])])
+await Promise.all([keyboard(), phone(), ...parts.flatMap((l) => [sweep('light', 1360, l), sweep('dark', 1360, l), sweep('light', 320, l)])])
 await browser.close()
 await server.close()
 if (problems.length) { console.log(problems.join('\n')); console.log(`\n${problems.length} problems`); process.exit(1) }

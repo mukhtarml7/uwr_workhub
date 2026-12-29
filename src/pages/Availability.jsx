@@ -84,17 +84,17 @@ function MyWeek({ week, memberId }) {
     <div className="panel p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-zinc-400">
-          {saved.length ? <>Saved for {memberName(memberId)}: <b className="text-zinc-200">{hours(saved)} hours</b> free this week.</> : <>Nothing saved for this week yet. Click or drag to mark when you’re free. With the keyboard, use the arrows and Space.</>}
+          {saved.length ? <>Saved for {memberName(memberId)}: <b className="text-zinc-200">{hours(saved)} hours</b> free this week.</> : <>Nothing saved for this week yet. <span className="sm:hidden">Tap each half hour when you’re free, or a day’s name for the whole day.</span><span className="max-sm:hidden">Click or drag to mark when you’re free. With the keyboard, use the arrows and Space.</span></>}
           {dirty && <span className="ml-2 text-amber-400">Unsaved changes ({hours(ranges)} h)</span>}
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button className="btn-ghost h-8 border border-white/10 px-3 text-xs" onClick={copyLast}><Copy size={13} /> Copy last week</button>
           <button className="btn-ghost h-8 border border-white/10 px-3 text-xs" onClick={() => { setCells(new Set()); setDirty(true) }}><Eraser size={13} /> Clear</button>
           <button className="btn-primary h-8 px-3 text-xs" disabled={!dirty} onClick={save}>{done ? <Check size={13} /> : <Save size={13} />} {done ? 'Saved' : 'Save week'}</button>
         </div>
       </div>
       <div className="select-none overflow-x-auto">
-        <div className="grid min-w-[640px]" style={{ gridTemplateColumns: '56px repeat(7, minmax(0, 1fr))' }}>
+        <div className="grid grid-cols-[2.5rem_repeat(7,minmax(0,1fr))] sm:min-w-[640px] sm:grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]">
           <div />
           {DAY_NAMES.map((d, i) => (
             <button key={d} onClick={() => toggleDay(i)} title="Toggle whole day" className="pb-2 text-center text-xs font-medium text-zinc-400 hover:text-zinc-100">
@@ -103,7 +103,7 @@ function MyWeek({ week, memberId }) {
           ))}
           {SLOTS.map((s) => (
             <div key={s} className="contents">
-              <div className="pr-2 text-right text-[10px] leading-6 text-zinc-500">{s % 60 === 0 ? toHm(s) : ''}</div>
+              <div className="pr-2 text-right text-[10px] leading-6 max-sm:pr-1 text-zinc-500">{s % 60 === 0 ? toHm(s) : ''}</div>
               {DAY_NAMES.map((_, day) => {
                 const k = key(day, s), on = cells.has(k)
                 return (
@@ -111,7 +111,7 @@ function MyWeek({ week, memberId }) {
                     aria-pressed={on} aria-label={`${DAY_NAMES[day]} ${toHm(s)}, free`}
                     onFocus={() => setAt({ day, slot: SLOTS.indexOf(s) })} onKeyDown={(e) => moveCell(e, k)}
                     onMouseDown={() => down(k)} onMouseEnter={() => enter(k)}
-                    className={`h-6 focus-visible:relative focus-visible:z-10 cursor-pointer border-l border-white/[0.06] ${s % 60 === 0 ? 'border-t border-t-white/[0.08]' : ''} ${on ? 'bg-emerald-500/70 hover:bg-emerald-500' : 'hover:bg-brand-500/15'}`} />
+                    className={`h-6 max-sm:h-7 focus-visible:relative focus-visible:z-10 cursor-pointer border-l border-white/[0.06] ${s % 60 === 0 ? 'border-t border-t-white/[0.08]' : ''} ${on ? 'bg-emerald-500/70 hover:bg-emerald-500' : 'hover:bg-brand-500/15'}`} />
                 )
               })}
             </div>
@@ -133,10 +133,10 @@ function TeamWeek({ week, onEdit }) {
   return (
     <div className="space-y-4">
       <div className="panel flex flex-wrap items-end gap-3 p-4">
-        <div><label className="label" htmlFor="av-day">Day</label><select id="av-day" className="input h-9 w-40" value={q.day} onChange={(e) => setQ({ ...q, day: e.target.value })}>{DAY_NAMES.map((d, i) => <option key={d} value={i}>{d} {fmtDate(addDaysIso(week, i))}</option>)}</select></div>
+        <div className="max-sm:w-full"><label className="label" htmlFor="av-day">Day</label><select id="av-day" className="input h-9 w-40 max-sm:w-full" value={q.day} onChange={(e) => setQ({ ...q, day: e.target.value })}>{DAY_NAMES.map((d, i) => <option key={d} value={i}>{d} {fmtDate(addDaysIso(week, i))}</option>)}</select></div>
         <div><label className="label" htmlFor="av-from">From</label><input id="av-from" type="time" step="1800" className="input h-9 w-32" value={q.from} onChange={(e) => setQ({ ...q, from: e.target.value })} /></div>
         <div><label className="label" htmlFor="av-to">To</label><input id="av-to" type="time" step="1800" className="input h-9 w-32" value={q.to} onChange={(e) => setQ({ ...q, to: e.target.value })} /></div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 max-sm:basis-full">
           <p className="label flex items-center gap-1"><Search size={12} /> Free for the whole slot</p>
           <div className="flex min-h-9 flex-wrap items-center gap-2">
             {free.length ? free.map((m) => <span key={m.id} className="flex items-center gap-1.5 rounded-full bg-emerald-500/15 py-0.5 pl-0.5 pr-2.5 text-xs font-medium text-emerald-400"><Avatar name={m.name} size="h-5 w-5" />{m.name}</span>)
@@ -145,7 +145,7 @@ function TeamWeek({ week, onEdit }) {
         </div>
       </div>
       <div className="panel overflow-x-auto">
-        <table className="w-full min-w-[760px] text-sm">
+        <table className="stack-table w-full min-w-[760px] text-sm">
           <thead><tr className="border-b border-white/[0.06] text-left text-xs text-zinc-500">
             <th className="px-4 py-2.5 font-medium">Trainer ({submitted} of {people.length} sent)</th>
             {DAY_NAMES.map((d, i) => <th key={d} className="px-2 py-2.5 font-medium">{d} <span className="font-normal">{Number(addDaysIso(week, i).slice(8))}</span></th>)}
@@ -156,20 +156,20 @@ function TeamWeek({ week, onEdit }) {
               const mine = rows.filter((r) => r.memberId === m.id)
               return (
                 <tr key={m.id} className="border-b border-white/[0.04] last:border-0">
-                  <td className="px-4 py-2.5">
+                  <td className="stack-main px-4 py-2.5">
                     <button disabled={!onEdit} onClick={() => onEdit(m.id)} className="flex items-center gap-2 text-left hover:text-brand-400" title={onEdit ? 'Edit this week' : undefined}>
                       <Avatar name={m.name} size="h-6 w-6" /><span className="font-medium">{m.name}</span>
                       {!mine.length && <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-400">Not submitted</span>}
                     </button>
                   </td>
                   {DAY_NAMES.map((_, day) => (
-                    <td key={day} className="px-2 py-2.5 align-top">
+                    <td key={day} data-label={`${DAY_NAMES[day]} ${fmtDate(addDaysIso(week, day))}`} className="px-2 py-2.5 align-top">
                       {mine.filter((r) => r.day === day).sort((a, b) => a.start.localeCompare(b.start)).map((r) => (
                         <span key={r.id} className="mb-1 block w-fit rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] text-emerald-400">{r.start}–{r.end}</span>
                       ))}
                     </td>
                   ))}
-                  <td className="px-3 py-2.5 text-right tabular-nums text-zinc-400">{hours(mine) || '—'}</td>
+                  <td data-label="Hours" className="px-3 py-2.5 text-right tabular-nums text-zinc-400">{hours(mine) || '—'}</td>
                 </tr>
               )
             })}

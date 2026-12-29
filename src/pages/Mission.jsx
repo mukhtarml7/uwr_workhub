@@ -21,7 +21,7 @@ function Clock() {
   const now = useNow()
   return (
     <div className="text-right">
-      <p className="font-mono text-4xl font-semibold tabular-nums tracking-tight">{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</p>
+      <p className="whitespace-nowrap font-mono text-2xl font-semibold sm:text-4xl tabular-nums tracking-tight">{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</p>
       <p className="text-sm text-zinc-400">{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
     </div>
   )
@@ -208,7 +208,7 @@ export default function Mission() {
         </header>
 
         {/* KPIs */}
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+        <div className="stat-grid grid grid-cols-2 gap-4 lg:grid-cols-5">
           <Kpi label="Active projects" value={active.length} to="/projects" tone="text-snow" />
           <Kpi label="Open tasks" value={open.length} to="/issues" tone="text-emerald-300" />
           <Kpi label="Overdue" value={overdue.length} to="/issues" tone={overdue.length ? 'text-rose-400' : 'text-emerald-300'} alert={overdue.length > 0} />

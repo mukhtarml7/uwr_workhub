@@ -162,7 +162,7 @@ export default function Meetings() {
                   <button onClick={() => navigate(`/meetings/${m.id}`)} className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-white/[0.03]">
                     <DateLeaf date={m.date} tone={m.date === t0 ? 'var(--color-leaf)' : undefined} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-display text-lg font-bold tracking-tight text-zinc-100">{m.title}</span>
+                      <span className="block font-display text-lg sm:truncate font-bold tracking-tight text-zinc-100">{m.title}</span>
                       <span className="block truncate text-sm text-zinc-500">{m.teams.join(', ')}{m.notes ? '' : ', no minutes yet'}</span>
                     </span>
                     <span className="hidden sm:block"><People names={m.attendees.map(memberName)} max={4} /></span>
@@ -249,12 +249,12 @@ export function MeetingDetail() {
 
   return (
     <>
-      <p className="mb-3 text-sm"><Link to="/meetings" className="text-zinc-500 hover:text-zinc-300">Meetings</Link></p>
+      <p className="mb-3 text-sm max-md:hidden"><Link to="/meetings" className="text-zinc-500 hover:text-zinc-300">Meetings</Link></p>
       <PageHeader title={m.title} subtitle={`${new Date(m.date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}, ${m.teams.join(' and ')}. Actions are due by ${fmtDate(fri)}.`}
         action={canDelete ? <Button label="Delete meeting" icon={<Trash2 size={15} />} onClick={() => { if (window.confirm('Delete this meeting? Its actions stay on the team list.')) { remove('meetings', m.id); navigate('/meetings') } }} /> : null} />
       <div className="mb-5 flex flex-wrap items-center gap-2">
         {m.attendees.map((pid) => <span key={pid} className="flex items-center gap-1.5 rounded-full bg-white/5 py-0.5 pl-0.5 pr-2.5 text-xs text-zinc-300"><Avatar name={memberName(pid)} size="h-6 w-6" /> {memberName(pid)}</span>)}
-        <span className="ml-auto print:hidden"><Button label="Print or save PDF" icon={<Printer size={15} />} onClick={() => window.print()} /></span>
+        <span className="sm:ml-auto print:hidden"><Button label="Print or save PDF" icon={<Printer size={15} />} onClick={() => window.print()} /></span>
       </div>
 
       <div className="grid gap-5 xl:grid-cols-5">

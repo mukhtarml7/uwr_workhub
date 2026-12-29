@@ -146,7 +146,7 @@ export default function Inbox() {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={toggle} />
-          <div className="anim-pop panel absolute right-0 top-11 z-50 flex max-h-[70vh] w-[380px] flex-col overflow-hidden shadow-xl">
+          <div className="anim-pop panel fixed inset-x-3 top-16 z-50 flex max-h-[70dvh] flex-col sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-[380px] overflow-hidden shadow-xl">
             <div className="flex items-center justify-between border-b border-zinc-700/70 px-4 py-3">
               <p className="text-sm font-semibold">Inbox</p>
               <span className="text-xs text-zinc-500">{needs.length} need you, {fresh} new</span>

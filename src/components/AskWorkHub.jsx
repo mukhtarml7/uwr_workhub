@@ -75,8 +75,8 @@ export default function AskWorkHub() {
 
   return (
     <div className="print:hidden">
-      <button ref={opener} type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={`fixed bottom-16 right-5 z-30 flex h-14 items-center gap-2 rounded-full bg-board py-1.5 pl-2 pr-5 font-display text-base font-bold text-board-type shadow-xl transition-transform hover:-translate-y-0.5 ${open ? 'max-sm:hidden' : ''}`}>
-        <Robot size={40} /> Ask
+      <button ref={opener} type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={`fixed bottom-16 right-5 z-30 flex h-14 items-center gap-2 rounded-full bg-board py-1.5 pl-2 pr-5 max-sm:w-14 max-sm:justify-center max-sm:px-0 font-display text-base font-bold text-board-type shadow-xl transition-transform hover:-translate-y-0.5 ${open ? 'max-sm:hidden' : ''}`}>
+        <Robot size={40} /> <span className="max-sm:sr-only">Ask</span>
       </button>
       {open && (
         <section role="dialog" aria-label="Ask WorkHub" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }}

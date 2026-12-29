@@ -122,14 +122,14 @@ export default function IssueDrawer() {
       <div className="anim-fade fixed inset-0 z-30 bg-slate-950/25" onClick={() => close(null)} />
       <aside ref={panel} tabIndex={-1} role="dialog" aria-label={`Issue ${issueKey(issue)}`} onKeyDown={keepFocusInside} className="anim-drawer outline-none fixed inset-y-0 right-0 z-40 flex w-full max-w-2xl flex-col border-l border-zinc-700/70 bg-zinc-900 shadow-[var(--shadow-drawer)]">
         <header className="flex items-center justify-between border-b border-white/10 px-5 py-3">
-          <div className="flex items-center gap-2 text-sm text-zinc-400">
+          <div className="flex min-w-0 items-center gap-2 whitespace-nowrap text-sm text-zinc-400">
             <TypeIcon type={issue.type} size={16} />
-            <Link to={`/projects/${issue.projectId}`} className="hover:text-zinc-200">{project?.name}</Link>
+            <Link to={`/projects/${issue.projectId}`} className="min-w-0 truncate hover:text-zinc-200">{project?.name}</Link>
             <span>/</span>
             {parent && <><button onClick={() => close(parent.id)} className="font-mono hover:text-zinc-200">{issueKey(parent)}</button><span>/</span></>}
             <span className="font-mono text-zinc-200">{issueKey(issue)}</span>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <button title="Copy link" onClick={() => navigator.clipboard?.writeText(window.location.href)} className="btn-ghost p-2"><Link2 size={16} /></button>
             {(runs || issue.reporterId === me || project?.ownerId === me) && <button title="Delete issue" onClick={() => { if (window.confirm(`Delete ${issueKey(issue)}? This can't be undone.`)) { remove('tasks', issue.id); close(null) } }} className="btn-ghost p-2 text-rose-400"><Trash2 size={16} /></button>}
             <button onClick={() => close(null)} className="btn-ghost p-2" aria-label="Close"><X size={18} /></button>

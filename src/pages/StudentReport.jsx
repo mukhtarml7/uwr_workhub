@@ -108,7 +108,7 @@ export default function StudentReport() {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="print-hide mb-4 flex flex-wrap items-center justify-between gap-2">
-        <Link to={`/students/${id}`} className="btn-ghost h-9 px-2 text-sm"><ArrowLeft size={15} /> {student.name}</Link>
+        <Link to={`/students/${id}`} className="btn-ghost h-9 px-2 text-sm max-md:hidden"><ArrowLeft size={15} /> {student.name}</Link>
         <div className="flex gap-2">{works && <ShareLink student={student} />}<button className="btn-primary" onClick={() => window.print()}><Printer size={16} /> Print or save as PDF</button></div>
       </div>
       <ReportView student={student} r={r} photos={photos} />

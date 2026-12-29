@@ -1,6 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { toIso, today } from '../data/dates'
+
+/** Phones get a narrow name column, so the bars are on screen. */
+const narrow = window.matchMedia('(max-width: 639px)')
+const useNarrow = () => useSyncExternalStore((fn) => { narrow.addEventListener('change', fn); return () => narrow.removeEventListener('change', fn) }, () => narrow.matches)
 
 const ZOOMS = { Weeks: 40, Months: 16, Quarters: 6 }
 const DAY = 86400000
@@ -14,7 +18,8 @@ const diff = (a, b) => Math.round((parse(b) - parse(a)) / DAY)
  * item: { id, label, start, end, color, progress? (0-1), done?, depth?, avatar?, meta?, expandable?, expanded?, onAdd?, addLabel?, addShown? }
  * onChange(item, { start, end }) is called after dragging a bar or its edges. onOpen(item) on click.
  */
-export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth = 300 }) {
+export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth: wideLeft = 300 }) {
+  const leftWidth = useNarrow() ? 152 : wideLeft
   const [zoom, setZoom] = useState('Weeks')
   const [drag, setDrag] = useState(null) // { id, mode, x0, start, end, ds, de }
   const [collapsed, setCollapsed] = useState({})
@@ -48,11 +53,12 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
   const scroller = useRef(null)
   // Start with today near the left edge, and again when the zoom changes.
   useEffect(() => {
-    if (scroller.current) scroller.current.scrollLeft = Math.max(0, todayX - 7 * dayW)
+    if (scroller.current) scroller.current.scrollLeft = Math.max(0, todayX - (narrow.matches ? 2 : 7) * dayW)
   }, [zoom]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const begin = (e, item, mode) => {
-    if (!onChange || item.locked) return
+    // A finger scrolls the timeline; dragging bars is for a mouse or a pen. A tap still opens the item.
+    if (!onChange || item.locked || e.pointerType === 'touch') return
     e.stopPropagation()
     e.currentTarget.setPointerCapture?.(e.pointerId)
     moved.current = false
@@ -77,14 +83,14 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
   return (
     <div className="panel overflow-hidden">
       <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
-        <p className="text-xs text-zinc-500">{onChange ? 'Drag a bar to move it, drag its ends to change dates.' : ''}</p>
+        <p className="text-xs text-zinc-500 max-sm:hidden">{onChange ? 'Drag a bar to move it, drag its ends to change dates.' : ''}</p>
         <div className="flex gap-1">
           {Object.keys(ZOOMS).map((z) => (
             <button key={z} onClick={() => setZoom(z)} className={`rounded-md px-2.5 py-1 text-xs ${zoom === z ? 'bg-white/[0.08] text-zinc-100 ring-1 ring-inset ring-white/10' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}`}>{z}</button>
           ))}
         </div>
       </div>
-      <div ref={scroller} className="relative max-h-[70vh] overflow-auto" onPointerMove={move} onPointerUp={end} onPointerLeave={end}>
+      <div ref={scroller} className="relative max-h-[70vh] overflow-auto" onPointerMove={move} onPointerUp={end} onPointerLeave={end} onPointerCancel={() => setDrag(null)}>
         <div style={{ width: leftWidth + width }} className="relative">
           {/* header */}
           <div className="sticky top-0 z-20 flex border-b border-zinc-700 bg-zinc-900">
@@ -136,14 +142,14 @@ export default function Timeline({ groups, onChange, onOpen, onToggle, leftWidth
                   const milestone = !item.start && !!item.end
                   return (
                     <div key={item.id} className="group relative flex h-10 border-b border-white/5 hover:bg-white/[0.02]">
-                      <div style={{ width: leftWidth, paddingLeft: 12 + (item.depth || 0) * 18 }} className="sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r border-zinc-700 bg-zinc-900 pr-2">
+                      <div style={{ width: leftWidth, paddingLeft: leftWidth < 200 ? 8 + (item.depth || 0) * 8 : 12 + (item.depth || 0) * 18 }} className="sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r border-zinc-700 bg-zinc-900 pr-2">
                         {item.expandable && (
                           <button onClick={() => onToggle?.(item)} aria-expanded={!!item.expanded} aria-label={`Show what is inside ${item.label}`} className="flex h-6 w-6 shrink-0 items-center justify-center text-zinc-500 hover:text-zinc-200">{item.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button>
                         )}
                         {item.icon}
                         <button onClick={() => onOpen?.(item)} className={`min-w-0 flex-1 truncate text-left text-sm hover:text-brand-400 ${item.done ? 'text-zinc-500 line-through' : ''}`} title={item.label}>{item.label}</button>
-                        {item.onAdd && <button onClick={item.onAdd} title={item.addLabel} aria-label={item.addLabel} className={`flex h-6 w-6 shrink-0 items-center justify-center ${item.addShown ? '' : 'opacity-0 focus-visible:opacity-100 group-hover:opacity-100'} rounded text-zinc-500 hover:bg-white/[0.08] hover:text-zinc-200`}><Plus size={15} aria-hidden="true" /></button>}
-                        {item.avatar}
+                        {item.onAdd && <button onClick={item.onAdd} title={item.addLabel} aria-label={item.addLabel} className={`flex h-6 w-6 shrink-0 items-center justify-center max-sm:hidden ${item.addShown ? '' : 'opacity-0 focus-visible:opacity-100 group-hover:opacity-100'} rounded text-zinc-500 hover:bg-white/[0.08] hover:text-zinc-200`}><Plus size={15} aria-hidden="true" /></button>}
+                        <span className="contents max-sm:hidden">{item.avatar}</span>
                       </div>
                       <div className="relative flex-1">
                         {s ? (

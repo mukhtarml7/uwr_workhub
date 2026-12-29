@@ -104,7 +104,7 @@ function TeamSheet({ team, title, list, teams, mayEdit, mayMove, onEdit }) {
     <section className="anim-item panel overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-zinc-700/70 bg-zinc-800/60 px-5 py-3.5">
         {team?.coachId && <Avatar name={memberName(team.coachId)} size="h-10 w-10" />}
-        <div className="min-w-0 flex-1"><h2 className="font-display text-lg font-bold leading-tight tracking-tight text-zinc-100">{title}</h2>
+        <div className="min-w-0 flex-1 basis-48 sm:basis-0"><h2 className="font-display text-lg font-bold leading-tight tracking-tight text-zinc-100">{title}</h2>
           {team && <p className="text-sm text-zinc-500">{[team.number && `Team ${team.number}`, team.coachId ? `coach ${memberName(team.coachId)}` : 'no coach yet', team.result && `result: ${team.result}`].filter(Boolean).join(', ')}</p>}</div>
         {list.length > 0 && title !== 'Withdrawn' && <span className={`text-sm font-medium ${ready === list.length ? 'text-emerald-400' : 'text-zinc-300'}`}>{ready} of {list.length} ready</span>}
         {onEdit && <button className="btn-ghost h-8 px-3 text-xs print:hidden" onClick={onEdit} aria-label={`Edit team ${title}`}><Pencil size={14} /> Edit team</button>}

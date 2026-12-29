@@ -178,7 +178,7 @@ function Approve({ t }) {
   }
   const free = slots.filter((s) => s.who)
   return (<>
-    {free.map((s) => <button key={s.p.date + s.start} type="button" className="btn-primary" disabled={state === 'busy'} onClick={() => approve(s)} aria-label={`Approve ${slotText(s.p)} with ${memberName(s.who.id)}, for ${t.childName}`}><Check size={15} aria-hidden="true" /> Approve {slotText(s.p)} with {memberName(s.who.id)}</button>)}
+    {free.map((s) => <button key={s.p.date + s.start} type="button" className="btn-primary h-auto min-h-9 py-1.5 text-left" disabled={state === 'busy'} onClick={() => approve(s)} aria-label={`Approve ${slotText(s.p)} with ${memberName(s.who.id)}, for ${t.childName}`}><Check size={15} aria-hidden="true" /> Approve {slotText(s.p)} with {memberName(s.who.id)}</button>)}
     {!free.length && <p className="text-xs text-zinc-500">No trainer has marked these times free.</p>}
     {state && state !== 'busy' && <Problem>{state}</Problem>}
   </>)

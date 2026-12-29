@@ -162,16 +162,16 @@ function TeamRow({ m, report, date }) {
   return (
     <>
       <tr onClick={() => setOpen((o) => !o)} className="cursor-pointer border-t border-zinc-800 hover:bg-white/[0.03]">
-        <td className="py-3 pl-4 pr-2"><div className="flex items-center gap-2.5"><Avatar name={m.name} /><div><button type="button" aria-expanded={open} className="block min-h-6 text-left text-sm font-medium text-zinc-200 hover:underline">{m.name}</button><p className="text-xs text-zinc-500">{m.role}</p></div></div></td>
-        <td className="px-2"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${status.c}`}>{status.t}</span></td>
-        <td className="px-2 text-sm tabular-nums text-zinc-300">{done.length || '–'}</td>
-        <td className="w-40 px-2">
+        <td className="stack-main py-3 pl-4 pr-2"><div className="flex items-center gap-2.5"><Avatar name={m.name} /><div><button type="button" aria-expanded={open} className="block min-h-6 text-left text-sm font-medium text-zinc-200 hover:underline">{m.name}</button><p className="text-xs text-zinc-500">{m.role}</p></div></div></td>
+        <td data-label="Report" className="px-2"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${status.c}`}>{status.t}</span></td>
+        <td data-label="Finished" className="px-2 text-sm tabular-nums text-zinc-300">{done.length || '–'}</td>
+        <td data-label="Their list" className="w-40 px-2">
           {pct == null ? <span className="text-xs text-zinc-500">–</span> : (
             <div className="flex items-center gap-2"><div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-brand-500" style={{ width: `${pct}%` }} /></div><span className="whitespace-nowrap text-right text-xs tabular-nums text-zinc-300">{p.done} of {p.total}</span></div>
           )}
         </td>
-        <td className="px-2 text-sm tabular-nums text-zinc-300">{facts.sessions.length ? `${facts.held}/${facts.sessions.length}` : '–'}</td>
-        <td className="px-2 text-sm tabular-nums text-zinc-300">{report?.hours !== '' && report?.hours != null ? `${report.hours}h` : '–'}</td>
+        <td data-label="Sessions" className={`px-2 text-sm tabular-nums text-zinc-300 ${facts.sessions.length ? '' : 'stack-blank'}`}>{facts.sessions.length ? `${facts.held}/${facts.sessions.length}` : '–'}</td>
+        <td data-label="Hours" className={`px-2 text-sm tabular-nums text-zinc-300 ${report?.hours !== '' && report?.hours != null ? '' : 'stack-blank'}`}>{report?.hours !== '' && report?.hours != null ? `${report.hours}h` : '–'}</td>
         <td className="pr-4 pl-2">{blockerOf(report) ? <span className="flex items-center gap-1 text-xs text-rose-400"><AlertTriangle size={13} /> Blocker</span> : report?.reviewedAt ? <span className="flex items-center gap-1 text-xs text-zinc-500"><Check size={13} /> Reviewed</span> : null}</td>
       </tr>
       {open && (
@@ -232,9 +232,9 @@ function TeamView({ date, setDate }) {
       </div>
 
       <section className="anim-item panel overflow-x-auto">
-        <div className="flex items-center justify-between p-5 pb-3"><h2 className="font-display text-base font-bold tracking-tight text-zinc-100">{dayLabel(date)}</h2><p className="text-xs text-zinc-500">Click a row to see the list and leave a note</p></div>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 p-5 pb-3"><h2 className="font-display text-base font-bold tracking-tight text-zinc-100">{dayLabel(date)}</h2><p className="text-xs text-zinc-500">Click a row to see the list and leave a note</p></div>
         {people.length === 0 ? <div className="p-5 pt-0"><EmptyState text="Nobody here yet. Choose who sees a person’s day on the Team page." /></div> : (
-          <table className="w-full min-w-[760px] text-left">
+          <table className="stack-table w-full min-w-[760px] text-left">
             <thead><tr className="text-xs text-zinc-500"><th className="pb-2 pl-4 font-medium">Person</th><th className="px-2 pb-2 font-medium">Report</th><th className="px-2 pb-2 font-medium">Finished</th><th className="px-2 pb-2 font-medium">Their list</th><th className="px-2 pb-2 font-medium">Sessions</th><th className="px-2 pb-2 font-medium">Hours</th><th className="pb-2 pr-4 pl-2 font-medium"><span className="sr-only">Notes</span></th></tr></thead>
             <tbody>{rows.length === 0 && <tr className="border-t border-zinc-800"><td colSpan={7} className="p-4 text-sm text-zinc-500">{only === 'unsent' ? 'Everyone has sent their report.' : 'Nobody has a blocker that day.'} <button type="button" onClick={() => setOnly('')} className="min-h-6 font-medium text-brand-400 underline underline-offset-4">Show everyone</button></td></tr>}{rows.map((m) => <TeamRow key={m.id + date} m={m} date={date} report={dailyReports.find((r) => r.memberId === m.id && r.date === date)} />)}</tbody>
           </table>

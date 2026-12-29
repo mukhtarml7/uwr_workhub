@@ -63,12 +63,12 @@ function LeadRow({ l, programName, onOpen, onTrial }) {
   const text = TEMPLATES[templateFor(l)](l, programName, memberName(me))
   return (
     <li className="flex flex-wrap items-center gap-3 py-3">
-      <button onClick={onOpen} className="min-w-0 flex-1 text-left">
-        <p className="truncate text-sm font-medium text-zinc-200">{l.parentName}{l.studentName && <span className="text-zinc-500">, {l.studentName}{l.grade && `, ${l.grade}`}</span>}</p>
-        <p className="truncate text-xs text-zinc-500">{programName}, {l.source}, {l.status === 'New' ? `enquired ${fmtDate(l.enquiryDate)}` : `follow-up ${fmtDate(l.nextFollowUp)}`}{late && <span className="ml-1 font-medium text-rose-400">late</span>}</p>
+      <button onClick={onOpen} className="min-w-0 flex-1 basis-full text-left sm:basis-0">
+        <p className="text-sm font-medium text-zinc-200 sm:truncate">{l.parentName}{l.studentName && <span className="text-zinc-500">, {l.studentName}{l.grade && `, ${l.grade}`}</span>}</p>
+        <p className="text-xs text-zinc-500 sm:truncate">{programName}, {l.source}, {l.status === 'New' ? `enquired ${fmtDate(l.enquiryDate)}` : `follow-up ${fmtDate(l.nextFollowUp)}`}{late && <span className="ml-1 font-medium text-rose-400">late</span>}</p>
       </button>
       <Badge value={isOpenTrial(trial) && trial.status === 'Requested' ? 'Trial requested' : canAsk && l.status === 'Trial booked' ? 'Trial not requested' : l.status} />
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         {canAsk && edits && <button onClick={() => onTrial(l)} className="btn h-8 border border-zinc-700 px-2.5 text-xs text-zinc-300 hover:bg-white/5">Request trial</button>}
         {l.phone && <a href={`tel:${l.phone}`} className="btn h-8 border border-zinc-700 px-2 text-zinc-300 hover:bg-white/5" title="Call"><PhoneCall size={14} /></a>}
         {l.phone && <a href={waLink(l.phone, text)} target="_blank" rel="noreferrer" className="btn h-8 border border-zinc-700 px-2 text-emerald-400 hover:bg-white/5" title="WhatsApp with the guide's template"><MessageCircle size={14} /></a>}
@@ -89,7 +89,7 @@ function TrialCalls({ rows, openLead }) {
         const by = callBy(t), course = courses.find((c) => c.id === (t.fitCourseId || t.courseId))?.name
         return (
           <li key={l.id} className="flex flex-wrap items-center gap-3 py-3">
-            <button onClick={() => openLead(l)} className="min-w-0 flex-1 text-left">
+            <button onClick={() => openLead(l)} className="min-w-0 flex-1 basis-full text-left sm:basis-0">
               <p className="text-sm font-medium text-zinc-200">{l.parentName}<span className="text-zinc-500">, {t.childName}</span></p>
               <p className="text-sm text-zinc-300">{t.level && `${t.level}. `}{t.report}</p>
               <p className={`text-xs ${by.late ? 'font-medium text-rose-400' : 'text-zinc-500'}`}>{by.text}{by.late && ' (late)'}{course && `, best course: ${course}`}</p>
@@ -123,7 +123,7 @@ function Today({ openLead, onTrial }) {
   const lostNoReason = leads.filter((l) => l.status === 'Lost' && !l.reasonLost)
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className="stat-grid grid grid-cols-2 gap-4 lg:grid-cols-5">
         <Stat label="Enquiries this month" value={s.enquiries} hint={`${s.trials} trials done`} icon={Inbox} tone="text-brand-400" to="/sales?tab=leads&status=all" />
         <Stat label="Enrolled (paid)" value={s.enrolled} hint={s.conversion == null ? 'No decisions yet' : `${Math.round(s.conversion * 100)}% of decided leads`} icon={CheckCircle2} tone="text-emerald-400" to="/sales?tab=leads&status=Paid" />
         <Stat label="Fees collected" value={aed(s.collected)} hint="Paid this month" icon={Banknote} tone="text-emerald-400" to="/sales?tab=leads&status=Paid" />
@@ -197,7 +197,7 @@ function Pipeline({ openLead, moveLead }) {
                   </button>
                   <div className="mt-2 flex items-center justify-between gap-2">
                     <span className={`text-[11px] ${l.nextFollowUp && l.nextFollowUp < today() ? 'text-rose-400' : 'text-zinc-500'}`}>{l.nextFollowUp ? `Next ${fmtDate(l.nextFollowUp)}` : l.fee ? aed(l.fee) : l.source}</span>
-                    <select disabled={!mayEdit('leads', l)} value={l.status} onChange={(e) => moveLead(l, e.target.value)} className="input h-7 w-28 py-0 text-[11px]" aria-label="Move to">
+                    <select disabled={!mayEdit('leads', l)} value={l.status} onChange={(e) => moveLead(l, e.target.value)} className="input h-7 w-28 py-0 text-[11px] max-sm:h-9 max-sm:w-36" aria-label="Move to">
                       {LEAD_STATUSES.map((s) => <option key={s}>{s}</option>)}
                     </select>
                   </div>
@@ -240,7 +240,7 @@ function LeadLog({ onTrial, moveLead, saveLead }) {
       empty="No enquiries match."
       columns={[
         { key: 'enquiryDate', label: 'Enquiry', render: (l) => fmtDate(l.enquiryDate) },
-        { key: 'parentName', label: 'Parent / student', render: (l) => <div><p className="font-medium text-zinc-200">{l.parentName}</p><p className="text-xs text-zinc-500">{l.studentName}{l.grade && `, ${l.grade}`}</p></div> },
+        { key: 'parentName', label: 'Parent / student', main: true, render: (l) => <div><p className="font-medium text-zinc-200">{l.parentName}</p><p className="text-xs text-zinc-500">{l.studentName}{l.grade && `, ${l.grade}`}</p></div> },
         { key: 'programId', label: 'Program', render: (l) => <span className="text-xs">{pName(l.programId)}</span> },
         { key: 'source', label: 'Source' },
         { key: 'ownerId', label: 'Owner', render: (l) => (l.ownerId ? <Avatar name={memberName(l.ownerId)} size="h-6 w-6" /> : '–') },

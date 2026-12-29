@@ -78,7 +78,7 @@ export function useView(key, options) {
   const [view, set] = useState(() => { const v = localStorage.getItem(name); return options.some(([k]) => k === v) ? v : options[0][0] })
   return [view, (v) => { localStorage.setItem(name, v); set(v) }]
 }
-export const ViewToggle = ({ view, setView, options }) => <span className="ml-auto print:hidden"><Pills label="Show as" value={view} onChange={setView} options={options} /></span>
+export const ViewToggle = ({ view, setView, options }) => <span className="sm:ml-auto print:hidden"><Pills label="Show as" value={view} onChange={setView} options={options} /></span>
 
 /** Key facts in one strip at the top of a record. items: [[Icon, label, value]] */
 export const Facts = ({ items, children }) => (

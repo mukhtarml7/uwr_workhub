@@ -90,14 +90,14 @@ export default function Projects() {
                 <div className="flex flex-1 flex-col gap-4 p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0"><h2><Link to={`/projects/${p.id}`} className="card-open font-display text-xl font-bold leading-snug tracking-tight">{p.name}</Link></h2><p className="text-sm text-zinc-500">{[p.client, p.team].filter(Boolean).join(', ')}{p.due && <>, <span className={due.tone}>due {due.text}</span></>}</p></div>
-                    <Badge value={p.status} />
+                    <span className="shrink-0"><Badge value={p.status} /></span>
                   </div>
                   <div>
                     <span aria-hidden="true" className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-zinc-700">{BAR.map(([s, cls]) => n(s) > 0 && <span key={s} className={cls} style={{ flexGrow: n(s) }} />)}</span>
                     <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">{pt.length ? BAR.map(([s, cls]) => n(s) > 0 && <span key={s} className="flex items-center gap-1.5"><span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${cls}`} />{n(s)} {s.toLowerCase()}</span>) : 'No tasks yet'}</p>
                   </div>
                   <div className="mt-auto flex flex-wrap items-end justify-between gap-4 border-t border-zinc-700/70 pt-4">
-                    <div className="min-w-0 flex-1 text-sm">{todo.length ? <><p className="text-xs text-zinc-500">Next up</p>{todo.map((t) => { const d = dueLabel(t.due); return <p key={t.id} className="flex justify-between gap-3"><span className="truncate text-zinc-200">{t.title}</span><span className={`shrink-0 text-xs ${d.tone}`}>{d.text}</span></p> })}</> : <p className="text-zinc-500">{pt.length ? 'Everything is done' : 'Open it to add the first task'}</p>}</div>
+                    <div className="min-w-0 flex-1 basis-full text-sm sm:basis-0">{todo.length ? <><p className="text-xs text-zinc-500">Next up</p>{todo.map((t) => { const d = dueLabel(t.due); return <p key={t.id} className="flex justify-between gap-3"><span className="truncate text-zinc-200">{t.title}</span><span className={`shrink-0 text-xs ${d.tone}`}>{d.text}</span></p> })}</> : <p className="text-zinc-500">{pt.length ? 'Everything is done' : 'Open it to add the first task'}</p>}</div>
                     {p.ownerId && <span className="flex items-center gap-2 text-xs text-zinc-400"><Avatar name={memberName(p.ownerId)} size="h-8 w-8" /><span>Lead<span className="block font-medium text-zinc-200">{memberName(p.ownerId).split(' ')[0]}</span></span></span>}
                   </div>
                 </div>

@@ -18,6 +18,45 @@ const KIND_STYLE = {
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
+const DOT = { task: 'bg-brand-500', training: 'bg-violet-400', content: 'bg-amber-400', project: 'bg-emerald-400', session: 'bg-sky-400', trial: 'bg-sun', competition: 'bg-brick' }
+const dayName = (key) => new Date(`${key}T00:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+
+/** On a phone: the month with dots, and under it the chosen day and the next days that have something on. */
+function PhoneMonth({ days, events, month }) {
+  const [picked, setPicked] = useState(today())
+  const inMonth = days.filter((d) => d.getMonth() === month).map(iso)
+  const day = inMonth.includes(picked) ? picked : inMonth.includes(today()) ? today() : inMonth[0]
+  const on = (key) => events.filter((e) => e.date === key)
+  const next = days.map(iso).filter((key) => key > day && on(key).length).slice(0, 5)
+  return (
+    <div className="space-y-5 sm:hidden">
+      <div className="panel p-2">
+        <div aria-hidden="true" className="grid grid-cols-7 text-center text-xs text-zinc-500">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <span key={d} className="py-1.5">{d}</span>)}</div>
+        <div className="grid grid-cols-7">
+          {days.map((d) => {
+            const key = iso(d), list = on(key)
+            if (d.getMonth() !== month) return <span key={key} />
+            return (
+              <button key={key} type="button" aria-pressed={key === day} aria-label={`${dayName(key)}, ${list.length || 'nothing'} on`} onClick={() => setPicked(key)} className="flex h-12 flex-col items-center gap-0.5 pt-1">
+                <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm tabular-nums ${key === day ? 'bg-sun font-semibold text-on-sun' : key === today() ? 'bg-brand-500 font-semibold text-on-brand' : 'text-zinc-200'}`}>{d.getDate()}</span>
+                <span className="flex h-1.5 gap-0.5">{list.slice(0, 3).map((e, i) => <span key={i} className={`h-1.5 w-1.5 rounded-full ${DOT[e.kind]}`} />)}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+      {[day, ...next].map((key) => (
+        <section key={key}>
+          <h2 className="mb-2 font-display text-base font-bold tracking-tight">{dayName(key)}{key === today() && <span className="ml-2 font-sans text-sm font-normal text-zinc-500">Today</span>}</h2>
+          {on(key).length ? <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">{on(key).map((e, i) => (
+            <li key={i}><Link to={e.to} className="flex min-h-12 items-center gap-3 px-4 py-2.5 text-sm text-zinc-200"><span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT[e.kind]}`} />{e.label}</Link></li>
+          ))}</ul> : <p className="text-sm text-zinc-500">Nothing on.</p>}
+        </section>
+      ))}
+    </div>
+  )
+}
+
 export default function CalendarPage() {
   const { tasks, trainings, content, projects, competitions, sessions, trials, students, sees, me } = useStore()
   const [wide, setWide] = useState('')
@@ -46,16 +85,18 @@ export default function CalendarPage() {
       <PageHeader
         title="Calendar"
         subtitle="Classes, trials, workshops, competitions, issues, content and project dates. Click any of them to open it."
+        phoneSubtitle="Classes, trials, workshops, issues and dates. Tap a day to see what is on."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <CalendarSubscribe />
-            <button className="btn-ghost p-2" onClick={() => shift(-1)} aria-label="Previous month"><ChevronLeft size={16} /></button>
+            <span className="step-group flex items-center gap-2"><button className="btn-ghost p-2" onClick={() => shift(-1)} aria-label="Previous month"><ChevronLeft size={16} /></button>
             <span className="w-36 text-center text-sm font-medium">{cursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</span>
-            <button className="btn-ghost p-2" onClick={() => shift(1)} aria-label="Next month"><ChevronRight size={16} /></button>
+            <button className="btn-ghost p-2" onClick={() => shift(1)} aria-label="Next month"><ChevronRight size={16} /></button></span>
           </div>
         }
       />
-      <div className="panel overflow-hidden">
+      <PhoneMonth days={days} events={events} month={cursor.getMonth()} />
+      <div className="panel overflow-hidden max-sm:hidden">
         <div className="grid grid-cols-7 border-b border-white/10 text-center text-xs text-zinc-500">
           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <div key={d} className="py-2">{d}</div>)}
         </div>

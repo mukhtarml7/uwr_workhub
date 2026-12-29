@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Badge as AxBadge } from '@astryxdesign/core/Badge'
 import { useLocation } from 'react-router-dom'
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
@@ -28,16 +29,18 @@ export const Avatar = ({ name = '?', size = 'h-7 w-7' }) => {
 }
 
 /** The coloured banner at the top of a page: what it is on the left, its own moving picture on the right. */
-export const PageHeader = ({ title, subtitle, action, children }) => {
+export const PageHeader = ({ title, subtitle, phoneSubtitle, action, children }) => {
   const { ground, ink, Art } = pageArt(pageMeta(useLocation().pathname)?.to) ?? { ground: 'var(--color-board)', ink: 'var(--color-board-type)' }
   return (
     <header className="page-banner cover-host relative mb-6 overflow-hidden rounded-xl" style={{ background: ground, color: ink }}>
       {Art && <svg aria-hidden="true" viewBox="0 0 480 200" preserveAspectRatio="xMidYMid slice" className="absolute inset-y-0 right-0 hidden h-full w-[44%] md:block print:hidden"><Art /></svg>}
-      <div className="relative flex min-h-44 flex-col justify-center px-6 py-6 sm:px-9 md:w-[58%]">
-        <h1 className="font-display text-3xl font-bold leading-[1.08] tracking-tight text-balance text-inherit sm:text-[2.6rem]">{title}</h1>
-        {subtitle && <p className="mt-2 max-w-xl text-sm leading-relaxed text-inherit">{subtitle}</p>}
+      <div className="relative px-5 py-5 sm:px-9 md:flex md:min-h-44 md:w-[58%] md:flex-col md:justify-center md:py-6">
+        {/* On a phone the picture sits in the corner and the words run around it. */}
+        {Art && <svg aria-hidden="true" viewBox="0 0 480 200" preserveAspectRatio="xMidYMid slice" className="float-right -mr-5 -mt-5 mb-1 ml-3 h-24 w-36 md:hidden print:hidden"><Art /></svg>}
+        <h1 className="font-display text-[1.75rem] font-bold leading-[1.08] tracking-tight text-balance text-inherit sm:text-[2.6rem]">{title}</h1>
+        {subtitle && <p className="mt-2 max-w-xl text-sm leading-relaxed text-inherit">{phoneSubtitle ? <><span className="sm:hidden">{phoneSubtitle}</span><span className="max-sm:hidden">{subtitle}</span></> : subtitle}</p>}
         {children}
-        {action && <div className="banner-tray mt-4 w-fit max-w-full rounded-[1.6rem] bg-zinc-900 p-1.5 text-zinc-100 print:hidden">{action}</div>}
+        {action && <div className="banner-tray clear-both mt-4 w-fit max-w-full rounded-[1.6rem] bg-zinc-900 p-1.5 text-zinc-100 print:hidden">{action}</div>}
       </div>
     </header>
   )
@@ -45,8 +48,14 @@ export const PageHeader = ({ title, subtitle, action, children }) => {
 
 /** A row of choices with one yellow pill that slides to the chosen one. options: [[value, text, count?]] */
 export function Pills({ label, value, onChange, options }) {
+  // When the row is wider than the screen, keep the chosen one in view.
+  const row = useRef(null)
+  useEffect(() => {
+    const el = row.current, on = el?.querySelector('[aria-pressed="true"]')
+    if (on && el.scrollWidth > el.clientWidth) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2
+  }, [value])
   return (
-    <div role="group" aria-label={label} className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-zinc-900 p-1 shadow-[var(--shadow-stock)]">
+    <div ref={row} role="group" aria-label={label} className="relative flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-zinc-900 p-1 shadow-[var(--shadow-stock)]">
       {options.map(([v, text, n]) => (
         <button key={v} aria-pressed={value === v} onClick={() => onChange(v)} className={`relative whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm transition-colors ${value === v ? 'font-semibold text-on-sun' : 'text-zinc-400 hover:text-zinc-100'}`}>
           {value === v && <motion.span layoutId={`pill-${label}`} className="absolute inset-0 rounded-full bg-sun" transition={{ type: 'spring', stiffness: 480, damping: 36 }} />}
@@ -97,7 +106,7 @@ export function Modal({ open, title, onClose, children, width = 520 }) {
       {/* Header stays put; long forms scroll inside the content area. */}
       <Layout
         header={<DialogHeader title={title} onOpenChange={(o) => { if (!o) onClose() }} />}
-        content={<LayoutContent padding={0}><div className="px-6 pb-6 pt-1">{children}</div></LayoutContent>}
+        content={<LayoutContent padding={0}><div className="px-4 pb-6 pt-1 sm:px-6">{children}</div></LayoutContent>}
       />
     </Dialog>
   )

@@ -89,10 +89,10 @@ export function BookSession({ open, onClose, enrolmentId: fixedEnrolment, date: 
             <select id="se-student-and-course" className="input" value={f.enrolmentId} onChange={(e) => setF((x) => ({ ...x, enrolmentId: e.target.value, trainerId: '', minutes: '' }))} disabled={!!fixedEnrolment}>
               {active.map((e) => <option key={e.id} value={e.id}>{enrolmentLabel(e, { students, courses })}</option>)}
             </select></div>
-          <div><label className="label" htmlFor="se-date">Date</label><input id="se-date" type="date" className="input" value={f.date} onChange={set('date')} /></div>
-          <div className="grid grid-cols-5 gap-2">
+          <div className="max-sm:col-span-2"><label className="label" htmlFor="se-date">Date</label><input id="se-date" type="date" className="input" value={f.date} onChange={set('date')} /></div>
+          <div className="grid grid-cols-6 gap-2 max-sm:col-span-2 max-sm:gap-3 sm:grid-cols-5">
             <div className="col-span-3"><label className="label" htmlFor="se-start">Start</label><input id="se-start" type="time" step="900" className="input" value={f.start} onChange={set('start')} /></div>
-            <div className="col-span-2"><label className="label" htmlFor="se-length">Length</label><select id="se-length" className="input" value={minutes} onChange={set('minutes')}>{lengthsWith(usual).map((m) => <option key={m} value={m}>{lengthText(m)}</option>)}</select></div>
+            <div className="col-span-3 sm:col-span-2"><label className="label" htmlFor="se-length">Length</label><select id="se-length" className="input" value={minutes} onChange={set('minutes')}>{lengthsWith(usual).map((m) => <option key={m} value={m}>{lengthText(m)}</option>)}</select></div>
           </div>
           <div className="col-span-2">
             <p className="label">Trainer for {f.start}–{end}</p>

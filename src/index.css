@@ -179,6 +179,30 @@ html.still .circuit-pulse { display: none; }
 /* The tray in a page banner keeps its buttons on their own surface, whatever colour the banner is. */
 .banner-tray .btn-primary, .banner-tray .btn-ghost { flex-shrink: 0; }
 
+/* Phones. iPhones zoom the whole page in when a field with text under 16px is touched, so every field is 16px there. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea { font-size: 16px; }
+  input.text-3xl { font-size: 1.75rem; } /* the name of a to-do list */
+  select.input { min-height: 2.5rem; padding-block: 0; }
+}
+@media (max-width: 639px) {
+  /* The buttons in a banner fill each line instead of leaving gaps. */
+  .banner-tray:has(> .flex > :nth-child(2)) { width: 100%; }
+  .banner-tray > .flex > :is(button, a) { flex: 1 1 auto; justify-content: center; }
+  .banner-tray > .flex > .step-group { width: 100%; justify-content: space-between; }
+  /* The last of an odd number of figures takes the whole line. */
+  .stat-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  /* A wide table becomes one block per row: its name on top (.stack-main), every other value under its own label. */
+  .stack-table { display: block; min-width: 0; }
+  .stack-table > thead { display: none; }
+  .stack-table > tbody { display: block; }
+  .stack-table > tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.625rem 1rem; padding: 0.875rem 1.25rem; }
+  .stack-table > tbody > tr > td { display: block; width: auto; min-width: 0; padding: 0; text-align: left; overflow-wrap: anywhere; }
+  .stack-table > tbody > tr > :is(td:empty, .stack-blank) { display: none; }
+  .stack-table > tbody > tr > :is(.stack-main, [colspan]) { grid-column: 1 / -1; order: -1; }
+  .stack-table > tbody > tr > td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 0.125rem; font-size: 0.75rem; font-weight: 400; color: var(--color-text-secondary); }
+}
+
 /* Bars that grow in when they appear. */
 @keyframes wh-grow { from { transform: scaleY(0); } }
 .bar-grow { transform-origin: bottom; animation: wh-grow .6s var(--ease-out-soft) both; }

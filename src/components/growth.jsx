@@ -78,8 +78,8 @@ export function CrudTable({ collection, rows, columns, fields: allFields, title,
       <h2 className="font-display text-xl font-bold tracking-tight">{title}</h2>{hint && <p className="mt-0.5 max-w-3xl text-sm text-zinc-500">{hint}</p>}
       <div className="mb-4 mt-4 flex flex-wrap items-center gap-3">{extra}{edits() && <button className="btn-primary" onClick={() => setEditing('new')}><Plus size={15} /> {addLabel}</button>}{picture && <ViewToggle view={view} setView={setView} options={views} />}</div>
       {rows.length === 0 ? <EmptyState text={empty} /> : view === 'picture' ? picture.show(rows, setEditing) : (
-        <div className="panel overflow-x-auto pt-3">
-          <table className="w-full min-w-[720px] text-left text-sm">
+        <div className="panel overflow-x-auto sm:pt-3">
+          <table className="stack-table w-full min-w-[720px] text-left text-sm">
             <thead><tr className="text-xs text-zinc-500">{columns.map((c) => <th key={c.key} className={`px-3 pb-2 font-medium first:pl-5 last:pr-5 ${c.className ?? ''}`}>{c.label}</th>)}</tr></thead>
             <tbody>
               {rows.map((r) => (
@@ -87,7 +87,7 @@ export function CrudTable({ collection, rows, columns, fields: allFields, title,
                   {columns.map((c, i) => {
                     const cell = c.render ? c.render(r) : r[c.key] || <span className="text-zinc-500">–</span>
                     // The first cell is a real button, so the row opens from the keyboard and screen readers too.
-                    return <td key={c.key} className={`px-3 py-2.5 align-middle text-zinc-300 first:pl-5 last:pr-5 ${c.className ?? ''}`}>{i === 0 ? <button type="button" className="min-h-6 text-left hover:underline">{cell}</button> : cell}</td>
+                    return <td key={c.key} data-label={c.main ? undefined : c.label} className={`${c.main ? 'stack-main ' : cell === '' || cell === '–' ? 'stack-blank ' : ''}px-3 py-2.5 align-middle text-zinc-300 first:pl-5 last:pr-5 ${c.className ?? ''}`}>{i === 0 ? <button type="button" className="min-h-6 text-left hover:underline">{cell}</button> : cell}</td>
                   })}
                 </tr>
               ))}
@@ -135,7 +135,7 @@ export function TargetsTable({ mode, month, setMonth }) {
         <MonthNav month={month} setMonth={setMonth} />
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[820px] text-left text-sm">
+        <table className="stack-table w-full min-w-[820px] text-left text-sm">
           <thead><tr className="text-xs text-zinc-500">
             <th className="pb-2 pl-5 font-medium">Program</th><th className="px-3 pb-2 font-medium">Focus</th><th className="px-3 pb-2 font-medium">Target</th>
             {mode === 'sales'
@@ -145,29 +145,29 @@ export function TargetsTable({ mode, month, setMonth }) {
           <tbody>
             {rows.map((r) => (
               <tr key={r.program.id + month} className={`border-t border-zinc-800 ${r.focus ? 'bg-brand-500/[0.04]' : ''}`}>
-                <td className="py-2.5 pl-5 font-medium text-zinc-200">{r.program.name}</td>
-                <td className="px-3">
+                <td className="stack-main py-2.5 pl-5 font-medium text-zinc-200">{r.program.name}</td>
+                <td data-label="Focus" className="px-3">
                   {mode === 'sales' && edits
                     ? <button onClick={() => save(r, { focus: !r.focus })} className={`rounded-full px-2 py-0.5 text-xs font-medium ${r.focus ? 'bg-brand-500/15 text-brand-400' : 'bg-zinc-800 text-zinc-500'}`}>{r.focus ? 'Focus' : 'No'}</button>
                     : r.focus ? <span className="rounded-full bg-brand-500/15 px-2 py-0.5 text-xs font-medium text-brand-400">Focus</span> : <span className="text-xs text-zinc-500">No</span>}
                 </td>
-                <td className="px-3">
+                <td data-label="Target" className="px-3">
                   {mode === 'sales' && edits
                     ? <input aria-label="Target" type="number" min="0" defaultValue={r.target || ''} onBlur={(e) => num(e.target.value) !== r.target && save(r, { enrolmentTarget: num(e.target.value) })} className="input h-8 w-20" />
                     : <span className="tabular-nums">{r.target || '–'}</span>}
                 </td>
                 {mode === 'sales' ? <>
-                  <td className="px-3 tabular-nums">{r.enquiries}</td>
-                  <td className="px-3 font-semibold tabular-nums text-zinc-100">{r.enrolled}</td>
-                  <td className="px-3 tabular-nums">{r.lost}</td>
-                  <td className="px-3">{r.pct == null ? <span className="text-xs text-zinc-500">Set a target</span> : <div className="flex items-center gap-2"><Bar pct={r.pct} tone={r.pct >= 100 ? 'bg-emerald-500' : 'bg-brand-500'} /><span className="w-10 text-right text-xs font-semibold tabular-nums">{r.pct}%</span></div>}</td>
-                  <td className="pr-5 pl-3 text-xs text-zinc-400">{r.mainReason || '–'}</td>
+                  <td data-label="Enquiries" className="px-3 tabular-nums">{r.enquiries}</td>
+                  <td data-label="Enrolled (paid)" className="px-3 font-semibold tabular-nums text-zinc-100">{r.enrolled}</td>
+                  <td data-label="Lost" className="px-3 tabular-nums">{r.lost}</td>
+                  <td data-label="% of target" className="px-3">{r.pct == null ? <span className="text-xs text-zinc-500">Set a target</span> : <div className="flex items-center gap-2"><Bar pct={r.pct} tone={r.pct >= 100 ? 'bg-emerald-500' : 'bg-brand-500'} /><span className="w-10 text-right text-xs font-semibold tabular-nums">{r.pct}%</span></div>}</td>
+                  <td data-label="Main reason lost" className="pr-5 pl-3 text-xs text-zinc-400">{r.mainReason || '–'}</td>
                 </> : <>
-                  <td className="px-3"><div className="flex items-center gap-1"><input aria-label="Conversion rate, percent" disabled={!edits} type="number" min="1" max="100" defaultValue={Math.round(r.rate * 100)} onBlur={(e) => { const v = Math.min(100, Math.max(1, Number(e.target.value) || 30)) / 100; if (v !== r.rate) save(r, { conversionRate: v }) }} className="input h-8 w-16" /><span className="text-xs text-zinc-500">%</span></div></td>
-                  <td className="px-3 font-semibold tabular-nums text-zinc-100">{r.enquiryTarget || '–'}</td>
-                  <td className="px-3">{r.enquiryTarget ? <div className="flex items-center gap-2"><Bar pct={(r.enquiries / r.enquiryTarget) * 100} /><span className="w-8 text-right text-xs tabular-nums">{r.enquiries}</span></div> : <span className="tabular-nums">{r.enquiries}</span>}</td>
-                  <td className="px-3 tabular-nums">{r.enrolled}</td>
-                  <td className={`pr-5 pl-3 font-semibold tabular-nums ${r.enquiryGap ? 'text-amber-400' : 'text-emerald-400'}`}>{r.enquiryTarget ? r.enquiryGap || 'Met' : '–'}</td>
+                  <td data-label="Conversion" className="px-3"><div className="flex items-center gap-1"><input aria-label="Conversion rate, percent" disabled={!edits} type="number" min="1" max="100" defaultValue={Math.round(r.rate * 100)} onBlur={(e) => { const v = Math.min(100, Math.max(1, Number(e.target.value) || 30)) / 100; if (v !== r.rate) save(r, { conversionRate: v }) }} className="input h-8 w-16" /><span className="text-xs text-zinc-500">%</span></div></td>
+                  <td data-label="Enquiry target" className="px-3 font-semibold tabular-nums text-zinc-100">{r.enquiryTarget || '–'}</td>
+                  <td data-label="Enquiries so far" className="px-3">{r.enquiryTarget ? <div className="flex items-center gap-2"><Bar pct={(r.enquiries / r.enquiryTarget) * 100} /><span className="w-8 text-right text-xs tabular-nums">{r.enquiries}</span></div> : <span className="tabular-nums">{r.enquiries}</span>}</td>
+                  <td data-label="Enrolled" className="px-3 tabular-nums">{r.enrolled}</td>
+                  <td data-label="Enquiry gap" className={`pr-5 pl-3 font-semibold tabular-nums ${r.enquiryGap ? 'text-amber-400' : 'text-emerald-400'}`}>{r.enquiryTarget ? r.enquiryGap || 'Met' : '–'}</td>
                 </>}
               </tr>
             ))}
@@ -197,13 +197,13 @@ export function ActionsPanel({ team }) {
       ]}
       columns={[
         { key: 'weekOf', label: 'Week of', render: (r) => fmtDate(r.weekOf) },
-        { key: 'action', label: 'Action', render: (r) => <span className="font-medium text-zinc-200">{r.action}</span> },
+        { key: 'action', label: 'Action', main: true, render: (r) => <span className="font-medium text-zinc-200">{r.action}</span> },
         { key: 'ownerId', label: 'Owner', render: (r) => (r.ownerId ? <span className="flex items-center gap-2"><Avatar name={memberName(r.ownerId)} size="h-6 w-6" />{memberName(r.ownerId)}</span> : '–') },
         { key: 'due', label: 'Due', render: (r) => <span className={r.due && r.due < t0 && !['Done', 'Missed'].includes(r.status) ? 'font-medium text-rose-400' : ''}>{r.due ? fmtDate(r.due) : '–'}</span> },
         { key: 'status', label: 'Status', render: (r) => (
           <select aria-label="Status" disabled={!mayEdit('teamActions', r)} value={r.status} onClick={(e) => e.stopPropagation()} onChange={(e) => update('teamActions', r.id, { status: e.target.value })} className="input h-8 w-36 py-0 text-xs">{ACTION_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
         ) },
-        { key: 'notes', label: 'Notes', render: (r) => <span className="text-xs text-zinc-500">{r.notes}</span> },
+        { key: 'notes', label: 'Notes', render: (r) => (r.notes ? <span className="text-xs text-zinc-500">{r.notes}</span> : '') },
       ]} />
   )
 }
