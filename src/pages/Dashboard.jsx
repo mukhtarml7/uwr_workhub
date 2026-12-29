@@ -92,7 +92,7 @@ function Top({ firstName, stats }) {
   const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
   return (
     <header className="board theme-dark relative mb-5 overflow-hidden rounded-xl">
-      <Circuit />
+      <div className="absolute inset-y-0 right-0 hidden w-3/5 sm:block"><Circuit /></div>
       <div className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-4 px-6 pb-5 pt-6">
         <div>
           <h1 className="text-2xl font-semibold text-board-type">{date}</h1>
