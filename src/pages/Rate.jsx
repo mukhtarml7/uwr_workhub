@@ -24,7 +24,7 @@ function StarRow({ name, question, value, onChange }) {
             <Star size={34} aria-hidden="true" className={n <= value ? 'fill-sun text-amber-500' : 'text-zinc-500'} />
           </label>
         ))}
-        <span className="ml-2 text-sm text-zinc-400" aria-hidden="true">{WORDS[value]}</span>
+        <span className="ml-2 min-h-5 w-full text-sm text-zinc-400" aria-hidden="true">{WORDS[value]}</span>
       </div>
     </fieldset>
   )
