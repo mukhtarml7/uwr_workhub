@@ -91,6 +91,8 @@ async function open(theme, width) {
 
 async function sweep(theme, width, list) {
   const page = await open(theme, width)
+  // the parent's rating page reads the sample data, which the app writes the first time it opens
+  await page.goto(BASE); await page.waitForFunction(() => localStorage.getItem('uwr-workhub-v7'))
   for (const path of list) {
     await page.goto(BASE + path)
     await page.waitForTimeout(1200)
