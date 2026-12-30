@@ -10,15 +10,16 @@ import { demoRequestEffects } from './requests'
 import { toHm, toMin } from './dates'
 import { askLists } from './asks'
 import { demoBatch } from './batches'
+import { demoFollow } from './practices'
 import { canRate, demoRatingEffects, ratingSummary } from './performance'
-import { isTrainer } from './training'
+import { isTrainer, takes } from './training'
 import { demoImport, demoSpend } from './leadSources'
 import { MEDIA_BUCKET, filesOf } from './media'
 import { supabase, TABLES, toRow, fromRow } from './supabase'
 
 const KEY = 'uwr-workhub-v7'
 const COLLECTIONS = Object.keys(TABLES)
-const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], leave: [], courses: [], students: [], batches: [], enrolments: [], sessions: [], checks: [], ratings: [], trials: [], schoolGroups: [], schoolLogs: [], media: [], asks: [], requests: [], plans: [], planStudents: [], competitions: [], compTeams: [], entries: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], leadSheets: [], adSpend: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
+const EMPTY = { members: [], projects: [], tasks: [], trainings: [], content: [], comments: [], attachments: [], availability: [], leave: [], courses: [], students: [], batches: [], enrolments: [], sessions: [], checks: [], ratings: [], trials: [], schoolGroups: [], schoolLogs: [], media: [], asks: [], requests: [], plans: [], planStudents: [], competitions: [], compTeams: [], entries: [], practices: [], activity: [], dailyReports: [], todoLists: [], programs: [], leads: [], leadSheets: [], adSpend: [], targets: [], campaigns: [], mktContent: [], activities: [], websiteLog: [], teamReports: [], teamActions: [], automations: [], notifications: [], meetings: [] }
 const StoreContext = createContext(null)
 
 const loadLocal = () => {
@@ -37,6 +38,7 @@ const loadLocal = () => {
       if (!saved.asks) saved.asks = seedData().asks
       if (!saved.requests) saved.requests = seedData().requests
       if (!saved.plans) { const s = seedData(); Object.assign(saved, { plans: s.plans, planStudents: s.planStudents, competitions: s.competitions, compTeams: s.compTeams, entries: s.entries }) }
+      if (!saved.practices) saved.practices = []
       if (!saved.todoLists) { const s = seedData(); saved.todoLists = s.todoLists; saved.dailyReports = s.dailyReports; saved.members = saved.members.map((m) => { const x = s.members.find((y) => y.id === m.id); return { ...m, managerId: m.managerId ?? x?.managerId ?? '', alsoTeams: m.alsoTeams ?? x?.alsoTeams ?? [] } }) }
       return { ...EMPTY, ...saved }
     }
@@ -122,6 +124,7 @@ export function StoreProvider({ children }) {
         if (['comments', 'attachments', 'media'].includes(collection)) record.authorId = meRef.current
         if (collection === 'schoolLogs') record.trainerId = record.trainerId || meRef.current
         if (collection === 'trials') record.requestedBy = meRef.current
+        if (collection === 'practices') { record.createdBy = meRef.current; record.markedBy = Object.keys(record.attendance || {}).length ? meRef.current : '' }
         if (collection === 'asks') {
           record.fromId = meRef.current
           next.notifications = [...prev.notifications, { id: uid(), memberId: record.memberId, title: `New to-do from ${prev.members.find((m) => m.id === record.fromId)?.name}: ${record.title}`, body: '', link: `/daily?show=${record.id}`, automationId: '', createdAt: record.createdAt }]
@@ -152,7 +155,9 @@ export function StoreProvider({ children }) {
           .map((f) => ({ id: uid(), taskId: id, actorId: meRef.current, field: FIELD_NAME[f] || f, oldValue: f === 'description' ? null : old[f], newValue: f === 'description' ? null : patch[f], createdAt: at }))
         next.activity = [...prev.activity, ...logs]
       }
-      if (!live && collection === 'sessions' && ['date', 'start', 'trainerId'].some((k) => k in patch && patch[k] !== before.find((r) => r.id === id)?.[k])) next.sessions = next.sessions.map((r) => (r.id === id ? { ...r, batchId: '' } : r))
+      if (!live && collection === 'sessions' && ['date', 'start', 'trainerId'].some((k) => k in patch && patch[k] !== before.find((r) => r.id === id)?.[k])) next.sessions = next.sessions.map((r) => (r.id === id ? { ...r, batchId: '', coTrainerIds: [] } : r))
+      if (!live && collection === 'practices' && patch.attendance) next.practices = next.practices.map((r) => (r.id === id ? { ...r, markedBy: meRef.current } : r))
+      if (!live && collection === 'batches') return demoFollow(next, before.find((r) => r.id === id))
       // The live database does this with triggers (supabase/v25_trials.sql, v32_requests.sql).
       if (!live && collection === 'requests') return demoRequestEffects(next, next.requests.find((r) => r.id === id), prev.requests.find((r) => r.id === id), uid)
       if (!live && ['sessions', 'trainings', 'schoolGroups', 'projects'].includes(collection)) return demoRatingEffects(next, collection, prev[collection].find((r) => r.id === id), uid)
@@ -174,9 +179,9 @@ export function StoreProvider({ children }) {
       if (collection === 'projects') next.tasks = prev.tasks.filter((t) => t.projectId !== id)
       if (collection === 'students') { next.enrolments = prev.enrolments.filter((e) => e.studentId !== id); next.sessions = prev.sessions.filter((x) => x.studentId !== id); next.planStudents = prev.planStudents.filter((x) => x.studentId !== id); next.entries = prev.entries.filter((x) => x.studentId !== id) }
       if (collection === 'schoolGroups') { next.schoolLogs = prev.schoolLogs.filter((x) => x.groupId !== id); next.media = prev.media.filter((x) => x.groupId !== id) }
-      if (collection === 'competitions') { next.compTeams = prev.compTeams.filter((x) => x.competitionId !== id); next.entries = prev.entries.filter((x) => x.competitionId !== id) }
+      if (collection === 'competitions') { next.compTeams = prev.compTeams.filter((x) => x.competitionId !== id); next.entries = prev.entries.filter((x) => x.competitionId !== id); next.practices = prev.practices.filter((x) => x.competitionId !== id); next.batches = prev.batches.filter((x) => x.competitionId !== id) }
       if (collection === 'compTeams') next.entries = prev.entries.map((x) => (x.teamId === id ? { ...x, teamId: '' } : x))
-      if (collection === 'batches') next.enrolments = prev.enrolments.map((x) => (x.batchId === id ? { ...x, batchId: '' } : x))
+      if (collection === 'batches') ['enrolments', 'entries'].forEach((c) => { next[c] = prev[c].map((x) => (x.batchId === id ? { ...x, batchId: '' } : x)) })
       if (collection === 'enrolments') next.sessions = prev.sessions.filter((x) => x.enrolmentId !== id)
       if (collection === 'tasks') {
         next.tasks = next.tasks.filter((t) => !(t.parentId === id && t.type === 'Subtask')).map((t) => (t.parentId === id ? { ...t, parentId: '' } : t))
@@ -270,7 +275,7 @@ export function StoreProvider({ children }) {
     }
     const { data, error: e } = await supabase.rpc(`wh_batch_${action}`, args)
     if (e) return { error: e.message }
-    await Promise.all(['batches', 'enrolments', 'sessions'].map(fetchCollection))
+    await Promise.all((action === 'enter' ? ['batches', 'entries'] : ['batches', 'enrolments', 'sessions']).map(fetchCollection))
     return { result: data }
   }, [fetchCollection])
 
@@ -360,11 +365,12 @@ export function StoreProvider({ children }) {
   // While previewing, hide what the database would not send this person (it still sends it to the admin).
   const shown = useMemo(() => {
     if (!previewing) return live ? db : { ...db, todoLists: db.todoLists.filter((t) => seesDay(t.memberId)), asks: db.asks.filter((a) => a.fromId === me || seesDay(a.memberId)), dailyReports: db.dailyReports.filter((r) => seesDay(r.memberId)) }
-    const mine = (r) => r.trainerId === me
+    const mine = (r) => takes(r, me)
+    const myBatches = new Set(db.batches.filter(mine).map((b) => b.id)), myPractices = db.practices.filter((p) => mine(p) && p.status !== 'Cancelled')
     const classes = sees('classes'), records = classes || sees('yearlong'), everyone = records || can('competitions')
-    const enrolments = records ? db.enrolments : db.enrolments.filter(mine)
-    // Mirrors wh_can_see_student: my own students, and the ones I coach in a competition.
-    const coached = db.entries.filter((e) => e.status !== 'Withdrawn' && (db.competitions.find((c) => c.id === e.competitionId)?.coachId === me || db.compTeams.find((t) => t.id === e.teamId)?.coachId === me))
+    const enrolments = records ? db.enrolments : db.enrolments.filter((e) => mine(e) || myBatches.has(e.batchId))
+    // Mirrors wh_can_see_student: my own students, and the ones I coach or train for a competition.
+    const coached = db.entries.filter((e) => e.status !== 'Withdrawn' && (myBatches.has(e.batchId) || myPractices.some((p) => p.competitionId === e.competitionId && (p.batchId ? p.batchId === e.batchId : !p.teamId || p.teamId === e.teamId)) || db.competitions.find((c) => c.id === e.competitionId)?.coachId === me || db.compTeams.find((t) => t.id === e.teamId)?.coachId === me))
     const studentIds = new Set([...enrolments, ...coached].map((e) => e.studentId))
     const ofMine = (rows) => (everyone ? rows : rows.filter((r) => studentIds.has(r.studentId)))
     const groups = sees('schools') ? db.schoolGroups : db.schoolGroups.filter((g) => g.trainerIds.includes(me)), groupIds = new Set(groups.map((g) => g.id))
@@ -388,7 +394,7 @@ export function StoreProvider({ children }) {
       leave: classes ? db.leave : db.leave.filter((l) => l.memberId === me),
       students: everyone ? db.students : db.students.filter((x) => studentIds.has(x.id)),
       planStudents: ofMine(db.planStudents), entries: ofMine(db.entries),
-      sessions: sessionsSeen, batches: records ? db.batches : db.batches.filter((b) => mine(b) || sessionsSeen.some((s) => s.batchId === b.id)), schoolGroups: groups, schoolLogs,
+      sessions: sessionsSeen, batches: everyone ? db.batches : db.batches.filter((b) => mine(b) || sessionsSeen.some((s) => s.batchId === b.id)), schoolGroups: groups, schoolLogs,
       media: db.media.filter((x) => sessionIds.has(x.sessionId) || logIds.has(x.logId) || groupIds.has(x.groupId)),
       trials: classes || sees('sales') ? db.trials : db.trials.filter((t) => mine(t) || leadIds.has(t.leadId)),
       dailyReports: db.dailyReports.filter((r) => seesDay(r.memberId)),
@@ -405,7 +411,8 @@ export function StoreProvider({ children }) {
       courses: classes || ['courses', 'yearlong'].some(sees) || ['sales', 'marketing'].some((a) => level(a) !== 'none') ? db.courses : db.courses.filter((c) => taught.has(c.id)),
       trainings: sees('workshops') ? db.trainings : db.trainings.filter(mine),
       content: sees('content') ? db.content : db.content.filter((c) => c.ownerId === me || c.reviewerId === me),
-      competitions: sees('competitions') ? db.competitions : db.competitions.filter((c) => c.coachId === me), compTeams: sees('competitions') ? db.compTeams : db.compTeams.filter((t) => t.coachId === me),
+      practices: classes || can('competitions') ? db.practices : db.practices.filter((p) => mine(p) || myBatches.has(p.batchId) || db.competitions.some((c) => c.id === p.competitionId && c.coachId === me) || db.compTeams.some((t) => t.id === p.teamId && t.coachId === me)),
+      competitions: sees('competitions') ? db.competitions : db.competitions.filter((c) => c.coachId === me || myPractices.some((p) => p.competitionId === c.id) || db.batches.some((b) => b.competitionId === c.id && myBatches.has(b.id))), compTeams: sees('competitions') ? db.compTeams : db.compTeams.filter((t) => t.coachId === me),
       meetings,
       teamActions: db.teamActions.filter((a) => inGrowth || myTeams.includes(a.team) || a.ownerId === me || meetingIds.has(a.meetingId)),
     }

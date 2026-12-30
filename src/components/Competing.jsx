@@ -6,6 +6,7 @@ import { useStore } from '../data/store'
 import { Badge, Modal } from './ui'
 import { StudentPicker } from './YearPlans'
 import { ENTRY_STATUSES, inOrder, isOver } from '../data/competitions'
+import { attended } from '../data/practices'
 import { fmtDay } from '../data/dates'
 
 export const entry = (competitionId, studentId, teamId = '') => ({ competitionId, studentId, teamId, status: 'To register', feePaid: false, consent: false, note: '' })
@@ -33,7 +34,7 @@ export function AddEntrants({ competition, teams, onClose }) {
 
 /** The competitions on a student's own page. */
 export function StudentCompetitions({ studentId }) {
-  const { competitions, compTeams, entries, can, add, update, remove } = useStore()
+  const { competitions, compTeams, entries, practices, can, add, update, remove } = useStore()
   const runs = can('competitions')
   const [adding, setAdding] = useState(false)
   const mine = entries.filter((e) => e.studentId === studentId)
@@ -45,11 +46,12 @@ export function StudentCompetitions({ studentId }) {
       {!mine.length ? <p className="text-sm text-zinc-500">Not in a competition.</p> : (
         <ul className="divide-y divide-zinc-700/70">
           {mine.map((e) => {
+            const at = attended(studentId, practices.filter((p) => p.competitionId === e.competitionId))
             const c = competitions.find((x) => x.id === e.competitionId), team = compTeams.find((t) => t.id === e.teamId)
             return c && (
               <li key={e.id} className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
                 <Trophy size={18} className="text-zinc-500" aria-hidden="true" />
-                <span className="min-w-0 flex-1"><Link to={`/competitions/${c.id}`} className="inline-block min-h-6 font-medium text-zinc-200 hover:underline">{c.name}</Link><span className="block text-xs text-zinc-500">{[c.eventDate && fmtDay(c.eventDate), team ? `team ${team.name}` : 'no team yet', team?.result].filter(Boolean).join(', ')}</span></span>
+                <span className="min-w-0 flex-1"><Link to={`/competitions/${c.id}`} className="inline-block min-h-6 font-medium text-zinc-200 hover:underline">{c.name}</Link><span className="block text-xs text-zinc-500">{[c.eventDate && fmtDay(c.eventDate), team ? `team ${team.name}` : 'no team yet', team?.result, at.of > 0 && `came to ${at.came} of ${at.of} trainings`].filter(Boolean).join(', ')}</span></span>
                 {runs ? <select aria-label={`Registration for ${c.name}`} className="input h-8 w-36 py-0 text-xs" value={e.status} onChange={(x) => update('entries', e.id, { status: x.target.value })}>{ENTRY_STATUSES.map((s) => <option key={s}>{s}</option>)}</select> : <Badge value={e.status} />}
                 {runs && e.status === 'Withdrawn' && <button className="btn-ghost h-8 px-2 text-xs" onClick={() => remove('entries', e.id)} aria-label={`Remove from ${c.name}`}>Remove</button>}
               </li>

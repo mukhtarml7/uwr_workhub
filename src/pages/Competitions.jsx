@@ -6,6 +6,7 @@ import { useStore } from '../data/store'
 import { Avatar, Badge, EmptyState, Modal, PageHeader, Pills, RecordForm } from '../components/ui'
 import { Facts } from '../components/ui/card'
 import { pageArt } from '../components/PageArt'
+import { CompetitionTraining } from '../components/Practice'
 import { AddEntrants } from '../components/Competing'
 import { ENTRY_STATUSES, closing, inOrder, isOver, phaseOf } from '../data/competitions'
 import { isTrainer } from '../data/training'
@@ -147,6 +148,7 @@ export function CompetitionDetail() {
         {(loose.length > 0 || (!teams.length && runs)) && <TeamSheet title={teams.length ? 'No team yet' : 'Students'} list={loose} teams={teams} mayEdit={may()} mayMove={may()} />}
         {out.length > 0 && <TeamSheet title="Withdrawn" list={out} teams={teams} mayEdit={may()} mayMove={may()} />}
       </div>
+      <CompetitionTraining competition={c} />
       <Modal open={mode === 'edit'} title="Edit competition" onClose={() => setMode('')}>
         <RecordForm fields={fields(coaches)} initial={c} onSubmit={async (d) => { if (await update('competitions', id, d)) setMode('') }}
           onDelete={!heads('competitions') ? undefined : async () => { if (window.confirm(`Delete ${c.name} with its teams and its list of ${many(mine.length, 'student')}? The students themselves stay.`) && await remove('competitions', id)) navigate('/competitions') }} />

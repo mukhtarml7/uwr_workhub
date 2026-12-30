@@ -4,7 +4,8 @@ import { Bell, AlertTriangle, CalendarCheck, MessageSquare, MessageSquareText, C
 import { useStore } from '../data/store'
 import { today, addDaysIso, fmtDate, mondayOf } from '../data/dates'
 import { blockerOf } from '../data/daily'
-import { reportLate } from '../data/training'
+import { reportLate, takes } from '../data/training'
+import { isUnmarked } from '../data/practices'
 import { trialOf } from '../data/trials'
 import { dayItems, dayOf, latestList } from '../data/todos'
 import { progress } from '../data/outline'
@@ -22,7 +23,7 @@ const ago = (iso) => {
 
 /** Everything that needs me, worked out from the data, plus alerts sent by automations. */
 export function useInbox() {
-  const { me, tasks, comments, activity, sessions, trials = [], students, memberName, issueKey, dailyReports = [], todoLists = [], dayLists = [], asks = [], isOps, can, amTrainer, leads = [], teamReports = [], campaigns = [], myTeam, myTeams = [], notifications = [] } = useStore()
+  const { me, tasks, comments, activity, sessions, trials = [], practices = [], competitions = [], students, memberName, issueKey, dailyReports = [], todoLists = [], dayLists = [], asks = [], isOps, can, amTrainer, leads = [], teamReports = [], campaigns = [], myTeam, myTeams = [], notifications = [] } = useStore()
   return useMemo(() => {
     if (!me) return { needs: [], updates: [] }
     const t0 = today(), t1 = addDaysIso(t0, 1)
@@ -31,7 +32,7 @@ export function useInbox() {
     const needs = [
       ...mine.filter((t) => t.due && t.due < t0).map((t) => ({ id: 'o' + t.id, icon: AlertTriangle, tone: 'text-rose-400', title: t.title, meta: `${issueKey(t)} overdue since ${fmtDate(t.due)}`, issue: t.id })),
       ...mine.filter((t) => t.due === t0 || t.due === t1).map((t) => ({ id: 'd' + t.id, icon: Clock, tone: 'text-amber-400', title: t.title, meta: `${issueKey(t)} due ${t.due === t0 ? 'today' : 'tomorrow'}`, issue: t.id })),
-      ...sessions.filter((s) => s.trainerId === me && s.date === t0 && s.status === 'Scheduled' && !reportLate(s)).sort((a, b) => a.start.localeCompare(b.start))
+      ...sessions.filter((s) => takes(s, me) && s.date === t0 && s.status === 'Scheduled' && !reportLate(s)).sort((a, b) => a.start.localeCompare(b.start))
         .map((s) => ({ id: 's' + s.id, icon: CalendarCheck, tone: 'text-sky-400', title: `${studentName(s.studentId)} at ${s.start}`, meta: `Session today${s.location ? `, ${s.location}` : ''}`, to: `/sessions?open=${s.id}` })),
       ...sessions.filter((s) => s.trainerId === me && reportLate(s))
         .map((s) => ({ id: 'f' + s.id, icon: MessageSquareText, tone: 'text-violet-400', title: `Fill in the class report for ${studentName(s.studentId)}`, meta: `Session on ${fmtDate(s.date)}`, to: `/sessions?open=${s.id}` })),
@@ -40,6 +41,9 @@ export function useInbox() {
         .map((t) => (reportLate(t)
           ? { id: 'tf' + t.id, icon: MessageSquareText, tone: 'text-violet-400', title: `Fill in the trial report for ${t.childName}`, meta: `Trial on ${fmtDate(t.date)}`, to: `/sessions?open=${t.id}` }
           : { id: 'tt' + t.id, icon: CalendarCheck, tone: 'text-sky-400', title: `Trial with ${t.childName} at ${t.start}`, meta: `Today${t.location ? `, ${t.location}` : ''}`, to: `/sessions?open=${t.id}` })),
+      ...practices.filter((p) => takes(p, me) && p.status === 'Scheduled' && p.date <= t0).map((p) => { const name = competitions.find((c) => c.id === p.competitionId)?.name ?? 'Competition'; return isUnmarked(p)
+        ? { id: 'pm' + p.id, icon: MessageSquareText, tone: 'text-violet-400', title: `Mark who came to the ${name} training`, meta: `Training on ${fmtDate(p.date)}`, to: `/sessions?practice=${p.id}` }
+        : { id: 'pt' + p.id, icon: CalendarCheck, tone: 'text-sky-400', title: `${name} training at ${p.start}`, meta: `Today${p.location ? `, ${p.location}` : ''}`, to: `/sessions?practice=${p.id}` } }),
       ...leads.filter((l) => l.ownerId === me && l.status === 'Trial done' && trialOf(trials, l.id)?.status === 'Done')
         .map((l) => ({ id: 'tc' + l.id, icon: PhoneCall, tone: 'text-emerald-400', title: `Call ${l.parentName} about the trial`, meta: `By ${fmtDate(l.nextFollowUp)}`, to: `/sales?lead=${l.id}` })),
     ]
@@ -84,7 +88,7 @@ export function useInbox() {
       ...activity.filter((a) => myIssueIds.has(a.taskId) && a.actorId && a.actorId !== me && recent(a)).map((a) => ({
         id: 'a' + a.id, icon: History, tone: 'text-zinc-400', at: a.createdAt,
         title: `${memberName(a.actorId)} changed ${a.field === 'assigneeId' ? 'the assignee' : a.field} on ${byId[a.taskId]?.title ?? 'a task'}`, meta: a.newValue ? `→ ${a.newValue}` : '', issue: a.taskId })),
-      ...sessions.filter((s) => s.trainerId === me && s.status === 'Scheduled' && s.date >= t0 && recent(s)).map((s) => ({
+      ...sessions.filter((s) => takes(s, me) && s.status === 'Scheduled' && s.date >= t0 && recent(s)).map((s) => ({
         id: 'n' + s.id, icon: CalendarCheck, tone: 'text-sky-400', at: s.createdAt,
         title: `New session: ${studentName(s.studentId)}`, meta: `${fmtDate(s.date)}, ${s.start}–${s.end}${s.location ? `, ${s.location}` : ''}`, to: `/sessions?open=${s.id}` })),
       ...dailyReports.filter((r) => r.memberId !== me && r.submittedAt && recent({ createdAt: r.submittedAt })).map((r) => {
@@ -97,7 +101,7 @@ export function useInbox() {
         id: 'rv' + r.id + r.reviewedAt, icon: MessageSquareText, tone: 'text-brand-400', at: r.reviewedAt, title: `${memberName(r.reviewerId)} commented on your report`, meta: r.managerNote.slice(0, 90), to: `/daily?date=${r.date}&show=report` })),
     ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30)
     return { needs, updates }
-  }, [me, tasks, comments, activity, sessions, trials, students, memberName, issueKey, dailyReports, todoLists, dayLists, asks, isOps, can, amTrainer, leads, teamReports, campaigns, myTeam, myTeams, notifications])
+  }, [me, tasks, comments, activity, sessions, trials, practices, competitions, students, memberName, issueKey, dailyReports, todoLists, dayLists, asks, isOps, can, amTrainer, leads, teamReports, campaigns, myTeam, myTeams, notifications])
 }
 
 const Row = ({ item, unread, go }) => (
@@ -127,6 +131,7 @@ function useBlocked() {
     const list = { students: s.students, projects: s.projects, competitions: s.competitions, schools: s.schoolGroups }[page]
     if (id && list && !has(id, list)) return gone
     if (q.get('open') && !has(q.get('open'), s.sessions, s.trials, s.planStudents)) return gone
+    if (q.get('practice') && !has(q.get('practice'), s.practices)) return gone
     if (q.get('lead') && !has(q.get('lead'), s.leads)) return gone
     const show = q.get('show')
     if (show && page === 'requests' && !has(show, s.requests)) return gone

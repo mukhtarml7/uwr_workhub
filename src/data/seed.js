@@ -96,6 +96,7 @@ export function seedData() {
     { id: 'e1', studentId: 'st1', courseId: 'c1', trainerId: 'm3', sessionsPlanned: 12, startDate: day(-35), status: 'Active' },
     { id: 'e2', studentId: 'st2', courseId: 'c2', trainerId: 'm6', sessionsPlanned: 10, startDate: day(-21), status: 'Active' },
     { id: 'e3', studentId: 'st3', courseId: 'c1', trainerId: 'm3', sessionsPlanned: 12, startDate: day(-7), status: 'Active' },
+    { id: 'e7', studentId: 'st2', courseId: 'c1', trainerId: 'm3', sessionsPlanned: 12, startDate: day(-12), status: 'Active' },
     ...['4', '5', '6'].map((n) => ({ id: `e${n}`, studentId: `st${n}`, courseId: 'c2', trainerId: 'm6', sessionsPlanned: 10, startDate: day(-2), status: 'Active', classMinutes: 90, courseHours: 15, batchId: 'b1' })),
   ]
   const fb = ['Built the gear train quickly and explained it well.', 'Needed help with loops, got there by the end.', 'Great teamwork, helped a classmate debug.', 'Very focused today; sensor project done.', 'Struggled with the ultrasonic sensor, will revisit.']
@@ -107,10 +108,12 @@ export function seedData() {
     ...[-21, -14].map((d, i) => sess(`ss${7 + i}`, 'e2', 'st2', 'm6', d, '10:00', '11:30', { topics: ['Variables', 'If statements'][i], feedback: ['Quick learner.', 'Finished the extension task.'][i], ratings: { Coding: 4, Logic: 3 + i, Debugging: 3, Creativity: 4 } })),
     sess('ss9', 'e2', 'st2', 'm6', -7, '10:00', '11:30', { status: 'Missed', attendance: 'Absent', feedback: 'Sick.' }),
     sess('ss10', 'e2', 'st2', 'm6', -1, '10:00', '11:30', { status: 'Scheduled', attendance: '' }),
+    ...[-11, -4].map((d, i) => sess(`ss${20 + i}`, 'e7', 'st2', 'm3', d, '12:00', '13:00', { topics: ['First build with SPIKE', 'Motors and gears'][i], feedback: ['Built the first model alone.', 'Explained gear ratios to the class.'][i], ratings: { Building: 4 + i, Coding: 3, 'Problem solving': 4, Teamwork: 5 } })),
     sess('ss11', 'e3', 'st3', 'm3', 2, '17:30', '18:30'),
     ...[3, 10, 17].flatMap((d, i) => ['4', '5', '6'].map((n) => sess(`sb${i}${n}`, `e${n}`, `st${n}`, 'm6', d, '15:00', '16:30', { batchId: 'b1' }))),
   ]
-  const batches = [{ id: 'b1', name: 'Python afternoon', courseId: 'c2', trainerId: 'm6', days: [(new Date(`${day(3)}T00:00:00`).getDay() + 6) % 7], start: '15:00', end: '16:30', location: 'UWR Centre', status: 'Active', note: '' }]
+  const batches = [{ id: 'b1', name: 'Python afternoon', courseId: 'c2', trainerId: 'm6', days: [(new Date(`${day(3)}T00:00:00`).getDay() + 6) % 7], start: '15:00', end: '16:30', location: 'UWR Centre', status: 'Active', note: '' },
+    { id: 'b2', name: 'FTC Saturday crew', courseId: '', competitionId: 'cp1', trainerId: 'm3', coTrainerIds: ['m6'], days: [(new Date(`${day(5)}T00:00:00`).getDay() + 6) % 7], start: '10:00', end: '12:00', location: 'UWR Centre', status: 'Active', note: '' }]
   // Daily plans and reports for the last two weeks (trainers and a coordinator).
   const PLAN = ['Prepare lesson kit', 'Run session', 'Log session feedback', 'Charge and test robots', 'Update lesson slides', 'Call a parent', 'Plan next week', 'Tidy lab', 'Review student projects']
   const dailyReports = [], todoLists = []
@@ -253,9 +256,15 @@ export function seedData() {
     { id: 'ct3', competitionId: 'cp3', name: 'Sparks', number: '', coachId: 'm6', result: 'Second place' },
   ]
   const entries = [
-    { id: 'en1', competitionId: 'cp1', studentId: 'st1', teamId: 'ct1', status: 'Registered', feePaid: true, consent: true, note: '' },
-    { id: 'en2', competitionId: 'cp1', studentId: 'st2', teamId: '', status: 'To register', feePaid: false, consent: false, note: '' },
+    { id: 'en1', competitionId: 'cp1', studentId: 'st1', teamId: 'ct1', batchId: 'b2', status: 'Registered', feePaid: true, consent: true, note: '' },
+    { id: 'en2', competitionId: 'cp1', studentId: 'st2', teamId: '', batchId: 'b2', status: 'To register', feePaid: false, consent: false, note: '' },
     { id: 'en3', competitionId: 'cp3', studentId: 'st2', teamId: 'ct3', status: 'Registered', feePaid: true, consent: true, note: '' },
+  ]
+  const practice = (id, d, extra) => ({ id, competitionId: 'cp1', batchId: 'b2', teamId: '', date: day(d), start: '10:00', end: '12:00', trainerIds: ['m3', 'm6'], location: 'UWR Centre', status: 'Scheduled', attendance: {}, note: '', markedBy: '', createdBy: 'm2', ...extra })
+  const practices = [
+    practice('pr1', -16, { status: 'Done', attendance: { st1: 'Present', st2: 'Late' }, note: 'Built the intake arm.', markedBy: 'm3' }),
+    practice('pr2', -9, { status: 'Done', attendance: { st1: 'Present', st2: 'Absent' }, note: 'Driver practice.', markedBy: 'm6' }),
+    practice('pr3', 5), practice('pr4', 19),
   ]
   const dow = (offset) => (new Date(`${day(offset)}T00:00:00`).getDay() + 6) % 7
   const schoolGroups = [
@@ -295,5 +304,5 @@ export function seedData() {
     { id: 'nt3', memberId: 'm1', title: `${members.find((m) => m.id === 'm3')?.name} has finished for that day`, body: '1 class, all reports are in: Noor', link: `/sessions?trainer=m3&date=${day(-1)}`, automationId: '', createdAt: ago(7) },
     { id: 'nt4', memberId: 'm1', title: 'Class cancelled: a student who left', body: 'Mon 14 Dec at 16:00', link: '/sessions?open=gone', automationId: '', createdAt: ago(9) },
   ]
-  return { checks, ratings, leave, batches, schoolGroups, schoolLogs, media, plans, planStudents, competitions, compTeams, entries, asks, requests, meetings, automations, notifications, programs, leads, leadSheets, adSpend, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, trials, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
+  return { checks, ratings, leave, batches, schoolGroups, schoolLogs, media, plans, planStudents, competitions, compTeams, entries, practices, asks, requests, meetings, automations, notifications, programs, leads, leadSheets, adSpend, targets, campaigns, mktContent, activities, websiteLog, teamReports, teamActions, dailyReports, todoLists, courses, students, enrolments, sessions, trials, availability, members, projects, tasks, trainings, content, comments, attachments, activity }
 }

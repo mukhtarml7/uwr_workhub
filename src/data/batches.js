@@ -6,17 +6,17 @@ import { trainerSlotStatus } from './training'
 export const dayOf = (iso) => (new Date(`${iso}T00:00:00`).getDay() + 6) % 7
 export const batchTime = (b) => `${[...b.days].sort((x, y) => x - y).map((d) => DAY_NAMES[d]).join(', ') || 'No day chosen'}, ${b.start}–${b.end}`
 export const batchMinutes = (b) => toMin(b.end) - toMin(b.start)
-/** The enrolments in this batch, in the order of the students' names. */
-export const inBatch = (b, { enrolments, students }) => enrolments.filter((e) => e.batchId === b.id && e.status === 'Active')
+/** The enrolments in this batch (for a competition: its entries), in the order of the students' names. */
+export const inBatch = (b, { enrolments, entries, students }) => (b.competitionId ? entries.filter((e) => e.batchId === b.id && e.status !== 'Withdrawn') : enrolments.filter((e) => e.batchId === b.id && e.status === 'Active'))
   .map((e) => ({ e, name: students.find((s) => s.id === e.studentId)?.name ?? 'Student' })).sort((x, y) => x.name.localeCompare(y.name))
 
-/** The class rows of a batch, one entry for each class: { key, batchId, date, start, end, trainerId, location, rows }. */
+/** The class rows of a batch, one entry for each class: { key, batchId, date, start, end, trainerId, coTrainerIds, location, rows }. */
 export function batchClasses(sessions) {
   const map = new Map()
   for (const s of sessions) {
     if (!s.batchId || s.status === 'Cancelled') continue
     const key = `${s.batchId}_${s.date}_${s.start}`
-    if (!map.has(key)) map.set(key, { key, batchId: s.batchId, date: s.date, start: s.start, end: s.end, trainerId: s.trainerId, location: s.location, rows: [] })
+    if (!map.has(key)) map.set(key, { key, batchId: s.batchId, date: s.date, start: s.start, end: s.end, trainerId: s.trainerId, coTrainerIds: s.coTrainerIds || [], location: s.location, rows: [] })
     const c = map.get(key)
     c.rows.push(s)
     if (s.end > c.end) c.end = s.end
@@ -32,13 +32,20 @@ const LIVE = ['Scheduled', 'Completed']
 export function demoBatch(db, action, a, uid) {
   const b = db.batches.find((x) => x.id === a.p_batch), next = { ...db }
   if (!b) throw new Error('This batch was not found.')
-  const row = (e, c, tell) => ({ id: uid(), createdAt: new Date().toISOString(), enrolmentId: e.id, studentId: e.studentId, trainerId: c.trainerId, date: c.date, start: c.start, end: c.end, location: c.location, status: 'Scheduled', attendance: '', topics: '', ratings: {}, feedback: '', homework: '', batchId: b.id, bookingNotify: tell })
+  const row = (e, c, tell) => ({ id: uid(), createdAt: new Date().toISOString(), enrolmentId: e.id, studentId: e.studentId, trainerId: c.trainerId, coTrainerIds: c.coTrainerIds || [], date: c.date, start: c.start, end: c.end, location: c.location, status: 'Scheduled', attendance: '', topics: '', ratings: {}, feedback: '', homework: '', batchId: b.id, bookingNotify: tell })
   const room = (e) => e.sessionsPlanned - next.sessions.filter((s) => s.enrolmentId === e.id && LIVE.includes(s.status)).length
   const has = (e, date) => next.sessions.some((s) => s.enrolmentId === e.id && s.date === date && LIVE.includes(s.status))
   const ahead = (s) => s.batchId === b.id && s.status === 'Scheduled' && isAhead(s)
   const patch = (pick, p) => { let n = 0; next.sessions = next.sessions.map((s) => (pick(s) ? (n++, { ...s, ...p }) : s)); return n }
   const busy = (trainerId, date, start, end) => trainerSlotStatus(trainerId, date, start, end, { ...next, batchId: b.id }) === 'busy'
+  const free = (ids, main, date, start, end) => ids.filter((id) => id !== main && !['busy', 'leave'].includes(trainerSlotStatus(id, date, start, end, { ...next, batchId: b.id })))
   const TAKEN = 'This trainer already has a session or a trial at that time.'
+  if (action === 'enter') {
+    next.entries = next.entries.map((e) => (e.competitionId === b.competitionId && a.p_students.includes(e.studentId) ? { ...e, batchId: b.id, status: e.status === 'Withdrawn' ? 'To register' : e.status } : e))
+    a.p_students.filter((id) => !next.entries.some((e) => e.competitionId === b.competitionId && e.studentId === id))
+      .forEach((studentId) => { next.entries = [...next.entries, { id: uid(), competitionId: b.competitionId, studentId, teamId: '', batchId: b.id, status: 'To register', feePaid: false, consent: false, note: '', createdAt: new Date().toISOString() }] })
+    return [next, a.p_students.length]
+  }
   if (action === 'add') {
     for (const studentId of a.p_students) {
       const mine = next.enrolments.filter((e) => e.studentId === studentId && e.courseId === b.courseId && ['Active', 'Paused'].includes(e.status)), e = mine.find((x) => x.batchId === b.id) || mine[0]
@@ -62,14 +69,16 @@ export function demoBatch(db, action, a, uid) {
     return [next, n]
   }
   if (action === 'book') {
-    const group = next.enrolments.filter((e) => e.batchId === b.id && e.status === 'Active'), out = { dates: 0, classes: 0, busy: [], leave: [], full: group.filter((e) => room(e) <= 0).length }
+    const group = next.enrolments.filter((e) => e.batchId === b.id && e.status === 'Active'), out = { dates: 0, classes: 0, busy: [], leave: [], without: [], full: group.filter((e) => room(e) <= 0).length }
     for (let i = 0; i < a.p_weeks * 7; i++) {
       const date = addDaysIso(a.p_from, i)
       if (!b.days.includes(dayOf(date))) continue
       if (leaveOn(next.leave, b.trainerId, date, b.start, b.end)) { out.leave.push(date); continue }
       if (busy(b.trainerId, date, b.start, b.end)) { out.busy.push(date); continue }
       const go = group.filter((e) => room(e) > 0 && !has(e, date))
-      next.sessions = [...next.sessions, ...go.map((e) => row(e, { ...b, date }, ['both', 'parent'].includes(a.p_tell) ? 'parent' : 'none'))]
+      const coTrainerIds = free(b.coTrainerIds || [], b.trainerId, date, b.start, b.end)
+      if (go.length) (b.coTrainerIds || []).filter((id) => !coTrainerIds.includes(id)).forEach((who) => out.without.push({ who, date }))
+      next.sessions = [...next.sessions, ...go.map((e) => row(e, { ...b, coTrainerIds, date }, ['both', 'parent'].includes(a.p_tell) ? 'parent' : 'none'))]
       if (go.length) { out.dates++; out.classes += go.length }
     }
     return [next, out]
@@ -80,20 +89,21 @@ export function demoBatch(db, action, a, uid) {
     const { date, start, end, trainer, location } = a.p_new
     if (busy(trainer, date, start, end)) throw new Error(TAKEN)
     if (!(date === a.p_date && next.sessions.some((s) => pick(s) && s.trainerId === trainer)) && leaveOn(next.leave, trainer, date, start, end)) throw new Error('This trainer is on leave then. Choose another trainer or day.')
-    return [next, patch(pick, { date, start, end, trainerId: trainer, location })]
+    return [next, patch(pick, { date, start, end, trainerId: trainer, location, coTrainerIds: free(a.p_new.co, trainer, date, start, end) })]
   }
   // save
-  const { trainer, ...f } = a.p_new
+  const { trainer, co, ...f } = a.p_new, others = co.filter((id) => id !== trainer)
   const mine = next.sessions.filter((s) => ahead(s) && s.start === b.start)
   if (f.status === 'Finished' && next.sessions.some(ahead)) throw new Error('This batch still has classes booked. Cancel them first.')
-  const moved = f.start !== b.start || f.end !== b.end || trainer !== b.trainerId || f.location !== b.location
+  const moved = f.start !== b.start || f.end !== b.end || trainer !== b.trainerId || f.location !== b.location || others.join() !== (b.coTrainerIds || []).join()
   const off = trainer !== b.trainerId && mine.find((s) => leaveOn(next.leave, trainer, s.date, f.start, f.end))
   if (off) throw new Error(`This trainer is on leave on ${fmtDate(off.date)}. Choose another trainer or day.`)
   if (moved && mine.some((s) => busy(trainer, s.date, f.start, f.end))) throw new Error(TAKEN)
-  next.batches = next.batches.map((x) => (x.id === b.id ? { ...x, ...f, trainerId: trainer } : x))
+  next.batches = next.batches.map((x) => (x.id === b.id ? { ...x, ...f, trainerId: trainer, coTrainerIds: others } : x))
   next.enrolments = next.enrolments.map((e) => (e.batchId === b.id ? { ...e, trainerId: trainer } : e))
   const ids = new Set(mine.map((s) => s.id))
-  return [next, moved ? patch((s) => ids.has(s.id), { start: f.start, end: f.end, trainerId: trainer, location: f.location }) : 0]
+  if (moved) next.sessions = next.sessions.map((s) => (ids.has(s.id) ? { ...s, start: f.start, end: f.end, trainerId: trainer, location: f.location, coTrainerIds: free(others, trainer, s.date, f.start, f.end) } : s))
+  return [next, moved ? ids.size : 0]
 }
 
 /** What booking did, in words. */

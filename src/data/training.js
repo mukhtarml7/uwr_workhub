@@ -20,11 +20,16 @@ export const avgRating = (ratings = {}) => {
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0
 }
 
+/** Is this class, batch or training one of this person's? The main trainer and every other trainer in it. */
+export const takes = (x, id) => !!id && (x.trainerId === id || !!x.coTrainerIds?.includes(id) || !!x.trainerIds?.includes(id))
+/** Everybody who gives it, the main trainer first. */
+export const trainersOf = (x) => x.trainerIds || [x.trainerId, ...(x.coTrainerIds || [])]
+
 // batchId: classes of that batch don't count, the trainer teaches them together.
 // Can this trainer take date/start-end? free = marked free and no clash; leave = on leave, busy = clash; unmarked = no availability covering it.
-export function trainerSlotStatus(trainerId, date, start, end, { availability, sessions, trials = [], leave = [], ignoreId, batchId }) {
+export function trainerSlotStatus(trainerId, date, start, end, { availability, sessions, trials = [], practices = [], leave = [], ignoreId, batchId }) {
   if (leaveOn(leave, trainerId, date, start, end)) return 'leave'
-  const clash = [...sessions, ...trials].some((s) => s.trainerId === trainerId && s.date === date && s.id !== ignoreId && !(batchId && s.batchId === batchId) && ['Scheduled', 'Completed', 'Booked', 'Done'].includes(s.status)
+  const clash = [...sessions, ...trials, ...practices].some((s) => takes(s, trainerId) && s.date === date && s.id !== ignoreId && !(batchId && s.batchId === batchId) && ['Scheduled', 'Completed', 'Booked', 'Done'].includes(s.status)
     && toMin(s.start) < toMin(end) && toMin(start) < toMin(s.end))
   if (clash) return 'busy'
   const week = mondayOf(date)

@@ -5,11 +5,13 @@ import { CalendarPlus, Pencil, UserMinus, UserPlus, Users } from 'lucide-react'
 import { Avatar, Badge, EmptyState, Modal, People } from './ui'
 import { CardButton } from './ui/card'
 import CourseCover from './CourseCover'
-import { TrainerPicker } from './SessionDialogs'
+import { MoreTrainers, TrainerPicker } from './SessionDialogs'
 import { StudentPicker } from './YearPlans'
 import { useStore } from '../data/store'
 import { DAY_NAMES, addDaysIso, fmtDate, fmtDay, toHm, toMin, today } from '../data/dates'
-import { isTrainer, rankTrainers, sessionDue } from '../data/training'
+import { isTrainer, rankTrainers, sessionDue, takes, trainersOf } from '../data/training'
+import { inOrder, isOver } from '../data/competitions'
+import { isComing, withoutText } from '../data/practices'
 import { leaveTill } from '../data/leave'
 import { LeaveFlag } from './Leave'
 import { classWord, lengthText, lengthsWith, startPlan, usualMinutes } from '../data/classLength'
@@ -22,16 +24,17 @@ const Confirm = ({ text, no = 'Keep it', yes, busy, onNo, onYes }) => (
   <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.04] p-3 text-sm"><span className="min-w-0 flex-1 basis-56">{text}</span><span className="flex gap-2"><button type="button" className="btn-ghost" onClick={onNo}>{no}</button><button type="button" className="btn-primary" disabled={busy} onClick={onYes}>{yes}</button></span></div>
 )
 
-/** Name, course, days, time, trainer and place. Classes already booked follow a change. */
-function BatchForm({ batch, onDone, onBack }) {
-  const { courses, members, availability, leave, sessions, trials, add, batchAction, error } = useStore()
-  const [f, setF] = useState(() => ({ name: '', courseId: courses[0]?.id || '', trainerId: '', days: [], start: '16:00', location: '', status: 'Active', note: '', ...batch, minutes: batch ? batchMinutes(batch) : 90 }))
+/** Name, course or competition, days, time, trainers and place. Classes already booked follow a change. */
+export function BatchForm({ batch, onDone, onBack }) {
+  const { courses, competitions, members, availability, leave, sessions, trials, practices, add, update, batchAction, error, can } = useStore()
+  const forCourses = can('classes') ? courses : [], forComps = can('competitions') ? inOrder(competitions).filter((c) => !isOver(c) || c.id === batch?.competitionId) : []
+  const [f, setF] = useState(() => ({ name: '', about: batch ? (batch.competitionId ? `k:${batch.competitionId}` : `c:${batch.courseId}`) : forCourses[0] ? `c:${forCourses[0].id}` : forComps[0] ? `k:${forComps[0].id}` : '', trainerId: '', coTrainerIds: [], days: [], start: '16:00', location: '', status: 'Active', note: '', ...batch, minutes: batch ? batchMinutes(batch) : 90 }))
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => { setProblem(''); setF({ ...f, [k]: e.target.value }) }
   const end = toHm(toMin(f.start || '0:00') + Number(f.minutes)), date = nextDay(f.days, addDaysIso(today(), 1))
-  const ranked = rankTrainers(members.filter((m) => isTrainer(m) || m.id === f.trainerId), date, f.start || '0:00', end, { availability, leave, sessions, trials, batchId: batch?.id })
-  const ahead = batch ? batchClasses(sessions).filter((c) => c.batchId === batch.id && c.start === batch.start && isAhead(c)).length : 0
+  const ranked = rankTrainers(members.filter((m) => isTrainer(m) || m.id === f.trainerId), date, f.start || '0:00', end, { availability, leave, sessions, trials, practices, batchId: batch?.id })
+  const comp = f.about.startsWith('k:'), ahead = !batch ? 0 : comp ? practices.filter((p) => p.batchId === batch.id && p.start === batch.start && isComing(p)).length : batchClasses(sessions).filter((c) => c.batchId === batch.id && c.start === batch.start && isAhead(c)).length
   const save = async (e) => {
     e.preventDefault()
     if (!f.days.length) { setProblem('Choose at least one day.'); return }
@@ -39,24 +42,30 @@ function BatchForm({ batch, onDone, onBack }) {
     if (toMin(end) >= 24 * 60) { setProblem('The class would end after midnight.'); return }
     setBusy(true)
     const data = { name: f.name.trim(), days: [...f.days].sort(), start: f.start, end, location: f.location.trim(), status: f.status, note: f.note.trim() }
-    const { error: wrong, rec } = batch ? await batchAction('save', { p_batch: batch.id, p_new: { ...data, trainer: f.trainerId } }) : { rec: await add('batches', { ...data, courseId: f.courseId, trainerId: f.trainerId }) }
+    const who = { trainerId: f.trainerId, coTrainerIds: f.coTrainerIds.filter((id) => id !== f.trainerId) }
+    const { error: wrong, rec } = batch && comp ? { error: await update('batches', batch.id, { ...data, ...who }) ? '' : 'That did not save. A trainer has something else at one of the booked times.' }
+      : batch ? await batchAction('save', { p_batch: batch.id, p_new: { ...data, trainer: f.trainerId, co: who.coTrainerIds } })
+        : { rec: await add('batches', { ...data, ...who, courseId: comp ? '' : f.about.slice(2), competitionId: comp ? f.about.slice(2) : '' }) }
     setBusy(false)
     if (wrong || (!batch && !rec)) setProblem(wrong || error || 'That did not save. Try again.'); else onDone(rec)
   }
   return (
     <form onSubmit={save} className="grid grid-cols-2 gap-3">
       <div className="col-span-2 sm:col-span-1"><label className="label" htmlFor="ba-name">Batch name</label><input id="ba-name" required maxLength={120} className="input" value={f.name} onChange={set('name')} placeholder="Friday 3 PM Spike" /></div>
-      <div className="col-span-2 sm:col-span-1"><label className="label" htmlFor="ba-course">Course</label><select id="ba-course" className="input" disabled={!!batch} value={f.courseId} onChange={set('courseId')}>{courses.map((c) => <option key={c.id} value={c.id}>{c.name}{c.level ? `, ${c.level}` : ''}</option>)}</select></div>
+      <div className="col-span-2 sm:col-span-1"><label className="label" htmlFor="ba-course">Course or competition</label><select id="ba-course" className="input" disabled={!!batch} value={f.about} onChange={set('about')}>
+        {forCourses.length > 0 && <optgroup label="Courses">{forCourses.map((c) => <option key={c.id} value={`c:${c.id}`}>{c.name}{c.level ? `, ${c.level}` : ''}</option>)}</optgroup>}
+        {forComps.length > 0 && <optgroup label="Competitions">{forComps.map((c) => <option key={c.id} value={`k:${c.id}`}>{c.name}{c.season ? `, ${c.season}` : ''}</option>)}</optgroup>}</select></div>
       <fieldset className="col-span-2"><legend className="label">Days</legend>
         <div className="flex flex-wrap gap-x-4 gap-y-1">{DAY_NAMES.map((d, i) => <label key={d} className="flex min-h-7 items-center gap-1.5 text-sm text-zinc-200"><input type="checkbox" className="h-4 w-4 accent-brand-500" checked={f.days.includes(i)} onChange={() => { setProblem(''); setF({ ...f, days: f.days.includes(i) ? f.days.filter((x) => x !== i) : [...f.days, i] }) }} />{d}</label>)}</div></fieldset>
       <div><label className="label" htmlFor="ba-start">Start</label><input id="ba-start" type="time" step="900" required className="input" value={f.start} onChange={set('start')} /></div>
       <div><label className="label" htmlFor="ba-length">Length</label><select id="ba-length" className="input" value={f.minutes} onChange={set('minutes')}>{lengthsWith(f.minutes).map((m) => <option key={m} value={m}>{lengthText(m)}</option>)}</select></div>
-      <div className="col-span-2"><p className="label">Trainer for {f.start}–{end}{f.days.length > 0 && `, checked for ${fmtDate(date)}`}</p><TrainerPicker ranked={ranked} value={f.trainerId} onChange={(trainerId) => { setProblem(''); setF({ ...f, trainerId }) }} usualId={batch?.trainerId} usualNote="(now)" /></div>
+      <div className="col-span-2"><p className="label">Main trainer for {f.start}–{end}{f.days.length > 0 && `, checked for ${fmtDate(date)}`}</p><TrainerPicker ranked={ranked} value={f.trainerId} onChange={(trainerId) => { setProblem(''); setF({ ...f, trainerId }) }} usualId={batch?.trainerId} usualNote="(now)" /></div>
+      <div className="col-span-2"><MoreTrainers label="Other trainers (optional)" ranked={ranked.filter((r) => r.m.id !== f.trainerId)} value={f.coTrainerIds.filter((id) => id !== f.trainerId)} onChange={(coTrainerIds) => { setProblem(''); setF({ ...f, coTrainerIds }) }} hint={comp ? 'Every trainer gets the trainings in their schedule and sees the students of this batch.' : 'Every trainer gets the classes in their schedule and sees the students of this batch. The report is asked of the main trainer.'} /></div>
       <div className={batch ? 'col-span-2 sm:col-span-1' : 'col-span-2'}><label className="label" htmlFor="ba-place">Place or link</label><input id="ba-place" className="input" value={f.location} onChange={set('location')} placeholder="Room 2, school, or Meet link" /></div>
       {batch && <div className="col-span-2 sm:col-span-1"><label className="label" htmlFor="ba-status">Status</label><select id="ba-status" className="input" value={f.status} onChange={set('status')}><option>Active</option><option>Finished</option></select></div>}
       <div className="col-span-2"><label className="label" htmlFor="ba-note">Note (optional)</label><input id="ba-note" className="input" maxLength={1000} value={f.note} onChange={set('note')} /></div>
-      {ahead > 0 && <p className="col-span-2 text-xs text-zinc-500">A new time, trainer or place also changes the {classWord(ahead)} already booked. New days count for the classes you book from now on.</p>}
-      <div className="col-span-2 flex flex-wrap items-center justify-end gap-2"><span className="mr-auto"><Problem>{problem}</Problem></span>{onBack && <button type="button" className="btn-ghost" onClick={onBack}>Back</button>}<button type="submit" className="btn-primary" disabled={busy || !f.courseId}>{batch ? 'Save' : 'Next: add students'}</button></div>
+      {ahead > 0 && <p className="col-span-2 text-xs text-zinc-500">A new time, trainer or place also changes the {comp ? `${ahead} ${ahead === 1 ? 'training' : 'trainings'}` : classWord(ahead)} already booked. New days count for the {comp ? 'trainings' : 'classes'} you book from now on.</p>}
+      <div className="col-span-2 flex flex-wrap items-center justify-end gap-2"><span className="mr-auto"><Problem>{problem}</Problem></span>{onBack && <button type="button" className="btn-ghost" onClick={onBack}>Back</button>}<button type="submit" className="btn-primary" disabled={busy || !f.about}>{batch ? 'Save' : 'Next: add students'}</button></div>
     </form>
   )
 }
@@ -96,7 +105,7 @@ function AddStudents({ batch, onDone, onBack }) {
 }
 
 function BookBatch({ batch, group, onDone, onBack }) {
-  const { sessions, batchAction } = useStore()
+  const { sessions, batchAction, memberName } = useStore()
   const last = batchClasses(sessions).filter((c) => c.batchId === batch.id).at(-1)
   const left = Math.max(0, ...group.map(({ e }) => e.sessionsPlanned - sessions.filter((s) => s.enrolmentId === e.id && ['Scheduled', 'Completed'].includes(s.status)).length))
   const rest = Math.min(52, Math.ceil(left / batch.days.length))
@@ -108,7 +117,7 @@ function BookBatch({ batch, group, onDone, onBack }) {
     setBusy(true)
     const { result, error } = await batchAction('book', { p_batch: batch.id, p_from: f.from, p_weeks: Number(f.weeks), p_tell: f.trainer && f.parent ? 'both' : f.trainer ? 'trainer' : f.parent ? 'parent' : 'none' })
     setBusy(false)
-    if (error) setProblem(error); else onDone(bookedText(result))
+    if (error) setProblem(error); else onDone([bookedText(result), withoutText(result.without || [], memberName)].filter(Boolean).join(' '))
   }
   return (
     <form onSubmit={book} className="space-y-4">
@@ -117,7 +126,7 @@ function BookBatch({ batch, group, onDone, onBack }) {
         <div><label className="label" htmlFor="bb-from">From</label><input id="bb-from" type="date" required min={today()} className="input" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></div>
         <div><label className="label" htmlFor="bb-weeks">For how long</label><select id="bb-weeks" className="input" value={f.weeks} onChange={(e) => setF({ ...f, weeks: e.target.value })}>{[...new Set([1, 2, 4, 6, 8, 10, 12, 16, rest || 1])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n} {n === 1 ? 'week' : 'weeks'}{n === rest ? ' (rest of the course)' : ''}</option>)}</select></div>
       </div>
-      <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-zinc-200">{[['trainer', 'Tell the trainer'], ['parent', 'Tell the parents']].map(([k, label]) => <label key={k} className="flex min-h-7 items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-brand-500" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />{label}</label>)}</div>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-zinc-200">{[['trainer', batch.coTrainerIds?.length ? 'Tell the trainers' : 'Tell the trainer'], ['parent', 'Tell the parents']].map(([k, label]) => <label key={k} className="flex min-h-7 items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-brand-500" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />{label}</label>)}</div>
       <div className="flex flex-wrap items-center justify-end gap-2"><span className="mr-auto"><Problem>{problem}</Problem></span><button type="button" className="btn-ghost" onClick={onBack}>Back</button><button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Booking' : 'Book the classes'}</button></div>
     </form>
   )
@@ -147,7 +156,7 @@ export function BatchDetails({ batch, start, onClose, onOpen, onOpenClass }) {
             <div className="space-y-5">
               <div className="text-sm text-zinc-300">
                 <p className="font-medium text-zinc-100">{batchTime(batch)}</p>
-                <p>{course && <Link to={`/courses/${course.id}`} className={LINK}>{course.name}</Link>}, with {memberName(batch.trainerId)}{batch.location && (/^https?:/i.test(batch.location) ? <>, <a href={batch.location} target="_blank" rel="noreferrer" className={LINK}>online</a></> : `, ${batch.location}`)}</p>
+                <p>{course && <Link to={`/courses/${course.id}`} className={LINK}>{course.name}</Link>}, with {trainersOf(batch).map(memberName).join(' and ')}{batch.location && (/^https?:/i.test(batch.location) ? <>, <a href={batch.location} target="_blank" rel="noreferrer" className={LINK}>online</a></> : `, ${batch.location}`)}</p>
                 {batch.note && <p className="mt-1 text-zinc-400">{batch.note}</p>}
                 {batch.status !== 'Active' && <p className="mt-2"><Badge value={batch.status} /></p>}
               </div>
@@ -184,16 +193,18 @@ export function BatchDetails({ batch, start, onClose, onOpen, onOpenClass }) {
 
 /** One class of a batch: who is in it, their reports, and moving or cancelling it for everybody. */
 export function BatchClass({ c, onClose, onReport, onOpenBatch, onOpenOne, onMoved }) {
-  const { batches, students, members, availability, leave, sessions, trials, memberName, can, me, batchAction } = useStore()
+  const { batches, students, members, availability, leave, sessions, trials, practices, memberName, can, me, batchAction } = useStore()
   const b = batches.find((x) => x.id === c.batchId), runs = can('classes'), left = c.rows.filter((r) => r.status === 'Scheduled')
   const [mode, setMode] = useState('view')
-  const [f, setF] = useState({ date: c.date, start: c.start, minutes: toMin(c.end) - toMin(c.start), trainerId: c.trainerId, location: c.location || '' })
+  const [f, setF] = useState({ date: c.date, start: c.start, minutes: toMin(c.end) - toMin(c.start), trainerId: c.trainerId, coTrainerIds: c.coTrainerIds, location: c.location || '' })
   const [problem, setProblem] = useState('')
   const [saving, setSaving] = useState(false)
   const end = toHm(toMin(f.start || '0:00') + Number(f.minutes))
-  const ranked = mode === 'change' ? rankTrainers(members.filter((m) => isTrainer(m) || m.id === c.trainerId), f.date, f.start || '0:00', end, { availability, leave, sessions, trials, batchId: c.batchId }) : []
+  const ranked = mode === 'change' ? rankTrainers(members.filter((m) => isTrainer(m) || m.id === c.trainerId), f.date, f.start || '0:00', end, { availability, leave, sessions, trials, practices, batchId: c.batchId }) : []
   const chosen = ranked.find((r) => r.m.id === f.trainerId), busy = chosen?.st === 'busy'
   const away = chosen?.st === 'leave' && !(f.trainerId === c.trainerId && f.date === c.date)
+  const others = ranked.filter((r) => r.m.id !== f.trainerId && (!['busy', 'leave'].includes(r.st) || f.coTrainerIds.includes(r.m.id)))
+  const stuck = others.find((r) => f.coTrainerIds.includes(r.m.id) && ['busy', 'leave'].includes(r.st))
   const save = async (p_new) => {
     setSaving(true)
     const { error } = await batchAction('class', { p_batch: c.batchId, p_date: c.date, p_start: c.start, p_new })
@@ -203,26 +214,27 @@ export function BatchClass({ c, onClose, onReport, onOpenBatch, onOpenOne, onMov
   return (
     <Modal open title={mode === 'change' ? 'Change this class for everybody' : `Class, ${b?.name ?? 'batch'}`} onClose={onClose}>
       {mode === 'change' ? (
-        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (toMin(end) >= 24 * 60) setProblem('The class would end after midnight.'); else save({ date: f.date, start: f.start, end, trainer: f.trainerId, location: f.location.trim() }) }}>
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (toMin(end) >= 24 * 60) setProblem('The class would end after midnight.'); else save({ date: f.date, start: f.start, end, trainer: f.trainerId, co: f.coTrainerIds.filter((id) => id !== f.trainerId), location: f.location.trim() }) }}>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div className="col-span-2 sm:col-span-1"><label className="label" htmlFor="bc-date">Date</label><input id="bc-date" type="date" required className="input" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></div>
             <div><label className="label" htmlFor="bc-start">Start</label><input id="bc-start" type="time" step="900" required className="input" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></div>
             <div><label className="label" htmlFor="bc-length">Length</label><select id="bc-length" className="input" value={f.minutes} onChange={(e) => setF({ ...f, minutes: e.target.value })}>{lengthsWith(f.minutes).map((m) => <option key={m} value={m}>{lengthText(m)}</option>)}</select></div>
           </div>
           <div><p className="label">Trainer for {f.start}–{end}</p><TrainerPicker ranked={ranked} value={f.trainerId} onChange={(trainerId) => setF({ ...f, trainerId })} usualId={c.trainerId} usualNote="(now)" /></div>
+          {(others.length > 0 || f.coTrainerIds.length > 0) && <MoreTrainers label="Other trainers in this class" ranked={others} value={f.coTrainerIds.filter((id) => id !== f.trainerId)} onChange={(coTrainerIds) => setF({ ...f, coTrainerIds })} />}
           <div><label className="label" htmlFor="bc-place">Place or link</label><input id="bc-place" className="input" value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} /></div>
           <p className="text-xs text-zinc-500">Only this class changes. To change every class, edit the batch.</p>
-          <Problem>{busy ? `${memberName(f.trainerId)} already has a class or a trial then.` : away ? `${memberName(f.trainerId)} is on leave ${leaveTill(chosen.away)}. Choose another trainer or day.` : problem}</Problem>
-          <div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={() => setMode('view')}>Back</button><button type="submit" className="btn-primary" disabled={busy || away || saving}>Save the change</button></div>
+          <Problem>{busy ? `${memberName(f.trainerId)} already has a class or a trial then.` : away ? `${memberName(f.trainerId)} is on leave ${leaveTill(chosen.away)}. Choose another trainer or day.` : stuck ? `${stuck.m.name} can’t come then. Untick them, or choose another time.` : problem}</Problem>
+          <div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={() => setMode('view')}>Back</button><button type="submit" className="btn-primary" disabled={busy || away || !!stuck || saving}>Save the change</button></div>
         </form>
       ) : (
         <div className="space-y-4">
-          <p className="text-sm text-zinc-300">{fmtDay(c.date)}, {c.start}–{c.end}, with {memberName(c.trainerId)}{c.location && !/^https?:/i.test(c.location) && `, ${c.location}`}{/^https?:/i.test(c.location) && <>, <a href={c.location} target="_blank" rel="noreferrer" className={LINK}>join online</a></>}</p>
+          <p className="text-sm text-zinc-300">{fmtDay(c.date)}, {c.start}–{c.end}, with {trainersOf(c).map(memberName).join(' and ')}{c.location && !/^https?:/i.test(c.location) && `, ${c.location}`}{/^https?:/i.test(c.location) && <>, <a href={c.location} target="_blank" rel="noreferrer" className={LINK}>join online</a></>}</p>
           {left[0] && <LeaveFlag x={left[0]} />}
           <ul aria-label="Students in this class" className="divide-y divide-zinc-700/70 rounded-lg bg-zinc-800/60 px-3">
             {c.rows.map((r) => ({ r, name: students.find((s) => s.id === r.studentId)?.name ?? 'Student' })).sort((x, y) => x.name.localeCompare(y.name)).map(({ r, name }) => (
               <li key={r.id} className="flex items-center gap-3 py-2"><Avatar name={name} /><button type="button" className="min-w-0 flex-1 truncate text-left text-sm font-medium text-zinc-100 hover:underline" onClick={() => onOpenOne(r.id)}>{name}<span className="sr-only">, open their class</span></button>
-                {r.status !== 'Scheduled' ? <Badge value={r.status} /> : (runs || r.trainerId === me) && sessionDue(r, today()) && <button type="button" className="btn-primary h-8 px-3 text-xs" aria-label={`Log feedback for ${name}`} onClick={() => onReport(r)}>Log feedback</button>}</li>
+                {r.status !== 'Scheduled' ? <Badge value={r.status} /> : (runs || takes(r, me)) && sessionDue(r, today()) && <button type="button" className="btn-primary h-8 px-3 text-xs" aria-label={`Log feedback for ${name}`} onClick={() => onReport(r)}>Log feedback</button>}</li>
             ))}
           </ul>
           <Problem>{problem}</Problem>
@@ -242,7 +254,7 @@ export function BatchClass({ c, onClose, onReport, onOpenBatch, onOpenOne, onMov
 export function BatchCard({ c, onOpen }) {
   const { batches, courses, students, memberName, me, can } = useStore()
   const b = batches.find((x) => x.id === c.batchId), course = courses.find((x) => x.id === b?.courseId)
-  const due = c.rows.filter((r) => sessionDue(r, today()) && (can('classes') || r.trainerId === me)).length, done = c.rows.filter((r) => r.status !== 'Scheduled').length
+  const due = c.rows.filter((r) => sessionDue(r, today()) && (can('classes') || takes(r, me))).length, done = c.rows.filter((r) => r.status !== 'Scheduled').length
   return (
     <div className={`cover-host lift relative cursor-pointer overflow-hidden rounded-lg bg-zinc-900 text-xs shadow-[var(--shadow-stock)] ${due ? 'ring-2 ring-amber-500' : ''}`}>
       {course && <CourseCover course={course} className="h-14" />}
@@ -251,7 +263,7 @@ export function BatchCard({ c, onOpen }) {
         <button type="button" onClick={() => onOpen(c.key)} className="mt-1 block w-full break-words text-left font-display text-base font-bold leading-snug tracking-tight text-zinc-100 after:absolute after:inset-0 after:rounded-lg hover:underline">{b?.name ?? 'Batch'}<span className="sr-only">, open the batch class</span></button>
         <p className="text-zinc-500">{course?.name}, {many(c.rows.length)}</p>
         <ul className="mt-2 space-y-0.5 text-zinc-200">{c.rows.map((r) => students.find((s) => s.id === r.studentId)?.name ?? 'Student').sort().map((n, i) => <li key={n + i} className="truncate">{n}</li>)}</ul>
-        <p className="mt-2 flex items-center gap-1.5 truncate text-zinc-400"><Avatar name={memberName(c.trainerId)} size="h-5 w-5" />{memberName(c.trainerId)}</p>
+        {trainersOf(c).map((id) => <p key={id} className="mt-2 flex items-center gap-1.5 truncate text-zinc-400"><Avatar name={memberName(id)} size="h-5 w-5" />{memberName(id)}</p>)}
         <LeaveFlag x={{ ...c, status: done === c.rows.length ? 'Completed' : 'Scheduled' }} className="mt-1.5" />
         {due > 0 && <p className="mt-2 font-medium text-amber-400">{due} {due === 1 ? 'report' : 'reports'} to log</p>}
       </div>
@@ -262,12 +274,12 @@ export function BatchCard({ c, onOpen }) {
 /** Every batch, the active ones first. */
 export function BatchList({ onOpen }) {
   const store = useStore()
-  const { batches, courses, sessions, memberName, can } = store
+  const { batches, courses, competitions, practices, sessions, memberName, can } = store
   const [past, setPast] = useState(false)
-  const runs = can('classes'), finished = batches.filter((b) => b.status !== 'Active').length
+  const runs = can('classes') || can('competitions'), finished = batches.filter((b) => b.status !== 'Active').length
   const rows = batches.filter((b) => past || b.status === 'Active').sort((a, b) => a.status.localeCompare(b.status) || (a.days[0] ?? 9) - (b.days[0] ?? 9) || a.start.localeCompare(b.start))
-  const classes = batchClasses(sessions).filter(isAhead)
-  if (!batches.length) return <EmptyState text={runs ? 'No batches yet. Press New batch, choose the course, days and trainer, then add the students.' : 'No batches yet.'} />
+  const classes = [...batchClasses(sessions).filter(isAhead), ...practices.filter(isComing)].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
+  if (!batches.length) return <EmptyState text={runs ? 'No batches yet. Press New batch, choose the course or competition, the days and the trainers, then add the students.' : 'No batches yet.'} />
   return (
     <>
       <ul className="panel divide-y divide-zinc-700/70 overflow-hidden">
@@ -276,9 +288,9 @@ export function BatchList({ onOpen }) {
           return (
             <li key={b.id} className="anim-item relative grid gap-x-6 gap-y-3 p-5 hover:bg-zinc-800/40 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] md:items-center">
               <div className="min-w-0"><h2><button type="button" className="card-open text-left font-display text-lg font-bold leading-snug tracking-tight text-zinc-100" onClick={() => onOpen(b.id)}>{b.name}</button></h2>
-                <p className="text-sm text-zinc-300">{batchTime(b)}</p><p className="text-sm text-zinc-500">{courses.find((c) => c.id === b.courseId)?.name}, with {memberName(b.trainerId)}</p>{b.status !== 'Active' && <span className="mt-1 inline-block"><Badge value={b.status} /></span>}</div>
+                <p className="text-sm text-zinc-300">{batchTime(b)}</p><p className="text-sm text-zinc-500">{b.competitionId ? `Competition: ${competitions.find((c) => c.id === b.competitionId)?.name ?? ''}` : courses.find((c) => c.id === b.courseId)?.name}, with {trainersOf(b).map(memberName).join(' and ')}</p>{b.status !== 'Active' && <span className="mt-1 inline-block"><Badge value={b.status} /></span>}</div>
               <div className="min-w-0">{group.length > 0 && <People names={group.map((g) => g.name)} max={6} />}<p className="mt-1 text-sm text-zinc-300">{group.length ? `${many(group.length)}: ${group.map((g) => g.name).join(', ')}` : 'No students yet'}</p></div>
-              <p className="text-sm text-zinc-400 md:text-right">{next ? `Next class ${fmtDate(next.date)}, ${next.start}` : 'No class booked'}</p>
+              <p className="text-sm text-zinc-400 md:text-right">{next ? `Next ${b.competitionId ? 'training' : 'class'} ${fmtDate(next.date)}, ${next.start}` : b.competitionId ? 'No training booked' : 'No class booked'}</p>
             </li>
           )
         })}

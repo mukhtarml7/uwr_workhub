@@ -70,14 +70,14 @@ export function RequestTrial({ lead, onClose }) {
 
 /** Step 2, Operations: pick a free trainer and confirm. Also used to change a booked trial. */
 export function BookTrial({ trial, onClose }) {
-  const { members, availability, leave, sessions, trials, update, memberName, error } = useStore()
+  const { members, availability, leave, sessions, trials, practices, update, memberName, error } = useStore()
   const courseName = useCourseName()
   const first = trial.preferred?.[0]
   const booked = trial.status === 'Booked'
   const [f, setF] = useState({ date: trial.date || first?.date || addDaysIso(today(), 1), start: trial.start || first?.start || '16:00', minutes: booked ? toMin(trial.end) - toMin(trial.start) : 60, trainerId: trial.trainerId || '', location: trial.location || '' })
   const [problem, setProblem] = useState('')
   const [asking, setAsking] = useState(false)
-  const ctx = { availability, leave, sessions, trials, ignoreId: trial.id }
+  const ctx = { availability, leave, sessions, trials, practices, ignoreId: trial.id }
   const trainers = members.filter((m) => isTrainer(m) || m.id === trial.trainerId)
   const rank = (date, start) => rankTrainers(trainers, date, start, toHm(toMin(start) + Number(f.minutes)), ctx)
   const end = toHm(toMin(f.start || '0:00') + Number(f.minutes))
@@ -168,11 +168,11 @@ export function TrialReportDue() {
 
 /** One tap for whoever runs the classes: this time, with the first trainer who is free. The trial goes straight onto that trainer's schedule. */
 function Approve({ t }) {
-  const { members, availability, leave, sessions, trials, update, memberName } = useStore()
+  const { members, availability, leave, sessions, trials, practices, update, memberName } = useStore()
   const [state, setState] = useState('')
   const slots = (t.preferred || []).filter((p) => p.date >= today()).map((p) => {
     const start = p.start || '16:00', end = toHm(toMin(start) + 60)
-    const best = rankTrainers(members.filter(isTrainer), p.date, start, end, { availability, leave, sessions, trials, ignoreId: t.id }).find((r) => r.st === 'free')
+    const best = rankTrainers(members.filter(isTrainer), p.date, start, end, { availability, leave, sessions, trials, practices, ignoreId: t.id }).find((r) => r.st === 'free')
     return { p, start, end, who: best?.m }
   })
   const approve = async (s) => {

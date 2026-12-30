@@ -5,6 +5,7 @@ import { UsersRound } from 'lucide-react'
 import { useStore } from '../data/store'
 import { PageHeader } from '../components/ui'
 import { BatchDetails, BatchList } from '../components/Batches'
+import { CompBatchDetails } from '../components/CompBatch'
 import { useOpenParam } from '../components/useOpenParam'
 
 export default function Batches() {
@@ -15,10 +16,11 @@ export default function Batches() {
   const batch = batches.find((b) => b.id === id)
   return (
     <>
-      <PageHeader title="Batches" subtitle={sees('classes') ? 'Students who have class together: one course, one trainer, the same days and time.' : 'The groups you teach, and who is in each one.'}
-        action={can('classes') && <button className="btn-primary" onClick={() => open('new')}><UsersRound size={16} /> New batch</button>} />
+      <PageHeader title="Batches" subtitle={sees('classes') ? 'Students who have class together: one course or competition, the same trainers, days and time.' : 'The groups you teach, and who is in each one.'}
+        action={(can('classes') || can('competitions')) && <button className="btn-primary" onClick={() => open('new')}><UsersRound size={16} /> New batch</button>} />
       <BatchList onOpen={open} />
-      {(batch || id === 'new') && <BatchDetails key={id + adding} batch={batch} start={adding === id ? 'add' : ''} onClose={() => { setAdding(''); open('') }} onOpen={(b) => { setAdding(b); open(b) }} onOpenClass={(k) => navigate(`/sessions?class=${k}`)} />}
+      {batch?.competitionId ? <CompBatchDetails key={id + adding} batch={batch} start={adding === id ? 'add' : ''} onClose={() => { setAdding(''); open('') }} onOpenPractice={(p) => navigate(`/sessions?practice=${p}`)} />
+        : (batch || id === 'new') && <BatchDetails key={id + adding} batch={batch} start={adding === id ? 'add' : ''} onClose={() => { setAdding(''); open('') }} onOpen={(b) => { setAdding(b); open(b) }} onOpenClass={(k) => navigate(`/sessions?class=${k}`)} />}
     </>
   )
 }

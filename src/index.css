@@ -122,6 +122,8 @@ html.theme-minimal .page-banner > div { min-height: 0; width: 100%; }
 html.theme-minimal :is(.cover-part, .nav-item svg, .nav-item:hover svg) { transform: none !important; }
 html.theme-minimal .cover-spin { animation: none; }
 html.theme-minimal .page-banner { background: #e6edff !important; color: #33394c !important; }
+html.theme-minimal .report-head { background: #e6edff; }
+html.theme-minimal .report-head .text-sun { color: #33394c; }
 html.theme-minimal .robot { --robot-head: #4e7cff; --robot-ink: #ffffff; }
 html.theme-minimal .board-btn-primary { background: var(--wh-button); color: var(--color-snow); }
 html.theme-minimal .board-btn-primary:hover { background: var(--color-brand-600); }

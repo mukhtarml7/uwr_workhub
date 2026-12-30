@@ -6,7 +6,7 @@ import { TrainerPicker } from './SessionDialogs'
 import { Photos } from './Media'
 import { useStore } from '../data/store'
 import { fmtDate, toHm, toMin, today } from '../data/dates'
-import { RATING_WORDS, courseHours, isTrainer, rankTrainers, sessionDue } from '../data/training'
+import { RATING_WORDS, courseHours, isTrainer, rankTrainers, sessionDue, takes, trainersOf } from '../data/training'
 import { LengthEffect, cancelByDefault } from './ClassLength'
 import { lengthText, lengthsWith, planLength, replan, usualMinutes } from '../data/classLength'
 import { leaveTill } from '../data/leave'
@@ -21,13 +21,13 @@ const when = (x) => `${slotText({ date: x.date })}, ${x.start}–${x.end}`
 
 /** Move a class, or give it to someone else. The database refuses a trainer who is already booked. */
 function ChangeSession({ x, enrolment, course, onDone, onBack }) {
-  const { members, availability, leave, sessions, trials, update, setClassLength, memberName, error } = useStore()
+  const { members, availability, leave, sessions, trials, practices, update, setClassLength, memberName, error } = useStore()
   const [f, setF] = useState({ date: x.date, start: x.start, minutes: toMin(x.end) - toMin(x.start), trainerId: x.trainerId, location: x.location || '' })
   const [problem, setProblem] = useState('')
   const [rest, setRest] = useState(true)
   const [cancel, setCancel] = useState(null)
   const end = toHm(toMin(f.start || '0:00') + Number(f.minutes))
-  const ranked = rankTrainers(members.filter((m) => isTrainer(m) || m.id === x.trainerId), f.date, f.start || '0:00', end, { availability, leave, sessions, trials, ignoreId: x.id, batchId: f.date === x.date && f.start === x.start && f.trainerId === x.trainerId ? x.batchId : '' })
+  const ranked = rankTrainers(members.filter((m) => isTrainer(m) || m.id === x.trainerId), f.date, f.start || '0:00', end, { availability, leave, sessions, trials, practices, ignoreId: x.id, batchId: f.date === x.date && f.start === x.start && f.trainerId === x.trainerId ? x.batchId : '' })
   const chosen = ranked.find((r) => r.m.id === f.trainerId), busy = chosen?.st === 'busy'
   // A class booked before the leave can still get another time or place that day; it just can't be moved onto leave.
   const away = chosen?.st === 'leave' && !(f.trainerId === x.trainerId && f.date === x.date)
@@ -77,7 +77,7 @@ export function SessionDetails({ x, onClose, onReport, onMoved }) {
   const student = students.find((s) => s.id === x.studentId)
   const enrolment = enrolments.find((e) => e.id === x.enrolmentId)
   const course = courses.find((c) => c.id === enrolment?.courseId)
-  const mayReport = (runs || x.trainerId === me) && (sessionDue(x, today()) || ['Completed', 'Missed'].includes(x.status))
+  const mayReport = (runs || takes(x, me)) && (sessionDue(x, today()) || ['Completed', 'Missed'].includes(x.status))
   const nth = sessions.filter((s) => s.enrolmentId === x.enrolmentId && ['Completed', 'Scheduled'].includes(s.status) && (s.date + s.start) <= (x.date + x.start)).length
   const skills = Object.entries(x.ratings || {}).filter(([, v]) => Number(v) > 0)
   return (
@@ -89,7 +89,7 @@ export function SessionDetails({ x, onClose, onReport, onMoved }) {
           <Row label="Student">{student && <><Link to={`/students/${x.studentId}`} className={LINK}>{student.name}</Link>{[student.grade, student.school].filter(Boolean).map((t) => `, ${t}`)}</>}</Row>
           <Row label="Course">{course && <><Link to={`/courses/${course.id}`} className={LINK}>{course.name}</Link>, class {nth} of {enrolment.sessionsPlanned}</>}</Row>
           <Row label="Batch">{batch && <Link to={`/batches?batch=${batch.id}`} className={LINK}>{batch.name}</Link>}</Row>
-          <Row label="Trainer"><Person name={memberName(x.trainerId)} /><LeaveFlag x={x} className="mt-1" /></Row>
+          <Row label={x.coTrainerIds?.length ? 'Trainers' : 'Trainer'}>{trainersOf(x).map((id) => <Person key={id} name={memberName(id)} />)}<LeaveFlag x={x} className="mt-1" /></Row>
           <Row label="Place">{x.location && <Place text={x.location} />}</Row>
           <Row label="Attendance">{x.attendance}</Row>
           <Row label="Covered">{x.topics}</Row>
@@ -98,7 +98,7 @@ export function SessionDetails({ x, onClose, onReport, onMoved }) {
           <Row label="Next step">{x.homework}</Row>
           <Row label="Booking alert">{x.bookingAlert && (/^(pending|sending)$/.test(x.bookingAlert) ? 'Goes out within a minute' : x.bookingAlert)}</Row>
         </dl>
-        {x.status !== 'Scheduled' && <div className="mt-4"><Photos owner={{ sessionId: x.id }} mayAdd={runs || x.trainerId === me} /></div>}
+        {x.status !== 'Scheduled' && <div className="mt-4"><Photos owner={{ sessionId: x.id }} mayAdd={runs || takes(x, me)} /></div>}
         {mode === 'cancel' ? (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.04] p-3 text-sm"><span>Cancel this class? It leaves the calendar.</span><span className="flex gap-2"><button type="button" className="btn-ghost" onClick={() => setMode('view')}>Keep it</button><button type="button" className="btn-primary" onClick={async () => { if (await update('sessions', x.id, { status: 'Cancelled' })) { if (enrolment?.courseHours) await update('enrolments', enrolment.id, replan(enrolment, course, sessions.filter((s) => s.id !== x.id))); onClose() } }}>Yes, cancel it</button></span></div>
         ) : (

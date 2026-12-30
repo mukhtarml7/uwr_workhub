@@ -9,7 +9,7 @@ import { Avatar, PageHeader, EmptyState, Pills } from '../components/ui'
 import { today, addDaysIso, fmtDate, mondayOf } from '../data/dates'
 import { HEAT, blockerOf, finishedOn, heatCell, lastDays, isWeekend, periodStats } from '../data/daily'
 import { byDue } from '../data/asks'
-import { isTrainer } from '../data/training'
+import { isTrainer, takes } from '../data/training'
 import { dayItems, latestList } from '../data/todos'
 import { progress } from '../data/outline'
 import { isHead } from '../data/teams'
@@ -37,7 +37,7 @@ function useFacts(memberId, date) {
   const { sessions, activity, tasks, students, issueKey, teamActions = [] } = useStore()
   return useMemo(() => {
     const studentName = (id) => students.find((s) => s.id === id)?.name ?? 'Student'
-    const mySessions = sessions.filter((s) => s.trainerId === memberId && s.date === date && s.status !== 'Cancelled').sort((a, b) => a.start.localeCompare(b.start))
+    const mySessions = sessions.filter((s) => takes(s, memberId) && s.date === date && s.status !== 'Cancelled').sort((a, b) => a.start.localeCompare(b.start))
     const closed = activity.filter((a) => a.actorId === memberId && a.field === 'status' && a.newValue === 'Done' && String(a.createdAt).slice(0, 10) === date)
     const closedIssues = [...new Set(closed.map((a) => a.taskId))].map((id) => tasks.find((t) => t.id === id)).filter(Boolean)
     const dueIssues = tasks.filter((t) => t.assigneeId === memberId && t.status !== 'Done' && t.type !== 'Epic' && t.due && t.due <= addDaysIso(date, 1))

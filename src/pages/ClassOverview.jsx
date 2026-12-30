@@ -7,17 +7,17 @@ import { Avatar, PageHeader } from '../components/ui'
 import { Stat } from '../components/growth'
 import { addDaysIso, mondayOf, today, toMin, fmtDate } from '../data/dates'
 import { lastDays, isWeekend, periodStats } from '../data/daily'
-import { avgRating, enrolmentProgress, sessionDue, isTrainer } from '../data/training'
+import { avgRating, enrolmentProgress, sessionDue, isTrainer, takes } from '../data/training'
 
 const Bar = ({ pct, tone = 'bg-brand-500' }) => (
   <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]"><div className={`h-full rounded-full ${tone}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} /></div>
 )
 
 export default function ClassOverview() {
-  const { students: allStudents, enrolments: allEnrolments, sessions: allSessions, courses, availability, members, memberName, sees, me, dailyReports = [], dayLists = [], seesDay } = useStore()
+  const { students: allStudents, enrolments: allEnrolments, sessions: allSessions, practices, courses, availability, members, memberName, sees, me, dailyReports = [], dayLists = [], seesDay } = useStore()
   const runs = sees('classes')
   // Someone who plans the year or registers for competitions reads more students than their own; this page is about their own.
-  const own = (rows) => (runs ? rows : rows.filter((r) => r.trainerId === me))
+  const own = (rows) => (runs ? rows : rows.filter((r) => takes(r, me)))
   const enrolments = own(allEnrolments), sessions = own(allSessions)
   const students = runs ? allStudents : allStudents.filter((s) => enrolments.some((e) => e.studentId === s.id))
   const t0 = today(), week = mondayOf(), weekEnd = addDaysIso(week, 6), d30 = addDaysIso(t0, -30)
@@ -32,10 +32,11 @@ export default function ClassOverview() {
   const activeStudents = students.filter((s) => s.status === 'Active')
 
   const trainerIds = [...new Set([...members.filter(isTrainer).map((m) => m.id), ...thisWeek.map((x) => x.trainerId)])].filter(Boolean)
+  const given = [...thisWeek, ...own(practices).filter((p) => p.date >= week && p.date <= weekEnd && p.status !== 'Cancelled')]
   const load = trainerIds.map((id) => {
-    const booked = thisWeek.filter((x) => x.trainerId === id).reduce((n, x) => n + hrs(x), 0)
+    const booked = given.filter((x) => takes(x, id)).reduce((n, x) => n + hrs(x), 0)
     const free = availability.filter((a) => a.memberId === id && a.weekStart === week).reduce((n, a) => n + hrs(a), 0)
-    return { id, sessions: thisWeek.filter((x) => x.trainerId === id).length, booked, free, due: feedbackDue.filter((x) => x.trainerId === id).length, students: new Set(enrolments.filter((e) => e.trainerId === id && e.status === 'Active').map((e) => e.studentId)).size }
+    return { id, sessions: given.filter((x) => takes(x, id)).length, booked, free, due: feedbackDue.filter((x) => x.trainerId === id).length, students: new Set(enrolments.filter((e) => e.trainerId === id && e.status === 'Active').map((e) => e.studentId)).size }
   }).sort((a, b) => b.booked - a.booked)
 
   // Students who need attention, with the reasons.

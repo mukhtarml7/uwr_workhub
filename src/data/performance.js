@@ -5,7 +5,7 @@ import { leaveOn } from './leave'
 import { isLeaf } from './outline'
 import { periodStart } from './schools'
 import { isHead } from './teams'
-import { hoursOf, isTrainer } from './training'
+import { hoursOf, isTrainer, takes } from './training'
 
 /** Who writes the weekly check of someone and reads their numbers. Mirrors wh_can_rate. */
 export const canRate = (me, m) => !!me && !!m && m.id !== me.id && !m.isOwner && (!!me.isOwner || m.managerId === me.id || (me.access === 'ops' && isHead(me) && isTrainer(m)))
@@ -92,7 +92,7 @@ export function nextSteps(row, { check, ratings }) {
 export const taughtIn = (f) => f.booked > 0
 
 // ---------- Demo mode only: what the database counts and does.
-export const teaches = (m, db) => !!m && !m.isOwner && isTrainer(m) && [db.enrolments, db.sessions, db.trials].some((rows) => rows.some((r) => r.trainerId === m.id && r.status !== 'Cancelled')) // or a school group
+export const teaches = (m, db) => !!m && !m.isOwner && isTrainer(m) && [db.enrolments, db.sessions, db.trials, db.practices].some((rows) => rows.some((r) => takes(r, m.id) && r.status !== 'Cancelled')) // or a school group
   || (!!m && !m.isOwner && isTrainer(m) && db.schoolGroups.some((g) => g.trainerIds.includes(m.id)))
 
 const dayOf = (iso) => (iso ? toIso(new Date(iso)) : '')
@@ -102,7 +102,9 @@ export function demoFacts(db, id, from, to) {
   const mine = (rows) => rows.filter((r) => r.trainerId === id)
   const sessions = mine(db.sessions).filter((s) => s.status !== 'Cancelled'), trials = mine(db.trials), groups = db.schoolGroups.filter((g) => g.trainerIds.includes(id) && g.status === 'Active')
   const slots = new Map(), slot = (key, done, hours) => { const x = slots.get(key) || { done: false, hours: 0 }; slots.set(key, { done: x.done || done, hours: Math.max(x.hours, hours) }) }
-  sessions.filter((s) => within(s.date)).forEach((s) => slot(s.batchId ? s.batchId + s.date + s.start : s.id, s.status === 'Completed', hoursOf(s)))
+  // Counted for everybody who gave the class; the report is asked of the main trainer.
+  db.sessions.filter((s) => takes(s, id) && s.status !== 'Cancelled' && within(s.date)).forEach((s) => slot(s.batchId ? s.batchId + s.date + s.start : s.id, s.status === 'Completed', hoursOf(s)))
+  db.practices.filter((p) => takes(p, id) && p.status !== 'Cancelled' && within(p.date)).forEach((p) => slot(p.id, p.status === 'Done', hoursOf(p)))
   trials.filter((t) => within(t.date) && ['Booked', 'Done', 'No-show'].includes(t.status)).forEach((t) => slot(t.id, t.status === 'Done', hoursOf(t)))
   mine(db.schoolLogs).filter((l) => l.kind === 'session' && l.held && within(l.date)).forEach((l) => slot(l.id, true, l.start ? (toMin(l.end) - toMin(l.start)) / 60 : 0))
   const all = [...slots.values()], done = all.filter((x) => x.done)
@@ -168,5 +170,5 @@ export const checkWeek = () => (((new Date(`${today()}T00:00:00`).getDay() + 6) 
 export const checksWaiting = (db, me) => {
   const week = checkWeek(), end = addDaysIso(week, 6) < today() ? addDaysIso(week, 6) : today()
   return db.members.filter((m) => teaches(m, db) && ratersOf(m, db.members).includes(me) && !db.checks.some((c) => c.memberId === m.id && c.weekStart === week)
-    && [...db.sessions, ...db.trials].some((s) => s.trainerId === m.id && s.date >= week && s.date <= end && !['Cancelled', 'Requested', 'No-show'].includes(s.status)))
+    && [...db.sessions, ...db.trials, ...db.practices].some((s) => takes(s, m.id) && s.date >= week && s.date <= end && !['Cancelled', 'Requested', 'No-show'].includes(s.status)))
 }

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useStore } from '../data/store'
+import { takes } from '../data/training'
 import { PageHeader } from '../components/ui'
 import { addDaysIso, today } from '../data/dates'
 import { leaveHalf } from '../data/leave'
@@ -60,15 +61,16 @@ function PhoneMonth({ days, events, month }) {
 }
 
 export default function CalendarPage() {
-  const { tasks, trainings, content, projects, competitions, sessions, trials, students, leave, memberName, sees, me } = useStore()
+  const { tasks, trainings, content, projects, competitions, sessions, trials, practices, students, leave, memberName, sees, me } = useStore()
   const [wide, setWide] = useState('')
   const student = (id) => students.find((s) => s.id === id)?.name ?? 'Student'
   const [cursor, setCursor] = useState(() => { const d = new Date(); d.setDate(1); return d })
 
   const events = [
     ...competitions.flatMap((c) => [[c.eventDate, c.name], [c.registerBy, `Register by today: ${c.name}`]].filter(([d]) => d).map(([date, label]) => ({ date, label, kind: 'competition', to: `/competitions/${c.id}` }))),
-    ...[...sessions, ...trials].filter((x) => x.date && !['Cancelled', 'Requested'].includes(x.status) && (sees('classes') || x.trainerId === me)).sort((a, b) => a.start.localeCompare(b.start))
+    ...[...sessions, ...trials].filter((x) => x.date && !['Cancelled', 'Requested'].includes(x.status) && (sees('classes') || takes(x, me))).sort((a, b) => a.start.localeCompare(b.start))
       .map((x) => ({ date: x.date, label: `${x.start} ${x.childName ? `Trial: ${x.childName}` : student(x.studentId)}`, kind: x.childName ? 'trial' : 'session', to: `/sessions?open=${x.id}` })),
+    ...practices.filter((p) => p.status !== 'Cancelled' && (sees('classes') || takes(p, me))).map((p) => ({ date: p.date, label: `${p.start} Training: ${competitions.find((c) => c.id === p.competitionId)?.name ?? 'competition'}`, kind: 'competition', to: `/sessions?practice=${p.id}` })),
     ...leave.flatMap((l) => { const out = []; for (let d = l.start; d <= l.end; d = addDaysIso(d, 1)) out.push({ date: d, label: `${l.memberId === me ? 'You are' : memberName(l.memberId)} on leave ${leaveHalf(l)}`.trim(), kind: 'leave', to: `/availability?show=${l.id}` }); return out }),
     ...tasks.filter((t) => t.status !== 'Done').map((t) => ({ date: t.due, label: t.title, kind: 'task', to: `/issues?issue=${t.id}` })),
     ...trainings.filter((t) => t.status !== 'Cancelled').map((t) => ({ date: t.date, label: `${t.time} ${t.title}`, kind: 'training', to: `/workshops?open=${t.id}` })),

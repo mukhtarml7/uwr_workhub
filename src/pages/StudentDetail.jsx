@@ -11,7 +11,7 @@ import { Photos } from '../components/Media'
 import { StudentPlan } from '../components/YearPlans'
 import { StudentCompetitions } from '../components/Competing'
 import { studentFields } from './Students'
-import { ENROLMENT_STATUSES, avgRating, courseHours, enrolmentProgress, sessionDue, isTrainer } from '../data/training'
+import { ENROLMENT_STATUSES, avgRating, courseHours, enrolmentProgress, sessionDue, isTrainer, takes } from '../data/training'
 import { fmtDate, today } from '../data/dates'
 
 /** Start a course for this student. The number of classes follows from the length of one class. */
@@ -102,7 +102,8 @@ export default function StudentDetail() {
                     <div className="min-w-0 flex-1 p-4">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div><h3 className="font-display text-lg font-bold leading-snug tracking-tight">{c ? <Link to={`/courses/${c.id}`} className="hover:underline">{c.name}</Link> : 'Course'}</h3><p className="text-xs text-zinc-400">{[c?.level, `with ${memberName(e.trainerId)}`, e.startDate && `started ${fmtDate(e.startDate)}`].filter(Boolean).join(', ')}</p>{batches.some((b) => b.id === e.batchId) && <p className="text-xs"><Link to={`/batches?batch=${e.batchId}`} className="font-medium text-brand-400 underline underline-offset-4">In the batch {batches.find((b) => b.id === e.batchId).name}</Link></p>}</div>
-                        <div className="flex items-center gap-1"><Badge value={e.status} />
+                        <div className="flex flex-wrap items-center gap-1"><Badge value={e.status} />
+                          {ens.length > 1 && e.status !== 'Cancelled' && <Link to={`/students/${id}/report?course=${e.id}`} className="btn-ghost h-7 px-2 text-xs" aria-label={`Report for ${c?.name ?? 'this course'} only`}>Report</Link>}
                           {runs && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setEnrol(e)}>Edit</button>}
                           {runs && e.status === 'Active' && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setBooking(e.id)}>Book</button>}
                           {runs && ['Active', 'Paused'].includes(e.status) && <button className="btn-ghost h-7 px-2 text-xs" onClick={() => setLength(e)}>Class length</button>}
@@ -126,7 +127,7 @@ export default function StudentDetail() {
             <ul className="divide-y divide-white/[0.05]">
               {list.map((x) => {
                 const due = sessionDue(x, t0)
-                const canLog = runs || x.trainerId === me
+                const canLog = runs || takes(x, me)
                 const avg = avgRating(x.ratings)
                 return (
                   <li key={x.id} className="flex flex-wrap items-start gap-3 py-3">

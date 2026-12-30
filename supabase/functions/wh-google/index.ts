@@ -112,7 +112,8 @@ async function sessionUpsert(sessionId: string, preferred?: string | null) {
     db.from('wh_enrolments').select('course_id').eq('id', s.enrolment_id).maybeSingle(),
   ])
   const { data: course } = en ? await db.from('wh_courses').select('name').eq('id', en.course_id).maybeSingle() : { data: null }
-  const trainerEmail = s.trainer_id && s.trainer_id !== owner ? await emailOf(s.trainer_id) : ''
+  // Everybody who gives the class is a guest, except the one whose calendar holds it.
+  const guests = (await Promise.all([...new Set([s.trainer_id, ...(s.co_trainer_ids ?? [])])].filter((id) => id && id !== owner).map((id) => emailOf(id as string)))).filter(Boolean)
   const hm = (t: string) => String(t).slice(0, 5)
   const event = {
     summary: `${batch?.name ?? st?.name ?? 'Student'} · ${course?.name ?? 'Session'}${s.status === 'Completed' ? ' ✓' : ''}`,
@@ -127,7 +128,7 @@ async function sessionUpsert(sessionId: string, preferred?: string | null) {
     ].filter(Boolean).join('\n'),
     start: { dateTime: `${s.date}T${hm(s.start_time)}:00`, timeZone: TZ },
     end: { dateTime: `${s.date}T${hm(s.end_time)}:00`, timeZone: TZ },
-    attendees: trainerEmail ? [{ email: trainerEmail }] : [],
+    attendees: guests.map((email) => ({ email })),
     guestsCanModify: false, guestsCanInviteOthers: false,
     extendedProperties: { private: { wh_session: s.id } },
     reminders: { useDefault: false, overrides: [{ method: 'email', minutes: 24 * 60 }, { method: 'popup', minutes: 60 }] },
@@ -136,10 +137,10 @@ async function sessionUpsert(sessionId: string, preferred?: string | null) {
     try {
       // Only email the trainer when something they care about changed (time, place, who).
       const cur = await g(token, 'GET', `${CAL}/${s.google_event_id}`)
-      const curGuest = (cur.attendees ?? []).map((x: { email: string }) => x.email.toLowerCase()).join(',')
+      const curGuest = (cur.attendees ?? []).map((x: { email: string }) => x.email.toLowerCase()).sort().join(',')
       const at = (x: { dateTime?: string } | undefined) => String(x?.dateTime ?? '').slice(0, 16)
       const changed = at(cur.start) !== event.start.dateTime.slice(0, 16) || at(cur.end) !== event.end.dateTime.slice(0, 16)
-        || (cur.location ?? '') !== (s.location ?? '') || curGuest !== trainerEmail.toLowerCase()
+        || (cur.location ?? '') !== (s.location ?? '') || curGuest !== guests.map((x) => x.toLowerCase()).sort().join(',')
       await g(token, 'PATCH', `${CAL}/${s.google_event_id}?sendUpdates=${changed ? 'all' : 'none'}`, event)
       return { updated: s.google_event_id, notified: changed }
     } catch (e) {
@@ -148,7 +149,7 @@ async function sessionUpsert(sessionId: string, preferred?: string | null) {
   }
   const created = await g(token, 'POST', `${CAL}?sendUpdates=all`, event)
   await db.from('wh_sessions').update({ google_event_id: created.id, google_owner_id: owner }).eq('id', s.id)
-  return { created: created.id, invited: trainerEmail || null }
+  return { created: created.id, invited: guests.length }
 }
 
 async function sessionDelete(ownerId: string, eventId: string, sessionId?: string) {

@@ -16,7 +16,7 @@ import { useOpenIssue } from '../components/issues'
 import { useMyMeetingActions } from './Meetings'
 import { NAV_ITEMS, canSee } from '../data/nav'
 import { meetsOn } from '../data/schools'
-import { reportLate } from '../data/training'
+import { reportLate, takes } from '../data/training'
 import { SessionFeedback } from '../components/SessionDialogs'
 import { TrialReport } from '../components/TrialDialogs'
 
@@ -39,16 +39,18 @@ function Ring({ done, total }) {
 
 /** Today for me: my sessions, workshops and issues due, plus how my week is going. */
 function YourDay() {
-  const { me, tasks, sessions, trials, students, trainings, schoolGroups, schoolLogs, issueKey } = useStore()
+  const { me, tasks, sessions, trials, practices, competitions, students, trainings, schoolGroups, schoolLogs, issueKey } = useStore()
   const meetingActions = useMyMeetingActions()
   const openIssue = useOpenIssue()
   const t0 = today(), mon = mondayOf(t0)
   const studentName = (id) => students.find((x) => x.id === id)?.name ?? 'Student'
   const items = [
-    ...sessions.filter((s) => s.trainerId === me && s.date === t0 && s.status !== 'Cancelled')
+    ...sessions.filter((s) => takes(s, me) && s.date === t0 && s.status !== 'Cancelled')
       .map((s) => ({ id: s.id, time: s.start, title: `Session, ${studentName(s.studentId)}`, meta: s.location, done: s.status === 'Completed', to: `/sessions?open=${s.id}` })),
     ...trials.filter((t) => t.trainerId === me && t.date === t0 && t.status !== 'Cancelled')
       .map((t) => ({ id: t.id, time: t.start, title: `Trial, ${t.childName}`, meta: t.location, done: t.status === 'Done', to: `/sessions?open=${t.id}` })),
+    ...practices.filter((p) => takes(p, me) && p.date === t0 && p.status !== 'Cancelled')
+      .map((p) => ({ id: p.id, time: p.start, title: `Training, ${competitions.find((c) => c.id === p.competitionId)?.name ?? 'competition'}`, meta: p.location, done: p.status === 'Done', to: `/sessions?practice=${p.id}` })),
     ...schoolGroups.filter((g) => g.trainerIds.includes(me) && meetsOn(g, t0))
       .map((g) => ({ id: g.id, time: g.start, title: `${g.name}, ${g.school}`, meta: 'After-school', done: schoolLogs.some((l) => l.groupId === g.id && l.date === t0), to: `/schools/${g.id}` })),
     ...trainings.filter((t) => t.trainerId === me && t.date === t0 && t.status !== 'Cancelled')
