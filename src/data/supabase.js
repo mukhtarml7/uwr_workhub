@@ -14,7 +14,7 @@ export const supabase = url && key
 // App collection name -> table and the columns we send (app field -> db column).
 export const TABLES = {
   members: { table: 'wh_members', fields: { name: 'name', email: 'email', role: 'role', team: 'team', access: 'access', userId: 'user_id', phone: 'phone', notifyEmail: 'notify_email', notifyWhatsapp: 'notify_whatsapp', isTrainer: 'is_trainer', contentLead: 'content_lead', managerId: 'manager_id', alsoTeams: 'also_teams', isOwner: 'is_owner', areas: 'areas' } },
-  projects: { table: 'wh_projects', fields: { key: 'key', name: 'name', client: 'client', team: 'team', status: 'status', ownerId: 'owner_id', start: 'start', due: 'due', description: 'description', color: 'color' } },
+  projects: { table: 'wh_projects', fields: { key: 'key', name: 'name', client: 'client', team: 'team', status: 'status', ownerId: 'owner_id', start: 'start', due: 'due', description: 'description', color: 'color', contactName: 'contact_name', contactEmail: 'contact_email' } },
   tasks: { table: 'wh_tasks', fields: { title: 'title', projectId: 'project_id', assigneeId: 'assignee_id', status: 'status', priority: 'priority', due: 'due', type: 'type', description: 'description', start: 'start', estimate: 'estimate', labels: 'labels', parentId: 'parent_id', reporterId: 'reporter_id', number: 'number', color: 'color', updatedAt: 'updated_at', createdAt: 'created_at' } },
   comments: { table: 'wh_comments', fields: { taskId: 'task_id', body: 'body', authorId: 'author_id', createdAt: 'created_at' } },
   attachments: { table: 'wh_attachments', fields: { taskId: 'task_id', kind: 'kind', name: 'name', url: 'url', path: 'path', size: 'size', mime: 'mime', authorId: 'author_id', createdAt: 'created_at' } },
@@ -26,7 +26,7 @@ export const TABLES = {
   enrolments: { table: 'wh_enrolments', fields: { studentId: 'student_id', courseId: 'course_id', trainerId: 'trainer_id', sessionsPlanned: 'sessions_planned', courseHours: 'course_hours', classMinutes: 'class_minutes', startDate: 'start_date', status: 'status', batchId: 'batch_id', midcourseSentAt: 'midcourse_sent_at', createdAt: 'created_at' } },
   batches: { table: 'wh_batches', fields: { name: 'name', courseId: 'course_id', trainerId: 'trainer_id', days: 'days', start: 'start_time', end: 'end_time', location: 'location', status: 'status', note: 'note', createdAt: 'created_at' } },
   sessions: { table: 'wh_sessions', fields: { batchId: 'batch_id', enrolmentId: 'enrolment_id', studentId: 'student_id', trainerId: 'trainer_id', date: 'date', start: 'start_time', end: 'end_time', location: 'location', status: 'status', attendance: 'attendance', topics: 'topics', ratings: 'ratings', feedback: 'feedback', homework: 'homework', feedbackAt: 'feedback_at', bookingNotify: 'booking_notify', bookingAlert: 'booking_alert', bookingAlertAt: 'booking_alert_at', createdAt: 'created_at' } },
-  schoolGroups: { table: 'wh_school_groups', fields: { kind: 'kind', school: 'school', name: 'name', grades: 'grades', trainerIds: 'trainer_ids', days: 'days', start: 'start_time', end: 'end_time', startDate: 'start_date', endDate: 'end_date', students: 'students', reportEvery: 'report_every', status: 'status', note: 'note', createdAt: 'created_at' } },
+  schoolGroups: { table: 'wh_school_groups', fields: { kind: 'kind', school: 'school', name: 'name', grades: 'grades', trainerIds: 'trainer_ids', days: 'days', start: 'start_time', end: 'end_time', startDate: 'start_date', endDate: 'end_date', students: 'students', reportEvery: 'report_every', status: 'status', note: 'note', contactName: 'contact_name', contactEmail: 'contact_email', createdAt: 'created_at' } },
   schoolLogs: { table: 'wh_school_logs', fields: { groupId: 'group_id', trainerId: 'trainer_id', kind: 'kind', date: 'date', start: 'start_time', end: 'end_time', held: 'held', covered: 'covered', activities: 'activities', next: 'next', attendance: 'attendance', headcount: 'headcount', createdAt: 'created_at', updatedAt: 'updated_at' } },
   media: { table: 'wh_media', fields: { sessionId: 'session_id', logId: 'log_id', groupId: 'group_id', kind: 'kind', name: 'name', url: 'url', path: 'path', size: 'size', mime: 'mime', authorId: 'author_id', createdAt: 'created_at' } },
   trials: { table: 'wh_trials', fields: { leadId: 'lead_id', childName: 'child_name', grade: 'grade', parentName: 'parent_name', courseId: 'course_id', preferred: 'preferred', note: 'note', requestedBy: 'requested_by', status: 'status', trainerId: 'trainer_id', date: 'date', start: 'start_time', end: 'end_time', location: 'location', level: 'level', report: 'report', fitCourseId: 'fit_course_id', reportAt: 'report_at', studentId: 'student_id', createdAt: 'created_at' } },
@@ -35,7 +35,9 @@ export const TABLES = {
   competitions: { table: 'wh_competitions', fields: { name: 'name', season: 'season', location: 'location', registerBy: 'register_by', eventDate: 'event_date', endDate: 'end_date', coachId: 'coach_id', link: 'link', fee: 'fee', note: 'note', createdAt: 'created_at' } },
   compTeams: { table: 'wh_competition_teams', fields: { competitionId: 'competition_id', name: 'name', number: 'number', coachId: 'coach_id', result: 'result', createdAt: 'created_at' } },
   entries: { table: 'wh_competition_entries', fields: { competitionId: 'competition_id', studentId: 'student_id', teamId: 'team_id', status: 'status', feePaid: 'fee_paid', consent: 'consent', note: 'note', createdAt: 'created_at' } },
-  trainings: { table: 'wh_trainings', fields: { title: 'title', location: 'location', mode: 'mode', trainerId: 'trainer_id', date: 'date', time: 'time', durationHrs: 'duration_hrs', participants: 'participants', status: 'status', notes: 'notes' } },
+  trainings: { table: 'wh_trainings', fields: { title: 'title', location: 'location', mode: 'mode', trainerId: 'trainer_id', date: 'date', time: 'time', durationHrs: 'duration_hrs', participants: 'participants', status: 'status', notes: 'notes', contactName: 'contact_name', contactEmail: 'contact_email' } },
+  checks: { table: 'wh_checks', fields: { memberId: 'member_id', weekStart: 'week_start', byId: 'by_id', work: 'work', trend: 'trend', note: 'note', createdAt: 'created_at' } },
+  ratings: { table: 'wh_ratings', readOnly: true, fields: { kind: 'kind', about: 'about', trainerIds: 'trainer_ids', studentId: 'student_id', dueAt: 'due_at', sends: 'sends', lastSentAt: 'last_sent_at', problem: 'problem', enjoy: 'enjoy', teach: 'teach', ready: 'ready', next: 'next', comment: 'comment', answeredAt: 'answered_at', createdAt: 'created_at' } },
   todoLists: { table: 'wh_todo_lists', fields: { memberId: 'member_id', title: 'title', lines: 'lines', createdAt: 'created_at' } },
   requests: { table: 'wh_requests', fields: { memberId: 'member_id', kind: 'kind', area: 'area', level: 'level', title: 'title', detail: 'detail', status: 'status', answer: 'answer', decidedAt: 'decided_at', liveAt: 'live_at', createdAt: 'created_at' } },
   asks: { table: 'wh_asks', fields: { memberId: 'member_id', fromId: 'from_id', title: 'title', note: 'note', due: 'due', doneAt: 'done_at', createdAt: 'created_at' } },
@@ -60,7 +62,7 @@ export const TABLES = {
 // Columns where an empty form value must be stored as null (dates, numbers and links to other rows).
 const NULLABLE = /((?<!spreadsheet)_id|_date|_at|^due|^start|^date|^estimate|^hours|^fee|^next_follow_up|^unpaid_since|^done_by|^approved_by|^submitted_by|^register_by|^start_time|^end_time|^headcount|^course_hours|^class_minutes)$/
 // Columns the database fills in itself.
-const SERVER_SET = new Set(['number', 'updated_at', 'created_at', 'author_id', 'feedback_at', 'drive_folder_url', 'first_contact_at', 'unpaid_since', 'is_owner', 'preset', 'created_by', 'run_count', 'last_run_at', 'booking_alert', 'booking_alert_at', 'report_at', 'requested_by', 'started', 'finished', 'sheet_id', 'last_synced_at', 'last_error', 'rows_read'])
+const SERVER_SET = new Set(['number', 'updated_at', 'created_at', 'author_id', 'feedback_at', 'drive_folder_url', 'first_contact_at', 'unpaid_since', 'is_owner', 'preset', 'created_by', 'run_count', 'last_run_at', 'booking_alert', 'booking_alert_at', 'report_at', 'requested_by', 'started', 'finished', 'sheet_id', 'last_synced_at', 'last_error', 'rows_read', 'by_id'])
 
 export const toRow = (collection, item) => {
   const row = {}
@@ -91,6 +93,7 @@ export const fromRow = (collection, row) => {
   }
   if (collection === 'availability') { item.start = String(row.start_time).slice(0, 5); item.end = String(row.end_time).slice(0, 5); item.day = Number(row.day) }
   if (collection === 'leave') { item.from = String(row.from_time).slice(0, 5); item.to = String(row.to_time).slice(0, 5) }
+  if (collection === 'ratings') item.trainerIds = row.trainer_ids ?? []
   if (collection === 'students') item.notifyGuardian = row.notify_guardian !== false
   if (collection === 'sessions') { item.start = String(row.start_time).slice(0, 5); item.end = String(row.end_time).slice(0, 5); item.ratings = row.ratings ?? {} }
   if (collection === 'batches') { item.start = String(row.start_time).slice(0, 5); item.end = String(row.end_time).slice(0, 5); item.days = row.days ?? [] }

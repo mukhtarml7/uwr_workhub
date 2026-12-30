@@ -9,17 +9,19 @@ const RESULT = 'wh-google-result'
 export const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/drive.file'
 
 // Listing the shared content folder and reading the course overviews; only the Content page asks for it.
+// Sending the rating emails to parents; only the owner's account asks for it.
+const MAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.send'
 const CONTENT_SCOPE = 'https://www.googleapis.com/auth/drive.readonly'
 const BACK = 'wh-google-back'
 
-export async function connectGoogle({ content = false, email = '', back = content ? '/content' : '/integrations' } = {}) {
+export async function connectGoogle({ content = false, mail = false, email = '', back = content ? '/content' : '/integrations' } = {}) {
   localStorage.setItem(FLAG, String(Date.now()))
   localStorage.setItem(BACK, back)
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
       redirectTo: window.location.origin, // same return address as normal Google login (already allowed in Supabase)
-      scopes: content ? `${GOOGLE_SCOPES} ${CONTENT_SCOPE}` : GOOGLE_SCOPES,
+      scopes: [GOOGLE_SCOPES, content && CONTENT_SCOPE, mail && MAIL_SCOPE].filter(Boolean).join(' '),
       // Keep what was allowed before, and suggest the account they are signed in with.
       queryParams: { access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', ...(email && { login_hint: email }) },
     },
@@ -58,6 +60,8 @@ const call = (fn) => async (job, more = {}) => {
 }
 
 export const googleCall = call('wh-google')
+/** The rating emails: can they be sent, and a sample to the owner. */
+export const ratingCall = call('wh-rating')
 export const contentCall = call('wh-content')
 export const leadsCall = call('wh-leads')
 /** The same look at a sheet on a site with sample data: netlify/functions/sheet.mjs, only for sheets that anyone with the link can open. */

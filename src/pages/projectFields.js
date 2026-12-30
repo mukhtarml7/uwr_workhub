@@ -11,5 +11,7 @@ export const projectFields = (members, leadId) => [
   { name: 'start', label: 'Start date', type: 'date' },
   { name: 'due', label: 'Due date', type: 'date' },
   { name: 'color', label: 'Bar colour in the timeline', type: 'select', options: [{ value: '', label: 'Usual, by team' }, ...BAR_COLORS.map(([value, label]) => ({ value, label }))] },
+  { name: 'contactName', label: 'Client contact (rates it at the end)' },
+  { name: 'contactEmail', label: 'Email of the client contact', type: 'email' },
   { name: 'description', label: 'Description', type: 'textarea' },
 ]

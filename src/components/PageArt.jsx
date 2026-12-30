@@ -3,7 +3,7 @@
 import Robot from './Robot'
 
 const C = { sun: 'var(--art-sun)', tomato: 'var(--art-tomato)', blue: 'var(--art-blue)', sky: 'var(--art-sky)', leaf: 'var(--art-leaf)', mint: 'var(--art-mint)', night: 'var(--art-night)', pine: 'var(--art-pine)', lilac: 'var(--art-lilac)', plum: 'var(--art-plum)', peach: 'var(--art-peach)', white: '#ffffff', brick: 'var(--art-brick)' }
-const DARK = new Set([C.leaf, C.night, C.pine, C.plum, C.brick])
+const DARK = new Set([C.blue, C.leaf, C.night, C.pine, C.plum, C.brick])
 const move = (x, y, r = 0, delay = 0) => ({ '--to': `translate(${x}px, ${y}px) rotate(${r}deg)`, transitionDelay: `${delay}ms` })
 const Part = ({ x = 0, y = 0, r = 0, delay = 0, children }) => <g className="cover-part" style={move(x, y, r, delay)}>{children}</g>
 
@@ -169,7 +169,14 @@ const Requests = () => (<>
   <Bot x={172} y={102} size={104} head={C.tomato} ink={C.white} to={[0, -8, -3]} /><Bot x={296} y={122} size={84} head={C.pine} ink={C.sun} to={[0, -8, 4]} delay={50} />
 </>)
 
+const Performance = () => (<>
+  {[[70, 58, C.sky], [142, 88, C.sun], [214, 122, C.mint], [286, 156, C.tomato]].map(([x, h, ink], i) => <Part key={x} y={-6 - i * 3} delay={i * 40}><rect x={x} y={206 - h} width="56" height={h + 20} rx="10" fill={ink} /></Part>)}
+  <Part x={6} y={-10} r={14} delay={120}><path transform="translate(396 58)" d="M0-34l10 22 24 3-18 17 5 24L0 20l-21 12 5-24-18-17 24-3z" fill={C.sun} /></Part>
+  <Bot x={150} y={26} size={92} head={C.white} to={[0, -12, 3]} delay={80} />
+</>)
+
 const ART = {
+  '/performance': [C.blue, Performance],
   '/requests': [C.peach, Requests],
   '/access': [C.plum, Access],
   '/issues': [C.sky, Issues], '/meetings': [C.lilac, Meetings], '/sessions': [C.sun, Sessions], '/students': [C.mint, Students], '/courses': [C.pine, Courses],

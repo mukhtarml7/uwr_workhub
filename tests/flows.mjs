@@ -142,6 +142,67 @@ const flows = {
     await page.waitForTimeout(500)
     need(await count() === before + 1, 'lead did not move')
   },
+  async 'performance: points come back when a missing report is sent'({ page, dialog, db }) {
+    // As the trainer: Rahul becomes the person of this browser.
+    await page.evaluate(() => { const k = 'uwr-workhub-v7', d = JSON.parse(localStorage.getItem(k)); d.members.sort((a, b) => Number(b.id === 'm3') - Number(a.id === 'm3')); d.schoolGroups = []; const s = d.sessions.find((x) => x.id === 'ss4'); Object.assign(s, { status: 'Scheduled', attendance: '', feedback: '', topics: '', ratings: {}, reportedAt: '' }); localStorage.setItem(k, JSON.stringify(d)) })
+    await page.goto(`${BASE}/performance`)
+    await page.getByRole('heading', { name: 'My performance' }).waitFor()
+    need(!await page.getByRole('button', { name: 'Weekly check' }).count() && !await page.getByText('Score of the month').count(), 'a trainer sees what is for managers')
+    const month = (await db()).sessions.find((x) => x.id === 'ss4').date.slice(0, 7)
+    if (month !== await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` })) await page.getByRole('button', { name: 'Previous month' }).click()
+    await page.getByText('1 class report missing').waitFor()
+    await page.getByRole('link', { name: /^Send:/ }).first().click()
+    await dialog().waitFor()
+    if (!await dialog().locator('textarea').count()) await dialog().getByRole('button', { name: /Log feedback/ }).click()
+    for (const t of await dialog().locator('textarea').all()) if (!await t.inputValue()) await t.fill('Good work')
+    await dialog().getByRole('button', { name: /Save and complete/ }).click(); await page.waitForTimeout(400)
+    need((await db()).sessions.find((x) => x.id === 'ss4').reportedAt, 'the time of the report is not kept')
+    await page.goto(`${BASE}/performance`); await page.getByText('Points lost').waitFor().catch(() => null)
+    if (month !== await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` })) await page.getByRole('button', { name: 'Previous month' }).click()
+    await page.getByText(/class reports? after the day of the class/).waitFor()
+    need(!await page.getByText('class report missing').count(), 'still counted as missing')
+  },
+  async 'performance: write the weekly check, a low one needs a reason'({ page, db }) {
+    await page.goto(`${BASE}/performance?view=check`)
+    await page.getByRole('button', { name: 'Last week' }).click()
+    await page.getByRole('button', { name: 'Do it myself' }).click()
+    const row = page.locator('li').filter({ hasText: 'Sara M.' }).last(), save = row.getByRole('button', { name: 'Save', exact: true })
+    await row.getByRole('button', { name: '2 of 5 for Sara M.' }).click()
+    need(await save.isDisabled(), 'a low check goes in without a reason')
+    await row.getByLabel('One thing to work on').fill('Send reports the same day'); await save.click()
+    await page.getByText('Saved, 2 of 5').waitFor()
+    const d = await db(), c = d.checks.find((x) => x.memberId === 'm6' && x.work === 2)
+    need(c?.byId === 'm1' && d.notifications.some((n) => n.memberId === 'm6' && n.link.endsWith(c.id)), 'not saved, or the trainer was not told')
+    await page.getByText('Every weekly check of this week is in.').waitFor()
+  },
+  async 'performance: the 6th class asks the parent, the parent rates, the managers hear about a low one'({ page, db }) {
+    await page.evaluate(() => { const k = 'uwr-workhub-v7', d = JSON.parse(localStorage.getItem(k)); d.students.find((s) => s.id === 'st1').guardianEmail = 'parent@example.com'; localStorage.setItem(k, JSON.stringify(d)) })
+    await page.goto(`${BASE}/sessions?open=ss5`)
+    const box = page.locator('dialog[open]'); await box.waitFor()
+    if (!await box.locator('textarea').count()) await box.getByRole('button', { name: /Log feedback/ }).click()
+    for (const t of await box.locator('textarea').all()) if (!await t.inputValue()) await t.fill('Good work')
+    await box.getByRole('button', { name: /Save and complete/ }).click(); await page.waitForTimeout(400)
+    const r = (await db()).ratings.find((x) => x.key === 'six:e1')
+    need(r?.kind === 'Class 6' && !r.problem && r.trainerIds[0] === 'm3', 'the 6th class did not ask for a rating')
+    await page.goto(`${BASE}/rate/${r.token}`)
+    await page.getByRole('heading', { name: 'How is Robotics Level 1 for Adam?' }).waitFor()
+    await page.getByRole('button', { name: 'Send' }).click(); need(!(await db()).ratings.find((x) => x.id === r.id).answeredAt, 'sent without stars')
+    for (const [name, n] of [['enjoy', 2], ['teach', 4], ['ready', 5]]) await page.locator(`input[name=${name}][value="${n}"]`).check({ force: true })
+    await page.getByLabel(/Anything we should know/).fill('Too fast for him'); await page.getByRole('button', { name: 'Send' }).click()
+    await page.getByRole('heading', { name: 'Thank you' }).waitFor()
+    const d = await db(), told = d.notifications.filter((n) => n.title === 'Low rating: Adam R.').map((n) => n.memberId).sort()
+    need(String(told) === 'm1,m2', `the alert went to ${told}`)
+    await page.goto(`${BASE}/performance?view=ratings&show=${r.id}`); await page.getByText('“Too fast for him”').waitFor()
+    await page.goto(`${BASE}/rate/${r.token}`); await page.getByText('This was already rated').waitFor()
+    await page.goto(`${BASE}/rate/${'9'.repeat(36)}`); await page.getByText('not valid any more').waitFor()
+  },
+  async 'performance: a finished course gives a certificate after the rating'({ page }) {
+    await page.goto(`${BASE}/rate/${'6'.repeat(36)}`)
+    need(!await page.getByText('Certificate of completion').count(), 'the certificate is open before the rating')
+    for (const name of ['enjoy', 'teach', 'ready']) await page.locator(`input[name=${name}][value="5"]`).check({ force: true })
+    await page.getByRole('button', { name: 'Send' }).click()
+    await page.getByText('Certificate of completion').waitFor()
+  },
   async 'approve a request'({ page, db }) {
     await page.goto(`${BASE}/requests`)
     await page.locator('main').getByRole('button', { name: /^Approve Export all tasks/ }).click()
@@ -153,7 +214,7 @@ const flows = {
   },
 }
 
-const PAGES = ['/', '/daily', '/issues', '/projects', '/timeline', '/meetings', '/calendar', '/sessions', '/batches', '/students', '/year-long', '/availability', '/class-overview', '/workshops', '/competitions', '/schools', '/courses', '/content', '/sales', '/marketing', '/team', '/access', '/requests', '/automations', '/integrations']
+const PAGES = ['/', '/daily', '/performance', '/issues', '/projects', '/timeline', '/meetings', '/calendar', '/sessions', '/batches', '/students', '/year-long', '/availability', '/class-overview', '/workshops', '/competitions', '/schools', '/courses', '/content', '/sales', '/marketing', '/team', '/access', '/requests', '/automations', '/integrations']
 
 async function fresh() {
   const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } }), page = await ctx.newPage(), errors = []

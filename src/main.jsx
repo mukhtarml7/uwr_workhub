@@ -15,8 +15,10 @@ import { StoreProvider } from './data/store.jsx'
 import AutoUpdate from './components/AutoUpdate.jsx'
 import AuthGate from './components/AuthGate.jsx'
 import PublicReport from './pages/PublicReport.jsx'
+import Rate from './pages/Rate.jsx'
 
 const shared = window.location.pathname.match(/^\/r\/([a-f0-9]{36})$/)
+const rate = window.location.pathname.match(/^\/rate\/([a-f0-9]{36}|sample)$/)
 
 initTheme()
 
@@ -29,7 +31,7 @@ function Root({ children }) {
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <Root>
-    {shared ? <PublicReport token={shared[1]} /> : (
+    {shared ? <PublicReport token={shared[1]} /> : rate ? <Rate token={rate[1]} /> : (
       <BrowserRouter>
         <AutoUpdate />
         <AuthGate>

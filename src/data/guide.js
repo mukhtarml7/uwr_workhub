@@ -1,7 +1,7 @@
 // Finds what WorkHub can already do for someone's words. The list itself is in guideList.js.
 import { GUIDES } from './guideList'
 import { areaOf, levelOf, maySee, mayWork } from './areas'
-import { canSee, navItemFor } from './nav'
+import { canSee, leadsTrainers, navItemFor } from './nav'
 
 const has = (text, group) => group.split('|').some((w) => new RegExp(`(^|[^a-z])${w}`).test(text))
 /** Up to three things WorkHub already does that fit the words. What stands in the title counts for more. */
@@ -15,6 +15,7 @@ export const findGuides = (title, detail = '') => {
 /** Whether someone can follow the steps with the access they have. */
 export const canFollow = (g, m) => {
   if (!canSee(navItemFor(g.to.split('?')[0]), m)) return false
+  if (g.leads && !leadsTrainers(m)) return false
   if (!g.area) return true
   const l = levelOf(m, g.area)
   return g.need === 'work' ? mayWork(l) : g.need === 'view' ? maySee(l) : l !== 'none'

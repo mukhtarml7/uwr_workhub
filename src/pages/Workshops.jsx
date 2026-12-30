@@ -16,6 +16,8 @@ const fields = (members) => [
   { name: 'time', label: 'Start time', type: 'time' },
   { name: 'durationHrs', label: 'Duration (hours)', type: 'number', step: '0.5' },
   { name: 'participants', label: 'Participants', type: 'number' },
+  { name: 'contactName', label: 'Contact there (rates it at the end)' },
+  { name: 'contactEmail', label: 'Email of the contact', type: 'email' },
   { name: 'notes', label: 'Notes and feedback', type: 'textarea' },
 ]
 

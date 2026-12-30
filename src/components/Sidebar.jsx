@@ -23,6 +23,7 @@ function Item({ n: { to, label, icon: Icon, end }, count, inside, mini, pill }) 
 export function MenuList({ person, counts, mini = false }) {
   const { pathname } = useLocation(), id = useId()
   const here = navItemFor(pathname)
+  const top = TOP.filter((n) => canSee(n, person))
   const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => !n.hidden && canSee(n, person)) })).filter((g) => g.items.length)
   const current = groups.find((g) => GROUPS.find((x) => x.key === g.key).items.includes(here))?.key ?? null
   const [open, setOpen] = useState(() => current ?? localStorage.getItem('wh-group') ?? groups[0]?.key)
@@ -32,12 +33,12 @@ export function MenuList({ person, counts, mini = false }) {
   const toggle = (key) => { const next = open === key ? '' : key; localStorage.setItem('wh-group', next); setOpen(next) }
   if (mini) return (
     <div className="space-y-2">
-      {[{ key: 'top', items: TOP }, ...groups].map((g) => <div key={g.key} className="border-b border-board-line pb-2 last:border-0">{g.items.map((n) => <Item key={n.to} n={n} mini pill={id} count={counts[n.to]} />)}</div>)}
+      {[{ key: 'top', items: top }, ...groups].map((g) => <div key={g.key} className="border-b border-board-line pb-2 last:border-0">{g.items.map((n) => <Item key={n.to} n={n} mini pill={id} count={counts[n.to]} />)}</div>)}
     </div>
   )
   return (
     <ul className="space-y-0.5">
-      {TOP.map((n) => <li key={n.to}><Item n={n} pill={id} count={counts[n.to]} /></li>)}
+      {top.map((n) => <li key={n.to}><Item n={n} pill={id} count={counts[n.to]} /></li>)}
       {groups.map((g) => {
         if (g.items.length === 1) return <li key={g.key}><Item n={g.items[0]} pill={id} count={counts[g.items[0].to]} /></li>
         const on = open === g.key, Icon = g.icon

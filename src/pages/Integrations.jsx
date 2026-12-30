@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarDays, FolderOpen, MessageCircle, Hash, Sheet, Mail, Database, Loader2, Send } from 'lucide-react'
+import { CalendarDays, FolderOpen, MessageCircle, Hash, Sheet, Mail, Database, Loader2, Send, Star } from 'lucide-react'
 import { useStore } from '../data/store'
 import { supabase } from '../data/supabase'
+import { canSee } from '../data/nav'
 import { PageHeader } from '../components/ui'
 import GoogleConnect from '../components/GoogleConnect'
 
 const TILE = ['var(--art-mint)', 'var(--art-sky)', 'var(--art-sun)', 'var(--art-lilac)', 'var(--art-peach)', 'var(--art-pink)']
 
 export default function Integrations() {
-  const { reset, live, members, me } = useStore()
+  const { reset, live, members, me, myself } = useStore()
   const [ch, setCh] = useState(null)
   const [test, setTest] = useState('')
   const [testing, setTesting] = useState(false)
@@ -44,6 +45,7 @@ export default function Integrations() {
     { name: 'Google Sheets / CSV', icon: Sheet, status: 'Connected', what: 'Import tasks from a Google Sheet link or a CSV file, with column matching. Export any filtered list to CSV.', to: '/issues', cta: 'Import or export' },
     { name: 'Email digest', icon: Mail, status: ch?.email ? 'Connected' : 'Later', what: 'A 7:00 weekday summary of overdue work, sessions and feedback to log. Built and scheduled; switched off for now.' },
     { name: 'Booking alerts', icon: Send, status: ch?.email && ch?.whatsapp ? 'Connected' : ch?.email || ch?.whatsapp ? 'Partly set up' : 'Needs setup', what: 'When a session is booked, the trainer and the student\'s parent get the date, time, place and trainer by email and WhatsApp. A weekly booking sends one message. Each session shows what was sent.', note: [!ch?.email && 'Email waits for RESEND_API_KEY and WH_EMAIL_FROM.', !ch?.whatsapp && 'WhatsApp waits for WA_TOKEN, WA_PHONE_ID and three approved templates.'].filter(Boolean).join(' ') },
+    { name: 'Rating emails', icon: Star, status: 'Connected', what: 'After 6 classes and at the end of a course, competition or program, the parent or school gets a link to rate it, from Mukhtar’s Google account. Reminders follow after 3 and 7 days.', to: canSee({ growth: true }, myself) ? '/performance?view=ratings' : '', cta: 'See the ratings' },
     { name: 'WhatsApp for trainers', icon: MessageCircle, status: ch?.whatsapp ? 'Connected' : 'Needs setup', what: 'A reminder to the trainer 15 minutes before each session starts. Trainers need a phone number under Team.', note: ch?.whatsapp ? '' : 'Waiting for the WhatsApp Business keys (WA_TOKEN, WA_PHONE_ID).' },
     { name: 'Slack', icon: Hash, status: 'Later', what: 'Status changes and a daily digest in a team channel. Not planned for now.' },
   ]

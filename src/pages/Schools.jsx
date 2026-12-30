@@ -22,7 +22,7 @@ function GroupForm({ group, kind, onClose }) {
   const { members, add, update, remove, schoolLogs, error, heads } = useStore()
   const navigate = useNavigate()
   const activity = kind === 'activity'
-  const [f, setF] = useState(() => ({ school: '', name: '', grades: '', start: '', end: '', startDate: today(), endDate: '', reportEvery: 'week', status: 'Active', note: '', trainerIds: [], days: [], ...group, students: (group?.students || []).join('\n') }))
+  const [f, setF] = useState(() => ({ school: '', name: '', grades: '', start: '', end: '', startDate: today(), endDate: '', reportEvery: 'week', status: 'Active', note: '', contactName: '', contactEmail: '', trainerIds: [], days: [], ...group, students: (group?.students || []).join('\n') }))
   const [problem, setProblem] = useState('')
   const [asking, setAsking] = useState(false)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
@@ -34,7 +34,7 @@ function GroupForm({ group, kind, onClose }) {
     if (f.start && f.end && f.end <= f.start) { setProblem('The end time is before the start time.'); return }
     if (activity && !f.days.length) { setProblem('Choose at least one day.'); return }
     if (!f.trainerIds.length) { setProblem('Choose at least one trainer.'); return }
-    const data = { kind, school: f.school.trim(), name: f.name.trim(), grades: f.grades.trim(), start: f.start, end: f.start ? f.end : '', startDate: f.startDate, endDate: f.endDate, reportEvery: f.reportEvery, status: f.status, note: f.note.trim(), trainerIds: f.trainerIds, days: [...f.days].sort(), students: names(f.students) }
+    const data = { kind, school: f.school.trim(), name: f.name.trim(), grades: f.grades.trim(), start: f.start, end: f.start ? f.end : '', startDate: f.startDate, endDate: f.endDate, reportEvery: f.reportEvery, status: f.status, note: f.note.trim(), contactName: f.contactName.trim(), contactEmail: f.contactEmail.trim(), trainerIds: f.trainerIds, days: [...f.days].sort(), students: names(f.students) }
     const ok = group ? await update('schoolGroups', group.id, data) : await add('schoolGroups', data)
     if (!ok) { setProblem(error || 'That did not save. Try again.'); return }
     onClose(); if (!group) navigate(`/schools/${ok.id}`)
@@ -56,6 +56,8 @@ function GroupForm({ group, kind, onClose }) {
         {!activity && <div className="col-span-2 sm:col-span-1"><label className="label" htmlFor="sg-every">Trainers report every</label><select id="sg-every" className="input" value={f.reportEvery} onChange={set('reportEvery')}><option value="week">Week</option><option value="month">Month</option></select></div>}
         {group && <div className="col-span-2 sm:col-span-1"><label className="label" htmlFor="sg-status">Status</label><select id="sg-status" className="input" value={f.status} onChange={set('status')}>{GROUP_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></div>}
         {activity && <div className="col-span-2"><label className="label" htmlFor="sg-students">Students, one name per line</label><textarea id="sg-students" rows={5} className="input" value={f.students} onChange={set('students')} placeholder={'Adam R.\nMaya S.'} /><p className="mt-1 text-xs text-zinc-500">You can paste a column from Excel. The trainer can change this list too.</p></div>}
+        <div className="col-span-2 sm:col-span-1"><label className="label" htmlFor="sg-contact">Contact at the school (optional)</label><input id="sg-contact" className="input" value={f.contactName} onChange={set('contactName')} /></div>
+        <div className="col-span-2 sm:col-span-1"><label className="label" htmlFor="sg-email">Their email, for the rating at the end</label><input id="sg-email" type="email" className="input" value={f.contactEmail} onChange={set('contactEmail')} /></div>
         <div className="col-span-2"><label className="label" htmlFor="sg-note">Notes for the trainers (optional)</label><textarea id="sg-note" rows={2} className="input" value={f.note} onChange={set('note')} placeholder="Room, contact at the school, where the kits are" /></div>
         {problem && <div className="col-span-2"><Problem>{problem}</Problem></div>}
         {asking ? <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.04] p-3 text-sm"><span>Delete this with its {many(reports, 'report')}, photos and files? This can’t be undone.</span><span className="flex gap-2"><button type="button" className="btn-ghost" onClick={() => setAsking(false)}>Keep it</button><button type="button" className="btn-primary" onClick={async () => { if (await remove('schoolGroups', group.id)) navigate('/schools') }}>Yes, delete it</button></span></div>

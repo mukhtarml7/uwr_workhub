@@ -1,12 +1,13 @@
-import { teamsOf } from './teams'
+import { isHead, teamsOf } from './teams'
 import { mayRequest } from './requests'
 import { AREAS, levelOf, mayWork } from './areas'
-import { Boxes, Building2, ListChecks, GanttChart, Rocket, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, CalendarClock, School, CalendarCheck, BarChart3, NotebookPen, TrendingUp, Megaphone, Zap, UsersRound, BookOpenText, Route, Trophy, KeyRound, MessageSquarePlus } from 'lucide-react'
+import { Boxes, Building2, ListChecks, GanttChart, Rocket, LayoutDashboard, FolderKanban, GraduationCap, FileText, Users, CalendarDays, Plug, CalendarClock, School, CalendarCheck, BarChart3, NotebookPen, TrendingUp, Megaphone, Zap, UsersRound, BookOpenText, Route, Trophy, KeyRound, MessageSquarePlus, Gauge } from 'lucide-react'
 
 /** The left menu: pages on their own, then groups that open and close. */
 export const TOP = [
   { to: '/', label: 'Home', icon: LayoutDashboard, end: true },
   { to: '/daily', label: 'My day', icon: NotebookPen },
+  { to: '/performance', label: 'Performance', icon: Gauge, growth: true },
 ]
 export const GROUPS = [
   { key: 'work', title: 'Work', icon: FolderKanban, items: [
@@ -58,10 +59,14 @@ export const pageMeta = (pathname) => {
 // People on these teams work on growth, not delivery.
 export const GROWTH_TEAMS = ['Sales', 'Marketing']
 
+/** Whoever has trainers under them: the owner, the head of training, and a manager of a trainer. */
+export const leadsTrainers = (m) => !!m && (!!m.isOwner || !!m.leadsTrainer || (m.access === 'ops' && isHead(m)))
 /** Whether a page is open to someone (the same rule for the sidebar, the search palette and page guards). Takes a row of members. */
 export const canSee = (n, m) => {
   if (n.area) return levelOf(m, n.area) !== 'none'
   if (n.heads) return mayRequest(m)
+  // Trainers read their own, and whoever leads trainers reads theirs. Mirrors wh_can_rate.
+  if (n.growth) return !!m && (m.access === 'trainer' || !!m.isTrainer || leadsTrainers(m))
   if (n.owner) return !!m?.isOwner
   // Student records: whoever teaches, or registers students for a year plan or a competition.
   if (n.students) return levelOf(m, 'classes') !== 'none' || levelOf(m, 'yearlong') !== 'none' || mayWork(levelOf(m, 'competitions'))
@@ -82,14 +87,14 @@ export const pinnedFor = (who) => {
   return [...pins.slice(0, 2), ...also, ...pins.slice(2), ...(mayRequest(who.myself) ? ['/requests'] : [])]
 }
 const mainPins = ({ myAccess, amTrainer, myTeam, isContent }) => {
-  if (myAccess === 'ops') return ['/', '/daily', '/issues', '/projects', '/meetings', '/sessions', '/students', '/schools', '/year-long', '/competitions', '/courses', '/content', '/team']
-  if (myAccess === 'admin') return ['/', '/daily', '/issues', '/projects', '/meetings', '/sessions', '/students', '/schools', '/year-long', '/competitions', '/courses', '/sales', '/marketing', '/team', '/access', '/requests']
-  if (isContent) return ['/', '/daily', '/content', '/projects', '/courses', '/issues', ...(amTrainer ? ['/sessions', '/students', '/schools', '/availability'] : [])]
+  if (myAccess === 'ops') return ['/', '/daily', '/performance', '/issues', '/projects', '/meetings', '/sessions', '/students', '/schools', '/year-long', '/competitions', '/courses', '/content', '/team']
+  if (myAccess === 'admin') return ['/', '/daily', '/performance', '/issues', '/projects', '/meetings', '/sessions', '/students', '/schools', '/year-long', '/competitions', '/courses', '/sales', '/marketing', '/team', '/access', '/requests']
+  if (isContent) return ['/', '/daily', '/performance', '/content', '/projects', '/courses', '/issues', ...(amTrainer ? ['/sessions', '/students', '/schools', '/availability'] : [])]
   if (GROWTH_TEAMS.includes(myTeam)) {
     // Someone in Sales or Marketing who also trains keeps their team page first, then their classes.
-    return ['/', '/daily', `/${myTeam.toLowerCase()}`, '/courses', '/meetings', '/issues', ...(amTrainer ? ['/sessions', '/schools', '/availability'] : [])]
+    return ['/', '/daily', '/performance', `/${myTeam.toLowerCase()}`, '/courses', '/meetings', '/issues', ...(amTrainer ? ['/sessions', '/schools', '/availability'] : [])]
   }
-  if (amTrainer || myAccess === 'trainer') return ['/', '/daily', '/sessions', '/students', '/schools', '/competitions', '/availability', '/issues']
+  if (amTrainer || myAccess === 'trainer') return ['/', '/daily', '/performance', '/sessions', '/students', '/schools', '/competitions', '/availability', '/issues']
   return ['/', '/issues', '/projects', '/daily', '/meetings']
 }
 
